@@ -25,6 +25,8 @@ import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
+import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
+import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepository;
 import com.wultra.app.onboardingserver.common.database.entity.*;
 import com.wultra.app.onboardingserver.common.errorhandling.OnboardingProcessException;
@@ -75,6 +77,9 @@ class OnboardingEventServiceTest {
 
     @Mock
     private ProcessedDocumentDataRepository processedDocumentDataRepository;
+
+    @Mock
+    private DocumentVerificationProvider documentVerificationProvider;
 
     @Spy
     private ObjectMapper objectMapper = JsonMapper.builder().build();
@@ -325,6 +330,10 @@ class OnboardingEventServiceTest {
         docVerification.setStatus(DocumentStatus.REJECTED);
         docVerification.setRejectReason("documentVerificationRejected");
         docVerification.getResults().add(result);
+        final var details = List.of(
+                DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck"),
+                DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "DataIntegrityCheck"));
+        when(documentVerificationProvider.evaluateDetails(result.getVerificationResult())).thenReturn(details);
 
         tested.publishDocumentVerificationFinished(List.of(docVerification));
 
@@ -336,6 +345,7 @@ class OnboardingEventServiceTest {
         assertEquals("microblink", eventData.provider());
         assertNotNull(eventData.documentVerificationResult());
         assertEquals("FAIL", ((JsonNode) eventData.documentVerificationResult().rawData()).path("verification").path("result").asString());
+        assertEquals(details, eventData.documentVerificationResult().details());
     }
 
     @Test

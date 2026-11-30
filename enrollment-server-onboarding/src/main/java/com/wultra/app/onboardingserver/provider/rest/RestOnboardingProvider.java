@@ -19,6 +19,7 @@ package com.wultra.app.onboardingserver.provider.rest;
 
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
+import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
 import com.wultra.app.onboardingserver.errorhandling.OnboardingProviderException;
 import com.wultra.app.onboardingserver.provider.OnboardingProvider;
 import com.wultra.app.onboardingserver.provider.model.request.*;
@@ -315,8 +316,18 @@ public class RestOnboardingProvider implements OnboardingProvider {
                 .country(source.country())
                 .data(convert(source.data()))
                 .images(images)
+                .details(convertDetails(source.details()))
                 .rawData(source.rawData())
                 .build();
+    }
+
+    private static List<DocumentVerificationDetailDto> convertDetails(final List<DocumentVerificationDetail> source) {
+        if (source == null) {
+            return null;
+        }
+        return source.stream()
+                .map(it -> new DocumentVerificationDetailDto(it.type().name().toLowerCase(Locale.ROOT), it.code(), it.message()))
+                .toList();
     }
 
     private static DocumentVerificationFinishedEventDataDto.DocumentData convert(
@@ -501,6 +512,7 @@ public class RestOnboardingProvider implements OnboardingProvider {
                 .score(source.score())
                 .data(convert(source.data()))
                 .images(images)
+                .details(convertDetails(source.details()))
                 .rawData(source.rawData())
                 .build();
     }

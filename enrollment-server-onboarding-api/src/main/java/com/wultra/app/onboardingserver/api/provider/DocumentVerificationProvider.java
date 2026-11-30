@@ -118,6 +118,20 @@ public interface DocumentVerificationProvider {
     List<String> parseRejectionReasons(DocumentResultEntity docResult) throws DocumentVerificationException;
 
     /**
+     * Evaluate details of a stored document verification result, e.g. failed checks.
+     * <p>
+     * Details of type {@link DocumentVerificationDetail.Type#PROVIDER} come from the provider's response,
+     * details of type {@link DocumentVerificationDetail.Type#INTERNAL} from the server configuration.
+     * The default implementation returns no details.
+     *
+     * @param verificationResult Stored verification result of the document, may be {@code null}.
+     * @return Evaluation details, never {@code null}.
+     */
+    default List<DocumentVerificationDetail> evaluateDetails(final String verificationResult) {
+        return List.of();
+    }
+
+    /**
      * Initializes document verification SDK.
      *
      * @param id Owner identification.

@@ -19,6 +19,8 @@
 package com.wultra.app.onboardingserver.impl.service;
 
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
+import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
+import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepository;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentExtractedDataValue;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentResultEntity;
@@ -54,6 +56,8 @@ public class ClientEvaluationDocumentCheckResultFactory {
     private final ObjectMapper mapper;
 
     private final ProcessedDocumentDataRepository processedDocumentDataRepository;
+
+    private final DocumentVerificationProvider documentVerificationProvider;
 
     public EvaluateClientRequest.DocumentCheckResult create(final Set<DocumentVerificationEntity> documents, final boolean includeExtractedData) {
         if (CollectionUtils.isEmpty(documents)) {
@@ -173,8 +177,15 @@ public class ClientEvaluationDocumentCheckResultFactory {
                 .score(score)
                 .data(documentData)
                 .images(images)
+                .details(evaluateProviderDetails(documentResult))
                 .rawData(documentResult)
                 .build();
+    }
+
+    private List<DocumentVerificationDetail> evaluateProviderDetails(final String documentResult) {
+        return documentVerificationProvider.evaluateDetails(documentResult).stream()
+                .filter(it -> it.type() == DocumentVerificationDetail.Type.PROVIDER)
+                .toList();
     }
 
     private static EvaluateClientRequest.DocumentData buildDocumentData(final List<DocumentExtractedDataValue> extractedData) {
@@ -269,6 +280,7 @@ public class ClientEvaluationDocumentCheckResultFactory {
                 .type(documentType)
                 .status(EvaluateClientRequest.Status.SUCCESS)
                 .images(new ArrayList<>())
+                .details(List.of())
                 .build();
     }
 }

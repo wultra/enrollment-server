@@ -21,6 +21,8 @@ package com.wultra.app.onboardingserver.impl.service;
 import com.wultra.app.enrollmentserver.model.enumeration.CardSide;
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
+import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
+import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepository;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentResultEntity;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentVerificationEntity;
@@ -67,11 +69,36 @@ class ClientEvaluationDocumentCheckResultFactoryTest {
     @Mock
     private ProcessedDocumentDataRepository processedDocumentDataRepository;
 
+    @Mock
+    private DocumentVerificationProvider documentVerificationProvider;
+
     private ClientEvaluationDocumentCheckResultFactory tested;
 
     @BeforeEach
     void setUp() {
-        tested = new ClientEvaluationDocumentCheckResultFactory(OBJECT_MAPPER, processedDocumentDataRepository);
+        tested = new ClientEvaluationDocumentCheckResultFactory(OBJECT_MAPPER, processedDocumentDataRepository, documentVerificationProvider);
+    }
+
+    @Test
+    void testCreate_providerDetailsOnly() {
+        // given
+        final var documentResults = Set.of(
+                createDocumentResult(createExtractedDataJson(NATIONALITY, DATE_OF_EXPIRY), LocalDateTime.now(), VERIFICATION_RESULT));
+        final var documentVerifications = Set.of(
+                createDocumentVerification(documentResults, PHOTO_ID, null, SCORE));
+
+        when(processedDocumentDataRepository.findAllByDocumentVerificationIds(Set.of(DOCUMENT_VERIFICATION_ID))).thenReturn(List.of(createProcessedDocument()));
+        when(documentVerificationProvider.evaluateDetails(VERIFICATION_RESULT)).thenReturn(List.of(
+                DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck"),
+                DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "DataIntegrityCheck")));
+
+        // when
+        final var result = tested.create(documentVerifications, true);
+
+        // then
+        assertEquals(
+                List.of(DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck")),
+                result.documents().get(0).details());
     }
 
     @Test
@@ -373,6 +400,7 @@ class ClientEvaluationDocumentCheckResultFactoryTest {
                                 .data(data)
                                 .images(images)
                                 .score(score)
+                                .details(List.of())
                                 .rawData(rawData)
                                 .country(country)
                                 .build()
