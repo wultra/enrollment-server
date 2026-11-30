@@ -387,7 +387,9 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
 
             if (isNotAccepted(responseBody)) {
                 final var failedRequiredChecks = findFailedRequiredChecks(responseBody);
-                result.setRejectReason(buildProviderRejectReason(Objects.requireNonNullElse(responseBody.messages(), List.of()), failedRequiredChecks));
+                final List<DocumentVerificationResponse.Message> messages = Objects.requireNonNullElse(responseBody.messages(), List.of());
+                final String rejectReason = buildProviderRejectReason(messages, failedRequiredChecks);
+                result.setRejectReason(rejectReason);
             }
 
             results.add(result);
@@ -463,7 +465,7 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
     }
 
     private static String buildProviderRejectReason(final List<DocumentVerificationResponse.Message> messages, final List<String> failedRequiredChecks) {
-        final var rejectReasons = new ArrayList<String>(messages.stream()
+        final var rejectReasons = new ArrayList<>(messages.stream()
                 .map(message -> "%s %s".formatted(message.code(), message.message()))
                 .toList());
 
