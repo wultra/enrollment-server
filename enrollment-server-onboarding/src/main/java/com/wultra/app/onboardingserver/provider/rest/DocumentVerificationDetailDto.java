@@ -39,9 +39,16 @@ public record DocumentVerificationDetailDto(
      * Origin of the detail, serialized in lower case.
      */
     public enum Type {
+
+        /**
+         * Detail derived from the response of the verification provider.
+         */
         @JsonProperty("provider")
         PROVIDER,
 
+        /**
+         * Detail derived from the server configuration, e.g. required checks.
+         */
         @JsonProperty("internal")
         INTERNAL
     }
