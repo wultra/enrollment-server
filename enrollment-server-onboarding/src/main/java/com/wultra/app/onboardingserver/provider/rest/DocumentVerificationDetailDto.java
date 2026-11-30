@@ -17,16 +17,32 @@
  */
 package com.wultra.app.onboardingserver.provider.rest;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Builder;
+
 /**
  * Evaluation detail of a document verification, e.g. a failed check.
  *
- * @param type    origin of the detail, {@code provider} or {@code internal}
+ * @param type    origin of the detail, {@link Type}
  * @param code    detail code, e.g. name of the failed check
  * @param message detail message, e.g. {@code Fail}
  * @author Lubos Racansky, lubos.racansky@wultra.com
  */
+@Builder
 public record DocumentVerificationDetailDto(
-        String type,
+        Type type,
         String code,
         String message
-) {}
+) {
+
+    /**
+     * Origin of the detail, serialized in lower case.
+     */
+    public enum Type {
+        @JsonProperty("provider")
+        PROVIDER,
+
+        @JsonProperty("internal")
+        INTERNAL
+    }
+}

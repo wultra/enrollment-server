@@ -316,18 +316,36 @@ public class RestOnboardingProvider implements OnboardingProvider {
                 .country(source.country())
                 .data(convert(source.data()))
                 .images(images)
-                .details(convertDetails(source.details()))
+                .details(convert(source.details()))
                 .rawData(source.rawData())
                 .build();
     }
 
-    private static List<DocumentVerificationDetailDto> convertDetails(final List<DocumentVerificationDetail> source) {
+    private static List<DocumentVerificationDetailDto> convert(final List<DocumentVerificationDetail> source) {
         if (source == null) {
             return null;
         }
         return source.stream()
-                .map(it -> new DocumentVerificationDetailDto(it.type().name().toLowerCase(Locale.ROOT), it.code(), it.message()))
+                .map(RestOnboardingProvider::convert)
                 .toList();
+    }
+
+    private static DocumentVerificationDetailDto convert(final DocumentVerificationDetail source) {
+        return DocumentVerificationDetailDto.builder()
+                .type(convert(source.type()))
+                .code(source.code())
+                .message(source.message())
+                .build();
+    }
+
+    private static DocumentVerificationDetailDto.Type convert(final DocumentVerificationDetail.Type source) {
+        if (source == null) {
+            return null;
+        }
+        return switch (source) {
+            case PROVIDER -> DocumentVerificationDetailDto.Type.PROVIDER;
+            case INTERNAL -> DocumentVerificationDetailDto.Type.INTERNAL;
+        };
     }
 
     private static DocumentVerificationFinishedEventDataDto.DocumentData convert(
@@ -512,7 +530,7 @@ public class RestOnboardingProvider implements OnboardingProvider {
                 .score(source.score())
                 .data(convert(source.data()))
                 .images(images)
-                .details(convertDetails(source.details()))
+                .details(convert(source.details()))
                 .rawData(source.rawData())
                 .build();
     }
