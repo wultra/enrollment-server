@@ -652,6 +652,38 @@ class MicroblinkDocumentVerificationProviderTest {
         assertNull(rejectReason);
     }
 
+    @Test
+    void testSubmitDocuments_requiredChecks_duplicateCheckNameFailThenPassAcrossGroups_rejected() throws Exception {
+        // given, the same required check name occurs in two groups: the first occurrence fails, the second
+        // (later in document order) passes - the earlier failure must not be overwritten by the later pass
+        final var checksJson = buildChecksJson(List.of(
+                Map.of("DataIntegrityCheck", "Fail"),
+                Map.of("DataIntegrityCheck", "Pass")
+        ));
+
+        // when
+        final var rejectReason = submitWithChecks(List.of("DataIntegrityCheck"), checksJson);
+
+        // then
+        assertNotNull(rejectReason);
+    }
+
+    @Test
+    void testSubmitDocuments_requiredChecks_duplicateCheckNamePassThenFailAcrossGroups_rejected() throws Exception {
+        // given, the same required check name occurs in two groups: the first occurrence passes, the second
+        // (later in document order) fails - the result must still be treated as not passing
+        final var checksJson = buildChecksJson(List.of(
+                Map.of("DataIntegrityCheck", "Pass"),
+                Map.of("DataIntegrityCheck", "Fail")
+        ));
+
+        // when
+        final var rejectReason = submitWithChecks(List.of("DataIntegrityCheck"), checksJson);
+
+        // then
+        assertNotNull(rejectReason);
+    }
+
     private String submitWithChecks(final List<String> requiredChecks, final String checksJson) throws Exception {
         final var submittedDocuments = List.of(submittedDocumentIdCardFront, submittedDocumentIdCardBack);
         final var apiRequest = buildMicroblinkRequest(
@@ -1121,6 +1153,32 @@ class MicroblinkDocumentVerificationProviderTest {
 
         // then
         assertEquals(DocumentVerificationStatus.ACCEPTED, status);
+    }
+
+    @Test
+    void testVerifyDocuments_duplicateCheckNameFailThenPassAcrossGroups_rejected() {
+        // given, the same required check name occurs in two groups: the first occurrence fails, the second
+        // (later in document order) passes - the earlier failure must not be overwritten by the later pass
+        final var status = verifyWithChecks(List.of("DataIntegrityCheck"), buildChecksJson(List.of(
+                Map.of("DataIntegrityCheck", "Fail"),
+                Map.of("DataIntegrityCheck", "Pass")
+        )));
+
+        // then
+        assertEquals(DocumentVerificationStatus.REJECTED, status);
+    }
+
+    @Test
+    void testVerifyDocuments_duplicateCheckNamePassThenFailAcrossGroups_rejected() {
+        // given, the same required check name occurs in two groups: the first occurrence passes, the second
+        // (later in document order) fails - the result must still be treated as not passing
+        final var status = verifyWithChecks(List.of("DataIntegrityCheck"), buildChecksJson(List.of(
+                Map.of("DataIntegrityCheck", "Pass"),
+                Map.of("DataIntegrityCheck", "Fail")
+        )));
+
+        // then
+        assertEquals(DocumentVerificationStatus.REJECTED, status);
     }
 
     private DocumentVerificationStatus verifyWithChecks(final List<String> requiredChecks, final String checksJson) {

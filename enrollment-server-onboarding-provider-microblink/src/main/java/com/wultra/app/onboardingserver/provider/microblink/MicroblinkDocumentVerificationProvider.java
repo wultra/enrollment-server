@@ -446,7 +446,9 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
      * Flatten the 2nd level of the Microblink response {@code checks} tree, i.e. the immediate sub-checks of
      * each top-level ("group"/"category") check. Deeper levels (sub-checks) are not needed and ignored. A
      * missing {@code result} is treated as {@link DocumentVerificationResponse.CheckResult#UNKNOWN} (i.e. not
-     * passing) rather than aborting the evaluation of the other checks.
+     * passing) rather than aborting the evaluation of the other checks. When the same check name occurs under
+     * more than one group, a {@link DocumentVerificationResponse.CheckResult#FAIL} is never overwritten by a
+     * later occurrence, so one failing occurrence cannot be masked by another one that passed.
      *
      * @param checks top-level ("1st level") checks from the Microblink response, may be {@code null}.
      * @return map of 2nd level check name to its result.
@@ -461,7 +463,7 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
                 .collect(Collectors.toMap(
                         DocumentVerificationResponse.SecondLevelCheck::name,
                         secondLevelCheck -> Objects.requireNonNullElse(secondLevelCheck.result(), DocumentVerificationResponse.CheckResult.UNKNOWN),
-                        (existing, current) -> current));
+                        (existing, current) -> existing == DocumentVerificationResponse.CheckResult.FAIL ? existing : current));
     }
 
     private static String buildProviderRejectReason(final List<DocumentVerificationResponse.Message> messages, final List<String> failedRequiredChecks) {
