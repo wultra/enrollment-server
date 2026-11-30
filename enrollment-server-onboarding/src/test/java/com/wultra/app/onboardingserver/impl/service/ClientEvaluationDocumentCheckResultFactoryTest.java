@@ -41,6 +41,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
@@ -99,6 +100,28 @@ class ClientEvaluationDocumentCheckResultFactoryTest {
         assertEquals(
                 List.of(DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck")),
                 result.documents().get(0).details());
+    }
+
+    @Test
+    void testCreate_providerDetailsWithoutExtractedData() {
+        // given
+        final var documentResults = Set.of(
+                createDocumentResult(createExtractedDataJson(NATIONALITY, DATE_OF_EXPIRY), LocalDateTime.now(), VERIFICATION_RESULT));
+        final var documentVerifications = Set.of(
+                createDocumentVerification(documentResults, PHOTO_ID, null, SCORE));
+
+        when(documentVerificationProvider.evaluateDetails(VERIFICATION_RESULT)).thenReturn(List.of(
+                DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck"),
+                DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "DataIntegrityCheck")));
+
+        // when
+        final var result = tested.create(documentVerifications, false);
+
+        // then
+        final var document = result.documents().get(0);
+        assertEquals(List.of(DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck")), document.details());
+        assertNull(document.data());
+        assertNull(document.rawData());
     }
 
     @Test

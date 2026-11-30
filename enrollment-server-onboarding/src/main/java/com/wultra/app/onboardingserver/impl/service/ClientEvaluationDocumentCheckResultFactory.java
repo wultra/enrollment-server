@@ -265,22 +265,37 @@ public class ClientEvaluationDocumentCheckResultFactory {
                 .toList();
     }
 
-    private static EvaluateClientRequest.DocumentCheckResult createWithoutExtractedData(final Set<DocumentVerificationEntity> documentsVerification) {
-        final var documents = documentsVerification.stream()
-                .map(DocumentVerificationEntity::getType)
-                .distinct()
-                .map(ClientEvaluationDocumentCheckResultFactory::buildDocumentWithoutExtractedData)
+    private EvaluateClientRequest.DocumentCheckResult createWithoutExtractedData(final Set<DocumentVerificationEntity> documentsVerification) {
+        final var documentsVerificationByDocumentType = documentsVerification.stream()
+                .collect(Collectors.groupingBy(
+                        DocumentVerificationEntity::getType,
+                        () -> new EnumMap<>(DocumentType.class),
+                        Collectors.toList()
+                ));
+
+        final var documents = documentsVerificationByDocumentType.entrySet().stream()
+                .map(it -> buildDocumentWithoutExtractedData(it.getKey(), it.getValue()))
                 .toList();
 
         return new EvaluateClientRequest.DocumentCheckResult(documents, null);
     }
 
-    private static EvaluateClientRequest.Document buildDocumentWithoutExtractedData(final DocumentType documentType) {
+    private EvaluateClientRequest.Document buildDocumentWithoutExtractedData(final DocumentType documentType, final List<DocumentVerificationEntity> documentVerifications) {
+        // details are not personal data, so they are sent even when extracted data and raw data are omitted
+        final var verificationResult = documentVerifications.stream()
+                .map(DocumentVerificationEntity::getResults)
+                .filter(Objects::nonNull)
+                .flatMap(Set::stream)
+                .map(DocumentResultEntity::getVerificationResult)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+
         return EvaluateClientRequest.Document.builder()
                 .type(documentType)
                 .status(EvaluateClientRequest.Status.SUCCESS)
                 .images(new ArrayList<>())
-                .details(List.of())
+                .details(evaluateProviderDetails(verificationResult))
                 .build();
     }
 }
