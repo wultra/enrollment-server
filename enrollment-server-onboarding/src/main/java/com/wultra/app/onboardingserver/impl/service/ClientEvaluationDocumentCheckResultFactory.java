@@ -39,7 +39,6 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 import static java.util.stream.Collectors.toSet;
 
@@ -274,15 +273,15 @@ public class ClientEvaluationDocumentCheckResultFactory {
                 ));
 
         final var documents = documentsVerificationByDocumentType.entrySet().stream()
-                .map(it -> buildDocumentWithoutExtractedData(it.getKey(), it.getValue()))
+                .map(this::buildDocumentWithoutExtractedData)
                 .toList();
 
         return new EvaluateClientRequest.DocumentCheckResult(documents, null);
     }
 
-    private EvaluateClientRequest.Document buildDocumentWithoutExtractedData(final DocumentType documentType, final List<DocumentVerificationEntity> documentVerifications) {
+    private EvaluateClientRequest.Document buildDocumentWithoutExtractedData(final Map.Entry<DocumentType, List<DocumentVerificationEntity>> entry) {
         // details are not personal data, so they are sent even when extracted data and raw data are omitted
-        final var verificationResult = documentVerifications.stream()
+        final var verificationResult = entry.getValue().stream()
                 .map(DocumentVerificationEntity::getResults)
                 .filter(Objects::nonNull)
                 .flatMap(Set::stream)
@@ -292,7 +291,7 @@ public class ClientEvaluationDocumentCheckResultFactory {
                 .orElse(null);
 
         return EvaluateClientRequest.Document.builder()
-                .type(documentType)
+                .type(entry.getKey())
                 .status(EvaluateClientRequest.Status.SUCCESS)
                 .images(new ArrayList<>())
                 .details(evaluateProviderDetails(verificationResult))
