@@ -1061,52 +1061,6 @@ class MicroblinkDocumentVerificationProviderTest {
     }
 
     @Test
-    void testVerifyDocuments_extractedDocumentTypeIsNull_rejectResult() {
-        // given
-        final var uploadIds = List.of(DOCUMENT_ID_CARD_FRONT_UPLOAD_ID);
-
-        final var documentResult = new DocumentResultEntity();
-        documentResult.setVerificationResult(
-                buildMicroblinkResponseJson(RecommendedOutcome.ACCEPT, null, buildVerificationResultJson("John"), "[]", "[]", null)
-        );
-
-        final var documentVerifications = buildDocumentVerifications(List.of(verificationDocumentCardIdFront), Set.of(documentResult));
-        when(documentVerificationRepository.findAllByUploadIds(anyList())).thenReturn(documentVerifications);
-
-        when(microblinkConfigProperties.isExtractedDataCheckEnabled()).thenReturn(true);
-
-        // when
-        final var result = provider.verifyDocuments(ownerId, uploadIds);
-
-        // then
-        assertEquals(DocumentVerificationStatus.REJECTED, result.getStatus());
-        assertEquals("Extracted document type null does not match claimed type ID_CARD", result.getRejectReason());
-    }
-
-    @Test
-    void testVerifyDocuments_extractedDocumentTypeIsUnknown_rejectResult() {
-        // given
-        final var uploadIds = List.of(DOCUMENT_ID_CARD_FRONT_UPLOAD_ID);
-
-        final var documentResult = new DocumentResultEntity();
-        documentResult.setVerificationResult(
-                buildMicroblinkResponseJson(RecommendedOutcome.ACCEPT, Type.HEALTH_INSURANCE_CARD, buildVerificationResultJson("John"), "[]", "[]", null)
-        );
-
-        final var documentVerifications = buildDocumentVerifications(List.of(verificationDocumentCardIdFront), Set.of(documentResult));
-        when(documentVerificationRepository.findAllByUploadIds(anyList())).thenReturn(documentVerifications);
-
-        when(microblinkConfigProperties.isExtractedDataCheckEnabled()).thenReturn(true);
-
-        // when
-        final var result = provider.verifyDocuments(ownerId, uploadIds);
-
-        // then
-        assertEquals(DocumentVerificationStatus.REJECTED, result.getStatus());
-        assertEquals("Extracted document type HealthInsuranceCard does not match claimed type ID_CARD", result.getRejectReason());
-    }
-
-    @Test
     void testVerifyDocuments_extractedDataIsNullAndVerificationEnabled_rejectResult() {
         // given
         final var uploadIds = List.of(DOCUMENT_ID_CARD_FRONT_UPLOAD_ID);

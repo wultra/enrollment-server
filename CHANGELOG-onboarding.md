@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Changed Microblink reject reasons to the simplified `Rejected by provider` and `Rejected by internal configuration`; the final document verification reject reason no longer contains the `uploadId=` prefix or list brackets [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
 - Changed Microblink document type check to run when the document is submitted, so a mismatch is reported in `DOCUMENT_VERIFICATION_FINISHED` [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
+- Removed the repeated Microblink document type check from the final document verification; it is performed only on submit [(#1995)](https://github.com/wultra/enrollment-server/issues/1995)
 
 
 ## [2.2.7] - 2026-11-19
