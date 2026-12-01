@@ -127,7 +127,6 @@ This contains the overall document check result for all documents combined.
 Bear in mind that even if the individual documents were verified by the verification provider, the overall document check result could still be negative due to the additional checks performed.
 
 Additional checks:
-- document type - checks whether the required document type matches the uploaded document type
 - document crosscheck - the first name, surname and date of birth, in case the user has uploaded multiple documents
 
 ```json
@@ -161,8 +160,6 @@ The value of the field `rejectReason` for the Microblink provider has one of the
 ```
 Rejected by provider [{code} {messages}, {code} {messages}...]
 or
-Extracted document type {extractedType} does not match claimed type {claimedType}
-or
 Document data crosscheck failed for fields: [{field}, {field}...]
 ```
 
@@ -170,13 +167,10 @@ Example responses:
 ```
 Rejected by provider [W002 The image quality was insufficient, please try again., I001 We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.]
 or
-Extracted document type DRIVING_LICENSE does not match claimed type ID_CARD
-or
 Document data crosscheck failed for fields: [firstName, lastName, dateOfBirth]
 ```
 
 - All `code` and `message` values are described in the section [Reject Reasons for Microblink](#Reject-reasons-for-microblink)
-- All `extractedType` and `claimedType` values are based on currently supported document types `ID_CARD`, `PASSPORT` and `DRIVING_LICENSE`
 - All `field` values are `firstName`, `lastName` and `dateOfBirth`
 
 

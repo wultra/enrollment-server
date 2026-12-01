@@ -743,7 +743,6 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
 
         final var documentVerification = documentsVerificationByUploadId.get(uploadId);
 
-        final var documentType = documentVerification.getType();
         final var documentResult = documentVerification.getResults()
                 .stream()
                 .findFirst()
@@ -777,27 +776,7 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
         documentVerificationResultBuilder.verificationScore(score);
 
         if (properties.isExtractedDataCheckEnabled()) {
-            final var extraction = Optional.of(microblinkResponse)
-                    .map(DocumentVerificationResponseBundle::getParsedResponseBody)
-                    .map(DocumentVerificationResponse::extraction);
-
-            final var extractedType = extraction.map(DocumentVerificationResponse.Extraction::classInfo)
-                    .map(DocumentVerificationResponse.ExtractionClassInfo::type)
-                    .orElse(null);
-
             final var extractedData = documentResult.getExtractedData();
-
-            final var isDocumentTypeValid = verifyDocumentType(uploadId, documentType, extractedType);
-
-            if (!isDocumentTypeValid) {
-                final var rejectReason = buildTypeMismatchRejectReason(extractedType, documentType);
-
-                documentVerificationResultBuilder.rejectReason(rejectReason);
-                documentVerificationResultBuilder.verificationResult(documentResult.getVerificationResult());
-                documentVerificationResultBuilder.extractedData(extractedData);
-                documentVerificationResultBuilder.verificationScore(score);
-                return createDocumentVerificationResultBundle(documentVerificationResultBuilder, null);
-            }
 
             final var crosscheckData = buildCrosscheckData(extractedData);
             return createDocumentVerificationResultBundle(documentVerificationResultBuilder, crosscheckData);
