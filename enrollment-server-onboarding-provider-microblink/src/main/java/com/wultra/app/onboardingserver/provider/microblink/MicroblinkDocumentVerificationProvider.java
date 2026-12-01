@@ -52,6 +52,7 @@ import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*;
 
@@ -195,6 +196,30 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
 
         logger.info("Parse rejection reasons succeeded", action("parseRejectionReasons"), stateSucceeded(), kv("provider", "microblink"), kv("rejectionReasons", String.join(",", result)));
         return result;
+    }
+
+    @Override
+    public List<DocumentVerificationDetail> evaluateDetails(final String verificationResult) {
+        if (verificationResult == null) {
+            return List.of();
+        }
+
+        final var responseBody = parseMicroblinkResponse(verificationResult)
+                .map(DocumentVerificationResponseBundle::getParsedResponseBody)
+                .orElse(null);
+        if (responseBody == null) {
+            return List.of();
+        }
+
+        final var providerDetails = flattenSecondLevelChecks(responseBody.checks()).entrySet().stream()
+                .filter(entry -> entry.getValue() == DocumentVerificationResponse.CheckResult.FAIL)
+                .map(Map.Entry::getKey)
+                .map(name -> DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, name));
+
+        final var internalDetails = findFailedRequiredChecks(responseBody).stream()
+                .map(name -> DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, name));
+
+        return Stream.concat(providerDetails, internalDetails).toList();
     }
 
     @Override
@@ -386,10 +411,16 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
             result.setValidationResult(microblinkResponse.getResponseWithoutImages());
 
             if (isNotAccepted(responseBody)) {
-                final var failedRequiredChecks = findFailedRequiredChecks(responseBody);
-                final List<DocumentVerificationResponse.Message> messages = Objects.requireNonNullElse(responseBody.messages(), List.of());
-                final String rejectReason = buildProviderRejectReason(messages, failedRequiredChecks);
-                result.setRejectReason(rejectReason);
+                result.setRejectReason(buildRejectReason(responseBody));
+            } else if (properties.isExtractedDataCheckEnabled()) {
+                final var extractedType = Optional.ofNullable(responseBody.extraction())
+                        .map(DocumentVerificationResponse.Extraction::classInfo)
+                        .map(DocumentVerificationResponse.ExtractionClassInfo::type)
+                        .orElse(null);
+                final var claimedType = documentVerificationData.type();
+                if (!verifyDocumentType(documentVerificationData.uploadId(), claimedType, extractedType)) {
+                    result.setRejectReason(buildTypeMismatchRejectReason(extractedType, claimedType));
+                }
             }
 
             results.add(result);
@@ -408,12 +439,7 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
      * @return {@code true} if the document is not accepted, {@code false} otherwise.
      */
     private boolean isNotAccepted(final DocumentVerificationResponse responseBody) {
-        final var isAccepted = Optional.ofNullable(responseBody)
-                .map(DocumentVerificationResponse::verification)
-                .map(DocumentVerificationResponse.Verification::recommendedOutcome)
-                .filter(DocumentVerificationResponse.RecommendedOutcome.ACCEPT::equals)
-                .isPresent();
-        if (!isAccepted) {
+        if (!isRecommendedOutcomeAccept(responseBody)) {
             return true;
         }
         return !findFailedRequiredChecks(responseBody).isEmpty();
@@ -463,21 +489,29 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
                 .collect(Collectors.toMap(
                         DocumentVerificationResponse.SecondLevelCheck::name,
                         secondLevelCheck -> Objects.requireNonNullElse(secondLevelCheck.result(), DocumentVerificationResponse.CheckResult.UNKNOWN),
-                        (existing, current) -> existing == DocumentVerificationResponse.CheckResult.FAIL ? existing : current));
+                        (existing, current) -> existing == DocumentVerificationResponse.CheckResult.FAIL ? existing : current,
+                        LinkedHashMap::new));
     }
 
-    private static String buildProviderRejectReason(final List<DocumentVerificationResponse.Message> messages, final List<String> failedRequiredChecks) {
-        final var rejectReasons = new ArrayList<>(messages.stream()
-                .map(message -> "%s %s".formatted(message.code(), message.message()))
-                .toList());
+    /**
+     * Build a simplified reject reason. Details of the rejection are available via {@link #evaluateDetails(String)}.
+     *
+     * @param responseBody Microblink response body, may be {@code null}.
+     * @return {@link DocumentVerificationEntity#REJECT_REASON_BY_PROVIDER} if the provider did not recommend accepting the document,
+     * {@link DocumentVerificationEntity#REJECT_REASON_BY_INTERNAL_CONFIGURATION} if only the configured required checks failed.
+     */
+    private static String buildRejectReason(final DocumentVerificationResponse responseBody) {
+        return isRecommendedOutcomeAccept(responseBody)
+                ? DocumentVerificationEntity.REJECT_REASON_BY_INTERNAL_CONFIGURATION
+                : DocumentVerificationEntity.REJECT_REASON_BY_PROVIDER;
+    }
 
-        if (!failedRequiredChecks.isEmpty()) {
-            rejectReasons.add("Required checks not passed: %s".formatted(failedRequiredChecks));
-        }
-
-        return rejectReasons.isEmpty()
-                ? DocumentVerificationEntity.DEFAULT_REJECT_REASON
-                : "Rejected by provider " + rejectReasons;
+    private static boolean isRecommendedOutcomeAccept(final DocumentVerificationResponse responseBody) {
+        return Optional.ofNullable(responseBody)
+                .map(DocumentVerificationResponse::verification)
+                .map(DocumentVerificationResponse.Verification::recommendedOutcome)
+                .filter(DocumentVerificationResponse.RecommendedOutcome.ACCEPT::equals)
+                .isPresent();
     }
 
     private Map<DocumentType, List<DocumentVerificationEntity>> getDocumentVerificationsByDocumentType(final OwnerId ownerId, final Set<DocumentType> documentTypes) {
@@ -673,7 +707,8 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
 
         final var rejectReasons = documentResults.stream()
                 .filter(DocumentVerificationResult::isRejected)
-                .map(it -> "uploadId=%s, rejectReason=%s".formatted(it.getUploadId(), it.getRejectReason()))
+                .map(it -> toFinalRejectReason(it.getRejectReason()))
+                .distinct()
                 .collect(Collectors.toCollection(ArrayList::new));
 
         if (properties.isExtractedDataCheckEnabled() && rejectReasons.isEmpty()) {
@@ -689,7 +724,7 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
         return DocumentsVerificationResult.builder()
                 .verificationId(verificationId)
                 .results(documentResults)
-                .rejectReason(rejectReasons.isEmpty() ? null : rejectReasons.toString())
+                .rejectReason(rejectReasons.isEmpty() ? null : String.join("; ", rejectReasons))
                 .status(rejectReasons.isEmpty() ? DocumentVerificationStatus.ACCEPTED : DocumentVerificationStatus.REJECTED)
                 .build();
     }
@@ -730,12 +765,7 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
                 .orElse(0);
 
         if (isNotAccepted(microblinkResponseBody)) {
-            final var messages = Optional.ofNullable(microblinkResponseBody)
-                    .map(DocumentVerificationResponse::messages)
-                    .orElse(List.of());
-            final var failedRequiredChecks = findFailedRequiredChecks(microblinkResponseBody);
-
-            documentVerificationResultBuilder.rejectReason(buildProviderRejectReason(messages, failedRequiredChecks));
+            documentVerificationResultBuilder.rejectReason(buildRejectReason(microblinkResponseBody));
             documentVerificationResultBuilder.verificationResult(documentResult.getVerificationResult());
             documentVerificationResultBuilder.extractedData(documentResult.getExtractedData());
             documentVerificationResultBuilder.verificationScore(score);
@@ -760,7 +790,7 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
             final var isDocumentTypeValid = verifyDocumentType(uploadId, documentType, extractedType);
 
             if (!isDocumentTypeValid) {
-                final var rejectReason = "Extracted document type %s does not match claimed type %s".formatted(extractedType, documentType);
+                final var rejectReason = buildTypeMismatchRejectReason(extractedType, documentType);
 
                 documentVerificationResultBuilder.rejectReason(rejectReason);
                 documentVerificationResultBuilder.verificationResult(documentResult.getVerificationResult());
@@ -892,6 +922,18 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
         final var checkPassed = values.size() == 1 && !values.contains(null);
 
         return checkPassed ? null : fieldName;
+    }
+
+    private static String toFinalRejectReason(final String documentRejectReason) {
+        return switch (documentRejectReason) {
+            case DocumentVerificationEntity.REJECT_REASON_BY_PROVIDER -> "Some documents in the set were rejected by the provider";
+            case DocumentVerificationEntity.REJECT_REASON_BY_INTERNAL_CONFIGURATION -> "Some documents in the set were rejected by the internal configuration";
+            default -> documentRejectReason;
+        };
+    }
+
+    private static String buildTypeMismatchRejectReason(final String extractedType, final DocumentType claimedType) {
+        return "Extracted document type %s does not match claimed type %s".formatted(extractedType, claimedType);
     }
 
     private static boolean verifyDocumentType(final String uploadId, final DocumentType claimedDocumentType, final String extractedType) {

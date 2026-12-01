@@ -84,6 +84,7 @@ class ClientEvaluateRequestDto {
             Integer score,
             DocumentData data,
             List<Image> images,
+            List<DocumentVerificationDetailDto> details,
             String rawData
     ) {}
 

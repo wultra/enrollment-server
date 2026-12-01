@@ -492,7 +492,7 @@ class MicroblinkDocumentVerificationProviderTest {
         assertEquals("Rejected documents: [id-card-front, id-card-back]", result.getRejectReason());
         assertEquals(2, result.getResults().size());
         result.getResults().forEach(documentResult ->
-                assertEquals("Other", documentResult.getRejectReason()));
+                assertEquals("Rejected by provider", documentResult.getRejectReason()));
     }
 
     @ParameterizedTest
@@ -709,6 +709,98 @@ class MicroblinkDocumentVerificationProviderTest {
     }
 
     @Test
+    void testSubmitDocuments_requiredCheckFailed_rejectedByInternalConfiguration() throws Exception {
+        // given
+        final var checksJson = """
+                [{"name": "Group", "result": "Pass", "type": "DetailedCheck",
+                  "checks": [{"name": "DataIntegrityCheck", "result": "Fail", "type": "Check"}]}]
+                """;
+
+        // when
+        final var rejectReason = submitWithChecks(List.of("DataIntegrityCheck"), checksJson);
+
+        // then
+        assertEquals("Rejected by internal configuration", rejectReason);
+    }
+
+    @Test
+    void testSubmitDocuments_extractedTypeDoesNotMatchClaimedType_rejectedAtSubmit() throws Exception {
+        // given
+        final var submittedDocuments = List.of(submittedDocumentIdCardFront, submittedDocumentIdCardBack);
+        final var apiRequest = buildMicroblinkRequest(
+                verificationDocumentCardIdFront.image().getData(),
+                verificationDocumentCardIdBack.image().getData()
+        );
+        final var responseJson = buildMicroblinkResponseJson(RecommendedOutcome.ACCEPT, Type.DL, "[]", buildFaceImageJson(), "[]", null);
+
+        when(restClient.post("/api/v2/docver", apiRequest, new ParameterizedTypeReference<String>() {}))
+                .thenReturn(ResponseEntity.ok(responseJson));
+        when(microblinkConfigProperties.getRequestOptions()).thenReturn(buildRequestOptions());
+        when(microblinkConfigProperties.isExtractedDataCheckEnabled()).thenReturn(true);
+
+        // when
+        final var result = provider.submitDocuments(ownerId, submittedDocuments);
+
+        // then
+        assertEquals(2, result.getResults().size());
+        result.getResults().forEach(documentResult ->
+                assertEquals("Extracted document type Dl does not match claimed type ID_CARD", documentResult.getRejectReason()));
+    }
+
+    @Test
+    void testEvaluateDetails_failedChecksAndRequiredChecks_providerAndInternalDetails() {
+        // given
+        final var checksJson = """
+                [{"name": "Group", "result": "Fail", "type": "DetailedCheck",
+                  "checks": [
+                      {"name": "MatchCheck", "result": "Fail", "type": "TieredCheck",
+                       "checks": [{"field": "FirstName", "result": "Fail", "type": "FieldCheck"}]},
+                      {"name": "DataIntegrityCheck", "result": "Fail", "type": "Check"},
+                      {"name": "GenerativeAiCheck", "result": "Pass", "type": "Check"},
+                      {"name": "MRZCheck", "result": "NotPerformed", "type": "Check"}
+                  ]}]
+                """;
+        final var responseJson = buildMicroblinkResponseJson(RecommendedOutcome.ACCEPT, CheckResult.PASS, Type.ID, "[]", "[]", "[]", null, checksJson);
+        when(microblinkConfigProperties.getRequiredChecks()).thenReturn(List.of("DataIntegrityCheck", "MRZCheck"));
+
+        // when
+        final var details = provider.evaluateDetails(responseJson);
+
+        // then
+        assertEquals(
+                List.of(
+                        DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck"),
+                        DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "DataIntegrityCheck"),
+                        DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "DataIntegrityCheck"),
+                        DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "MRZCheck")
+                ),
+                details
+        );
+    }
+
+    @Test
+    void testEvaluateDetails_noFailedChecks_empty() {
+        // given
+        final var checksJson = """
+                [{"name": "Group", "result": "Pass", "type": "DetailedCheck",
+                  "checks": [{"name": "DataIntegrityCheck", "result": "Pass", "type": "Check"}]}]
+                """;
+        final var responseJson = buildMicroblinkResponseJson(RecommendedOutcome.ACCEPT, CheckResult.PASS, Type.ID, "[]", "[]", "[]", null, checksJson);
+
+        // when
+        final var details = provider.evaluateDetails(responseJson);
+
+        // then
+        assertTrue(details.isEmpty());
+    }
+
+    @Test
+    void testEvaluateDetails_invalidOrMissingResult_empty() {
+        assertTrue(provider.evaluateDetails(null).isEmpty());
+        assertTrue(provider.evaluateDetails("not a json").isEmpty());
+    }
+
+    @Test
     void testSubmitDocuments_notAcceptedResponseWithoutMessages_fallbackRejectReason() throws Exception {
         // given
         final var submittedDocuments = List.of(submittedDocumentIdCardFront, submittedDocumentIdCardBack);
@@ -743,7 +835,7 @@ class MicroblinkDocumentVerificationProviderTest {
         // then
         assertEquals(2, result.getResults().size());
         result.getResults().forEach(documentResult ->
-                assertEquals("Other", documentResult.getRejectReason()));
+                assertEquals("Rejected by provider", documentResult.getRejectReason()));
     }
 
     @Test
@@ -944,7 +1036,7 @@ class MicroblinkDocumentVerificationProviderTest {
 
         // then
         assertEquals(DocumentVerificationStatus.REJECTED, result.getStatus());
-        assertEquals("[uploadId=52ca4d10-06ac-442c-934c-9d085ab18934, rejectReason=Rejected by provider [E004 Test microblink message]]", result.getRejectReason());
+        assertEquals("Some documents in the set were rejected by the provider", result.getRejectReason());
     }
 
     @Test
@@ -965,7 +1057,7 @@ class MicroblinkDocumentVerificationProviderTest {
 
         // then
         assertEquals(DocumentVerificationStatus.REJECTED, result.getStatus());
-        assertEquals("[uploadId=52ca4d10-06ac-442c-934c-9d085ab18934, rejectReason=Other]", result.getRejectReason());
+        assertEquals("Some documents in the set were rejected by the provider", result.getRejectReason());
     }
 
     @Test
@@ -988,7 +1080,7 @@ class MicroblinkDocumentVerificationProviderTest {
 
         // then
         assertEquals(DocumentVerificationStatus.REJECTED, result.getStatus());
-        assertEquals("[uploadId=52ca4d10-06ac-442c-934c-9d085ab18934, rejectReason=Extracted document type null does not match claimed type ID_CARD]", result.getRejectReason());
+        assertEquals("Extracted document type null does not match claimed type ID_CARD", result.getRejectReason());
     }
 
     @Test
@@ -1011,7 +1103,7 @@ class MicroblinkDocumentVerificationProviderTest {
 
         // then
         assertEquals(DocumentVerificationStatus.REJECTED, result.getStatus());
-        assertEquals("[uploadId=52ca4d10-06ac-442c-934c-9d085ab18934, rejectReason=Extracted document type HealthInsuranceCard does not match claimed type ID_CARD]", result.getRejectReason());
+        assertEquals("Extracted document type HealthInsuranceCard does not match claimed type ID_CARD", result.getRejectReason());
     }
 
     @Test
@@ -1034,7 +1126,7 @@ class MicroblinkDocumentVerificationProviderTest {
 
         // then
         assertEquals(DocumentVerificationStatus.REJECTED, result.getStatus());
-        assertEquals("[Document data crosscheck failed for fields: [firstName, lastName, dateOfBirth]]", result.getRejectReason());
+        assertEquals("Document data crosscheck failed for fields: [firstName, lastName, dateOfBirth]", result.getRejectReason());
     }
 
     @Test
@@ -1691,7 +1783,7 @@ class MicroblinkDocumentVerificationProviderTest {
         final var expectedValidationResultJson = buildExpectedValidationResult(microblinkResponseJson);
 
         assertDoesNotThrow(() -> UUID.fromString(frontDocumentResult.getUploadId()));
-        assertEquals("Rejected by provider [E004 Test microblink message]", frontDocumentResult.getRejectReason());
+        assertEquals("Rejected by provider", frontDocumentResult.getRejectReason());
         assertJsonEquals(expectedValidationResultJson, frontDocumentResult.getValidationResult());
         assertNull(frontDocumentResult.getErrorDetail());
         assertEquals(EXTRACTED_DATA_JSON, frontDocumentResult.getExtractedData());
@@ -1702,7 +1794,7 @@ class MicroblinkDocumentVerificationProviderTest {
                 .orElseThrow();
 
         assertDoesNotThrow(() -> UUID.fromString(backDocumentResult.getUploadId()));
-        assertEquals("Rejected by provider [E004 Test microblink message]", backDocumentResult.getRejectReason());
+        assertEquals("Rejected by provider", backDocumentResult.getRejectReason());
         assertJsonEquals(expectedValidationResultJson, backDocumentResult.getValidationResult());
         assertNull(backDocumentResult.getErrorDetail());
         assertEquals(EXTRACTED_DATA_JSON, backDocumentResult.getExtractedData());

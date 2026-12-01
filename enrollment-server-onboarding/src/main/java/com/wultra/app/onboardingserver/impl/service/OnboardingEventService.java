@@ -21,8 +21,10 @@ import com.wultra.app.enrollmentserver.model.enumeration.CardSide;
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentStatus;
 import com.wultra.app.enrollmentserver.model.enumeration.OnboardingStatus;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
+import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
+import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepository;
 import com.wultra.app.onboardingserver.common.database.entity.*;
 import com.wultra.app.onboardingserver.common.errorhandling.OnboardingProcessException;
@@ -84,6 +86,7 @@ public class OnboardingEventService {
     private final ProcessedDocumentDataRepository processedDocumentDataRepository;
     private final ObjectMapper objectMapper;
     private final OnboardingConfig onboardingConfig;
+    private final DocumentVerificationProvider documentVerificationProvider;
 
     /**
      * Publish a {@link EventType#PROCESS_FINISHED} event.
@@ -315,6 +318,7 @@ public class OnboardingEventService {
                         .country(resolveCountry(extractedData))
                         .data(buildDocumentData(extractedData))
                         .images(buildImages(documentVerificationIds))
+                        .details(evaluateDetails(latestResult))
                         .rawData(buildRawData(latestResult))
                         .build()
                 : null;
@@ -345,6 +349,13 @@ public class OnboardingEventService {
             case FAILED -> EventStatus.FAILED;
             default -> throw new IllegalArgumentException("Unknown document status: " + source);
         };
+    }
+
+    private List<DocumentVerificationDetail> evaluateDetails(final DocumentResultEntity result) {
+        if (result == null) {
+            return List.of();
+        }
+        return documentVerificationProvider.evaluateDetails(result.getVerificationResult());
     }
 
     private Object buildRawData(final DocumentResultEntity result) {

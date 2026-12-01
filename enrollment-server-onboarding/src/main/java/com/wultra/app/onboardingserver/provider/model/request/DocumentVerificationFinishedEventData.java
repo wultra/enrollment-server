@@ -18,6 +18,7 @@
  */
 package com.wultra.app.onboardingserver.provider.model.request;
 
+import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
 import com.wultra.core.annotations.PublicApi;
 import lombok.Builder;
 import lombok.NonNull;
@@ -54,6 +55,7 @@ public record DocumentVerificationFinishedEventData(
             String country,
             DocumentData data,
             List<DocumentImage> images,
+            List<DocumentVerificationDetail> details,
             Object rawData
     ) {}
 
