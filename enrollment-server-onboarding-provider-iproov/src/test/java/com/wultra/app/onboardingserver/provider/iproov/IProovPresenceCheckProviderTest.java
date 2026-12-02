@@ -36,7 +36,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -72,7 +71,7 @@ class IProovPresenceCheckProviderTest {
         ownerId.setActivationId("activation-1");
         ownerId.setUserId("user-1");
         sessionInfo.getSessionAttributes().put("iProovVerificationToken", "token");
-        tested = new IProovPresenceCheckProvider(JsonMapper.builder().build(), restApiService);
+        tested = new IProovPresenceCheckProvider(new IProovConfig().objectMapperIproov(), restApiService);
         appender.start();
         providerLogger.addAppender(appender);
         providerLogger.setLevel(ch.qos.logback.classic.Level.DEBUG);
@@ -130,6 +129,32 @@ class IProovPresenceCheckProviderTest {
         assertNotNull(details);
         assertNull(details.signals().antiSpoofing());
         assertNull(details.signals().frameQuality());
+    }
+
+    @Test
+    void testGetResult_passedWithUnknownUserFeedbackCode_accepted() throws Exception {
+        stubBody("""
+                {"passed": true, "user_feedback_codes": ["ufc_unknown_code", "ufc_eyewear"]}
+                """);
+
+        final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
+
+        assertEquals(PresenceCheckStatus.ACCEPTED, result.getStatus());
+    }
+
+    @Test
+    void testGetResult_rejectedWithUnknownFrameQuality_valueIsNull() throws Exception {
+        stubBody("""
+                {"passed": false, "signals": {"return_frame_quality": {"blur": "unknown_value", "pose": "Poor", "lighting": "Good"}}}
+                """);
+
+        final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
+
+        assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
+        final PresenceCheckDetails.FrameQuality quality = result.getDetails().signals().frameQuality();
+        assertNull(quality.blur());
+        assertEquals("Poor", quality.pose());
+        assertEquals("Good", quality.lighting());
     }
 
     @Test

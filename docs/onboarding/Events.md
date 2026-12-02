@@ -208,7 +208,8 @@ This contains the results of the verification provider.
 #### Details of presence check rejection
 
 The `details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
-It is `null` for `ACCEPTED`, `FAILED`, for Innovatrics and when the provider returns no diagnostics.
+It is `null` for `ACCEPTED`, `FAILED` and for providers that do not support diagnostics (for example Innovatrics).
+For an iProov rejection it is always present; when iProov returns no signals, it is `{"signals": {}}`.
 
 ```json
 {
