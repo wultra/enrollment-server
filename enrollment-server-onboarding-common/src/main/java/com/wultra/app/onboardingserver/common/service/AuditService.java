@@ -196,7 +196,7 @@ public class AuditService {
      * @param message message, arguments may be put to via template {@code {}}
      * @param args message arguments
      */
-    public void auditPresenceCheckProviderResult(
+    public void auditPresenceCheckProvider(
             final IdentityVerificationEntity identityVerification,
             final Map<String, Object> details,
             final String message,

@@ -132,11 +132,8 @@ public class PresenceCheckService {
         final SessionInfo sessionInfo = updateSessionInfo(ownerId, idVerification, Map.of(SessionInfo.ATTRIBUTE_TIMESTAMP_LAST_USED, ownerId.getTimestamp()));
         final PresenceCheckResult result = presenceCheckProvider.getResult(ownerId, sessionInfo);
         final String auditMessage = "Got presence check result: {}, rejectReason: {} for user: {}";
-        if (result.getDetails() == null) {
-            auditService.auditPresenceCheckProvider(idVerification, auditMessage, result.getStatus(), result.getRejectReason(), ownerId.getUserId());
-        } else {
-            auditService.auditPresenceCheckProviderResult(idVerification, createAuditDetails(result.getDetails()), auditMessage, result.getStatus(), result.getRejectReason(), ownerId.getUserId());
-        }
+        final Map<String, Object> auditDetails = createAuditDetails(result.getDetails());
+        auditService.auditPresenceCheckProvider(idVerification, auditDetails, auditMessage, result.getStatus(), result.getRejectReason(), ownerId.getUserId());
 
         // Evaluate the result
         if (result.getStatus() != PresenceCheckStatus.ACCEPTED) {
@@ -366,6 +363,10 @@ public class PresenceCheckService {
      * {@code null}, {@code not_available}, {@code Good} and {@code Acceptable} are not failures.
      */
     static Map<String, Object> createAuditDetails(final PresenceCheckDetails details) {
+        if (details == null) {
+            return Collections.emptyMap();
+        }
+
         final PresenceCheckDetails.Signals signals = details.signals();
         final Map<String, Object> failedSignals = new LinkedHashMap<>();
         putIfFailed(failedSignals, "antiSpoofing", signals.antiSpoofing());
