@@ -50,18 +50,14 @@ class IProovPresenceCheckProviderIntegrationTest {
 
     private static final String VERIFICATION_TOKEN = "iProovVerificationToken";
 
+    @Autowired
     private IProovPresenceCheckProvider provider;
 
     private OwnerId ownerId;
 
     @BeforeEach
-    public void init() {
+    void init() {
         ownerId = createOwnerId();
-    }
-
-    @Autowired
-    public void setProvider(IProovPresenceCheckProvider provider) {
-        this.provider = provider;
     }
 
     @Test
@@ -122,10 +118,10 @@ class IProovPresenceCheckProviderIntegrationTest {
     }
 
     private OwnerId createOwnerId() {
-        OwnerId ownerId = new OwnerId();
-        ownerId.setActivationId("integration-test-" + UUID.randomUUID());
-        ownerId.setUserId("integration-test-user-id" + UUID.randomUUID());
-        return ownerId;
+        final OwnerId result = new OwnerId();
+        result.setActivationId("integration-test-" + UUID.randomUUID());
+        result.setUserId("integration-test-user-id" + UUID.randomUUID());
+        return result;
     }
 
     private void initPresenceCheck(OwnerId ownerId) throws Exception {
