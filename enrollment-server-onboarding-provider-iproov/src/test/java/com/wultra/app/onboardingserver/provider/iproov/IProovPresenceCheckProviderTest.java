@@ -51,7 +51,7 @@ import static org.mockito.Mockito.when;
  * @author Lubos Racansky, lubos.racansky@wultra.com
  */
 @ExtendWith(MockitoExtension.class)
-class IProovPresenceCheckProviderUnitTest {
+class IProovPresenceCheckProviderTest {
 
     private static final String MARKER = "SENSITIVE-MARKER";
 
@@ -232,7 +232,7 @@ class IProovPresenceCheckProviderUnitTest {
     }
 
     private static String fixture(final String path) throws IOException {
-        try (var stream = IProovPresenceCheckProviderUnitTest.class.getClassLoader().getResourceAsStream(path)) {
+        try (var stream = IProovPresenceCheckProviderTest.class.getClassLoader().getResourceAsStream(path)) {
             assertNotNull(stream);
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }
