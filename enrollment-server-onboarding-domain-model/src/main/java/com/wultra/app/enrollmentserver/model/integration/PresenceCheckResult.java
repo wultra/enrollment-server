@@ -32,6 +32,12 @@ public class PresenceCheckResult {
     private String rejectReason;
     private String verificationResult;
     private String errorDetail;
+
+    /**
+     * Optional diagnostic details of a rejected presence check, {@code null} when the provider does not supply them.
+     */
+    private PresenceCheckDetails details;
+
     private String extractedData;
     private Image photo;
 

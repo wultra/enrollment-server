@@ -18,6 +18,7 @@
  */
 package com.wultra.app.onboardingserver.provider.model.request;
 
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
 import com.wultra.core.annotations.PublicApi;
 import lombok.Builder;
 import lombok.NonNull;
@@ -25,6 +26,7 @@ import lombok.NonNull;
 /**
  * {@link EventData} for {@link EventType#PRESENCE_CHECK_FINISHED}.
  * Contains the results of the presence check verification provider.
+ * The {@code details} are present only if the provider supplied diagnostics of a rejection.
  *
  * @author Lubos Racansky, lubos.racansky@wultra.com
  */
@@ -34,6 +36,7 @@ public record PresenceCheckFinishedEventData(
         @NonNull EventStatus status,
         String rejectReason,
         String errorDetail,
+        PresenceCheckDetails details,
         @NonNull String provider,
         @NonNull Integer score,
         PresenceCheckResult presenceCheckResult

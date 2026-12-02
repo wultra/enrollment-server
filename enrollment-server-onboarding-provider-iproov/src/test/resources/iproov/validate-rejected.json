@@ -1,0 +1,40 @@
+{
+    "assurance_type": "liveness",
+    "frame_available": "true",
+    "passed": false,
+    "reason": "Sorry, ambiguous outcome",
+    "signals": {
+        "anti_spoofing": {
+            "passed": true
+        },
+        "matching": {
+            "passed": true
+        },
+        "multiple_faces": {
+            "single_face": {
+                "found": true
+            },
+            "face_consistent": {
+                "passed": true
+            }
+        },
+        "return_frame_quality": {
+            "blur": "not_available",
+            "pose": "not_available",
+            "lighting": "Poor"
+        }
+    },
+    "user_feedback_codes": [
+        "ufc_eyewear",
+        "ufc_lighting_issues",
+        "ufc_obscured_face"
+    ],
+    "fail_categories": [
+        "user_related_issue"
+    ],
+    "feedback_codes": [
+        "eyewear"
+    ],
+    "token": "secret-token-marker",
+    "type": "verify"
+}

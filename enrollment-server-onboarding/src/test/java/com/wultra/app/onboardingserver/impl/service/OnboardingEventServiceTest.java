@@ -24,6 +24,7 @@ import com.wultra.app.enrollmentserver.model.enumeration.OnboardingStatus;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
 import com.wultra.app.enrollmentserver.model.integration.Image;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
 import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
@@ -608,6 +609,30 @@ class OnboardingEventServiceTest {
         assertEquals(EventStatus.REJECTED, eventData.status());
         assertEquals("liveness failed", eventData.rejectReason());
         assertNull(eventData.presenceCheckResult());
+    }
+
+    @Test
+    void testPublishPresenceCheckFinished_rejected_withDetails() throws Exception {
+        when(onboardingConfig.getEventTypes()).thenReturn(List.of(EventType.PRESENCE_CHECK_FINISHED));
+        when(identityVerificationConfig.getPresenceCheckProvider()).thenReturn("iproov");
+        when(onboardingProvider.processEvent(any())).thenReturn(ProcessEventResponse.builder().build());
+        when(commonOnboardingService.findProcess("p1")).thenReturn(createProcess(OnboardingStatus.FINISHED));
+
+        final PresenceCheckDetails details = PresenceCheckDetails.builder()
+                .failCategories(List.of("user_related_issue"))
+                .feedbackCodes(List.of("eyewear"))
+                .signals(PresenceCheckDetails.Signals.builder().antiSpoofing(true).build())
+                .build();
+        final PresenceCheckResult result = new PresenceCheckResult();
+        result.setStatus(PresenceCheckStatus.REJECTED);
+        result.setRejectReason("Rejected by provider");
+        result.setDetails(details);
+
+        tested.publishPresenceCheckFinished(createIdentityVerification(), result);
+
+        verify(onboardingProvider).processEvent(requestCaptor.capture());
+        final PresenceCheckFinishedEventData eventData = (PresenceCheckFinishedEventData) requestCaptor.getValue().getEventData();
+        assertEquals(details, eventData.details());
     }
 
     @Test

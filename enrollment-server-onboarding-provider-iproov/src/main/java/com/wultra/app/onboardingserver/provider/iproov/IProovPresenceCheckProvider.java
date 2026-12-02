@@ -26,7 +26,6 @@ import com.wultra.app.onboardingserver.api.errorhandling.PresenceCheckException;
 import com.wultra.app.onboardingserver.api.provider.PresenceCheckProvider;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
 import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimResponse;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimValidateResponse;
 import com.wultra.app.onboardingserver.provider.iproov.model.api.ClientErrorResponse;
 import com.wultra.app.onboardingserver.provider.iproov.model.api.EnrolResponse;
 import com.wultra.core.rest.client.base.RestClientException;
@@ -59,6 +58,12 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
      */
     private static final String VERIFICATION_TOKEN = "iProovVerificationToken";
     private static final String SELFIE_FILENAME = "person_photo_from_iProov.jpg";
+
+    /**
+     * Constant reject reason, diagnostics are provided in {@link PresenceCheckResult#getDetails()}.
+     */
+    static final String REJECT_REASON = "Rejected by provider";
+
     private static final String ALREADY_ENROLLED = ClientErrorResponse.ErrorEnum.ALREADY_ENROLLED.getValue();
 
     private final ObjectMapper objectMapper;
@@ -174,19 +179,20 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         try {
             responseEntity = iProovRestApiService.validateVerification(id, token);
         } catch (RestClientException e) {
-            logger.warn("Failed REST call to validate a verification in iProov, statusCode={}, responseBody='{}', {}, {}",
-                    e.getStatusCode(), e.getResponse(), id, e.getMessage());
-            logger.debug("Failed REST call to validate a verification in iProov, statusCode={}, responseBody='{}', {}",
-                    e.getStatusCode(), e.getResponse(), id, e);
+            // the response body is deliberately not logged nor propagated, it may contain diagnostics of the transaction
+            logger.warn("Failed REST call to validate a verification in iProov, statusCode={}, {}", e.getStatusCode(), id);
             final PresenceCheckResult result = new PresenceCheckResult();
+            final StringBuilder errorDetail = new StringBuilder("Failed REST call to validate a verification in iProov, statusCode=")
+                    .append(e.getStatusCode());
             if (e.getStatusCode() == HttpStatus.BAD_REQUEST) {
                 final ClientErrorResponse clientErrorResponse = parseResponse(e.getResponse(), ClientErrorResponse.class);
-                if (ClientErrorResponse.ErrorEnum.INVALID_TOKEN.equals(clientErrorResponse.getError())) {
+                errorDetail.append(", error=").append(clientErrorResponse.getError().getValue());
+                if (clientErrorResponse.getError() == ClientErrorResponse.ErrorEnum.INVALID_TOKEN) {
                     logger.warn("Invalid iProov token - reused token or validation called before verification, {}", id);
                 }
             }
             result.setStatus(PresenceCheckStatus.FAILED);
-            result.setErrorDetail(e.getResponse());
+            result.setErrorDetail(errorDetail.toString());
             return result;
         } catch (Exception e) {
             throw new RemoteCommunicationException("Unexpected error when validating a verification in iProov, " + id, e);
@@ -196,24 +202,29 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
             throw new RemoteCommunicationException("Missing response body when validating a verification in iProov, " + id);
         }
 
-        final ClaimValidateResponse response = parseResponse(responseEntity.getBody(), ClaimValidateResponse.class);
+        final IProovValidateResponse response = parseResponse(responseEntity.getBody(), IProovValidateResponse.class);
         return convert(response, id);
     }
 
-    private static PresenceCheckResult convert(final ClaimValidateResponse source, final OwnerId id) {
+    private static PresenceCheckResult convert(final IProovValidateResponse source, final OwnerId id) throws PresenceCheckException {
         final PresenceCheckResult target = new PresenceCheckResult();
 
-        if (source.getPassed()) {
+        if (source.passed() == null) {
+            throw new PresenceCheckException("Missing the passed attribute in the iProov validate response, " + id);
+        }
+
+        if (source.passed()) {
             target.setStatus(PresenceCheckStatus.ACCEPTED);
         } else {
-            logger.debug("Image rejected with reason={}, {}", source.getReason(), id);
+            logger.debug("Image rejected, {}", id);
             target.setStatus(PresenceCheckStatus.REJECTED);
-            target.setRejectReason(source.getReason());
+            target.setRejectReason(REJECT_REASON);
+            target.setDetails(source.toDetails());
         }
 
         if (ifFrameAvailable(source)) {
             logger.debug("Parsing frame image {}", id);
-            target.setPhoto(parseImage(source.getFrame()));
+            target.setPhoto(parseImage(source.frame()));
         } else {
             logger.info("Frame is not available, {}", id);
         }
@@ -245,12 +256,13 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         try {
             return objectMapper.readValue(body, cls);
         } catch (JacksonException e) {
-            throw new PresenceCheckException(String.format("Unable to parse JSON response %s to %s", body, cls), e);
+            // neither the body nor the cause is propagated, they may contain diagnostics of the transaction
+            throw new PresenceCheckException(String.format("Unable to parse JSON response to %s, %s", cls.getSimpleName(), e.getClass().getSimpleName()));
         }
     }
 
-    private static boolean ifFrameAvailable(final ClaimValidateResponse response) {
-        return Boolean.parseBoolean(response.getFrameAvailable()) && response.getFrame() != null;
+    private static boolean ifFrameAvailable(final IProovValidateResponse response) {
+        return Boolean.parseBoolean(response.frameAvailable()) && response.frame() != null;
     }
 
     private static Image parseImage(final String frame) {

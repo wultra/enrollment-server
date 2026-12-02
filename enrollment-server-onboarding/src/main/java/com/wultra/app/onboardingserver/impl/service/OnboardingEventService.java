@@ -475,6 +475,7 @@ public class OnboardingEventService {
                 .status(convert(result.getStatus()))
                 .rejectReason(result.getRejectReason())
                 .errorDetail(result.getErrorDetail())
+                .details(result.getDetails())
                 .provider(identityVerificationConfig.getPresenceCheckProvider())
                 .score(10) // so far sending constant 10 as 100 percent confidence, possible future extension point
                 .presenceCheckResult(presenceCheckResult)

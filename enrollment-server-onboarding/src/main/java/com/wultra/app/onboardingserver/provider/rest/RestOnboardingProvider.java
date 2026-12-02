@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.provider.rest;
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
 import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
 import com.wultra.app.onboardingserver.errorhandling.OnboardingProviderException;
 import com.wultra.app.onboardingserver.provider.OnboardingProvider;
 import com.wultra.app.onboardingserver.provider.model.request.*;
@@ -401,9 +402,34 @@ public class RestOnboardingProvider implements OnboardingProvider {
                         .status(source.status().name())
                         .rejectReason(source.rejectReason())
                         .errorDetail(source.errorDetail())
+                        .details(convert(source.details()))
                         .provider(source.provider())
                         .score(source.score())
                         .presenceCheckResult(result)
+                        .build())
+                .build();
+    }
+
+    private static PresenceCheckFinishedEventDataDto.Details convert(final PresenceCheckDetails source) {
+        if (source == null) {
+            return null;
+        }
+        final PresenceCheckDetails.Signals signals = source.signals();
+        final PresenceCheckDetails.FrameQuality quality = signals.frameQuality();
+        return PresenceCheckFinishedEventDataDto.Details.builder()
+                .failCategories(source.failCategories())
+                .feedbackCodes(source.feedbackCodes())
+                .signals(PresenceCheckFinishedEventDataDto.Signals.builder()
+                        .antiSpoofing(signals.antiSpoofing())
+                        .matching(signals.matching())
+                        .singleFaceFound(signals.singleFaceFound())
+                        .faceConsistent(signals.faceConsistent())
+                        .nsfw(signals.nsfw())
+                        .frameQuality(quality == null ? null : PresenceCheckFinishedEventDataDto.FrameQuality.builder()
+                                .blur(quality.blur())
+                                .pose(quality.pose())
+                                .lighting(quality.lighting())
+                                .build())
                         .build())
                 .build();
     }
