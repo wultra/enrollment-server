@@ -359,7 +359,7 @@ public class PresenceCheckService {
     }
 
     /**
-     * Creates audit details containing the codes and only the failed signals;
+     * Creates audit details containing only the failed signals;
      * {@code null}, {@code not_available}, {@code Good} and {@code Acceptable} are not failures.
      */
     static Map<String, Object> createAuditDetails(final PresenceCheckDetails details) {
@@ -373,7 +373,6 @@ public class PresenceCheckService {
         putIfFailed(failedSignals, "matching", signals.matching());
         putIfFailed(failedSignals, "singleFaceFound", signals.singleFaceFound());
         putIfFailed(failedSignals, "faceConsistent", signals.faceConsistent());
-        putIfFailed(failedSignals, "nsfw", signals.nsfw());
 
         final PresenceCheckDetails.FrameQuality quality = signals.frameQuality();
         if (quality != null) {
@@ -386,10 +385,7 @@ public class PresenceCheckService {
             }
         }
 
-        return Map.of(
-                "failCategories", details.failCategories(),
-                "feedbackCodes", details.feedbackCodes(),
-                "signals", failedSignals);
+        return Map.of("signals", failedSignals);
     }
 
     private static void putIfFailed(final Map<String, Object> target, final String name, final Boolean value) {

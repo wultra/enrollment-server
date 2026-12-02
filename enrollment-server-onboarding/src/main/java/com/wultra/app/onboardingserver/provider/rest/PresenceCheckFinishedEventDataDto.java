@@ -20,7 +20,6 @@ package com.wultra.app.onboardingserver.provider.rest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 
-import java.util.List;
 
 /**
  * {@link EventDataDto} for {@link EventTypeDto#PRESENCE_CHECK_FINISHED}.
@@ -49,14 +48,10 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
     /**
      * Diagnostic details of a rejected presence check.
      *
-     * @param failCategories high-level failure categories
-     * @param feedbackCodes  specific failure reasons
-     * @param signals        detailed checks
+     * @param signals detailed checks
      */
     @Builder
     public record Details(
-            List<String> failCategories,
-            List<String> feedbackCodes,
             Signals signals
     ) {}
 
@@ -67,7 +62,6 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
      * @param matching        whether the face matched the enrolled image
      * @param singleFaceFound whether exactly one face was found
      * @param faceConsistent  whether the same face was present during the whole transaction
-     * @param nsfw            whether the sensitive content filter passed
      * @param frameQuality    quality of the returned frame
      */
     @Builder
@@ -77,7 +71,6 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
             Boolean matching,
             Boolean singleFaceFound,
             Boolean faceConsistent,
-            Boolean nsfw,
             FrameQuality frameQuality
     ) {}
 

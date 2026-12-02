@@ -20,21 +20,14 @@ package com.wultra.app.enrollmentserver.model.integration;
 import lombok.Builder;
 import lombok.NonNull;
 
-import java.util.List;
-
 /**
  * Diagnostic details of a rejected presence check, intended for the integrator only.
- * Codes are passed as received from the provider, without any translation.
  *
- * @param failCategories high-level failure categories, e.g. {@code user_related_issue}
- * @param feedbackCodes  specific failure reasons, e.g. {@code user_glasses}
- * @param signals        detailed checks, individual values are {@code null} when not reported by the provider
+ * @param signals detailed checks, individual values are {@code null} when not reported by the provider
  * @author Lubos Racansky, lubos.racansky@wultra.com
  */
 @Builder
 public record PresenceCheckDetails(
-        @NonNull List<String> failCategories,
-        @NonNull List<String> feedbackCodes,
         @NonNull Signals signals
 ) {
 
@@ -45,7 +38,6 @@ public record PresenceCheckDetails(
      * @param matching        whether the face matched the enrolled image
      * @param singleFaceFound whether exactly one face was found
      * @param faceConsistent  whether the same face was present during the whole transaction
-     * @param nsfw            whether the sensitive content filter passed
      * @param frameQuality    quality of the returned frame
      */
     @Builder
@@ -54,7 +46,6 @@ public record PresenceCheckDetails(
             Boolean matching,
             Boolean singleFaceFound,
             Boolean faceConsistent,
-            Boolean nsfw,
             FrameQuality frameQuality
     ) {}
 

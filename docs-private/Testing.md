@@ -15,14 +15,13 @@ Following system variables need to be defined:
 - IPROOV_API_KEY - api key value
 - IPROOV_API_SECRET - api secret value
 - IPROOV_ASSURANCE_TYPE - assurance type of the claim, accepts `genuine_presence` (default) or `liveness` values
-- IPROOV_RISK_PROFILE - optional configuration of risk tolerance for an authentication attempt
 - IPROOV_SERVICE_BASE_URL - e.g. `https://secure.iproov.me/api/v2`
 
 
 #### Manual test of a rejected presence check
 
 A rejection can be reliably triggered by taking the selfie with a hand covering one eye. The `PRESENCE_CHECK_FINISHED` event
-should then contain `status=REJECTED`, `rejectReason=Rejected by provider` and `details` with `failCategories`, `feedbackCodes` and `signals`.
+should then contain `status=REJECTED`, `rejectReason=Rejected by provider` and `details` with `signals`.
 The audit message `Got presence check result` should contain the `details` parameter with the failed signals only.
 The mobile status API must still return only the generic `presenceCheckRejected`.
 

@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added optional `enrollment-server-onboarding.document-verification.microblink.requiredChecks` configuration property; when set, Microblink document verification additionally requires all configured 2nd level checks to have `result=Pass` [(#1978)](https://github.com/wultra/enrollment-server/issues/1978)
 - Added `details` (failed provider and internal checks) to `documentVerificationResult` of the `DOCUMENT_VERIFICATION_FINISHED` event and to the document in the client evaluation request (provider checks only) [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
 - Added `DocumentVerificationProvider.evaluateDetails` SPI default method [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
-- Added `details` (`failCategories`, `feedbackCodes`, `signals`) of a rejected iProov presence check to the `PRESENCE_CHECK_FINISHED` event and to the audit (failed signals only) [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
+- Added `details` (`signals`) of a rejected iProov presence check to the `PRESENCE_CHECK_FINISHED` event and to the audit (failed signals only) [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Added `PresenceCheckResult.details` to the presence check SPI [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 
 
@@ -21,9 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Changed Microblink reject reasons to the simplified `Rejected by provider` and `Rejected by internal configuration`; the final document verification reject reason no longer contains the `uploadId=` prefix or list brackets [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
 - Changed Microblink document type check to run when the document is submitted, so a mismatch is reported in `DOCUMENT_VERIFICATION_FINISHED` [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
+- Updated the iProov API definition to 2.20.2 and used the generated `ClaimValidateResponse` to evaluate the presence check [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Changed iProov reject reason to the constant `Rejected by provider`, the legacy iProov `reason` is no longer used [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Changed iProov presence check not to log, throw nor store the raw `/validate` response body, also not in `errorDetail` [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Removed the repeated Microblink document type check from the final document verification; it is performed only on submit [(#1995)](https://github.com/wultra/enrollment-server/issues/1995)
+
+
+### Removed
+
+- Removed the iProov `riskProfile` configuration property, the iProov API no longer supports it [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 
 
 ## [2.2.7] - 2026-11-19

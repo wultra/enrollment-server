@@ -213,8 +213,6 @@ It is `null` for `ACCEPTED`, `FAILED`, for Innovatrics and when the provider ret
 ```json
 {
     "details": {
-        "failCategories": ["user_related_issue"],
-        "feedbackCodes": ["eyewear"],
         "signals": {
             "antiSpoofing": true,
             "matching": true,
@@ -232,17 +230,14 @@ It is `null` for `ACCEPTED`, `FAILED`, for Innovatrics and when the provider ret
 
 | Attribute                 | Type          | Description                                                                                                                                               |
 |:--------------------------|:--------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `failCategories`          | Array[String] | iProov `fail_categories`, forwarded verbatim. Empty array when not provided.                                                                              |
-| `feedbackCodes`           | Array[String] | iProov `feedback_codes`, forwarded verbatim (the list is defined by iProov and may be extended). Empty array when not provided.                           |
 | `signals`                 | Object        | iProov `signals`. Always present for a rejection; the attributes below are omitted when iProov did not return them, so it can be an empty object.         |
 | `signals.antiSpoofing`    | Boolean       | `anti_spoofing.passed`                                                                                                                                    |
 | `signals.matching`        | Boolean       | `matching.passed`                                                                                                                                         |
 | `signals.singleFaceFound` | Boolean       | `multiple_faces.single_face.found`                                                                                                                        |
 | `signals.faceConsistent`  | Boolean       | `multiple_faces.face_consistent.passed`                                                                                                                   |
-| `signals.nsfw`            | Boolean       | `nsfw.passed`                                                                                                                                             |
 | `signals.frameQuality`    | Object        | `return_frame_quality` with `blur`, `pose` and `lighting`; the values are strings from iProov, for example `Good`, `Acceptable`, `Poor`, `not_available`. |
 
-The legacy iProov `reason` and the end-user `user_feedback_codes` (meant for the mobile SDK) are not used.
+The legacy iProov `reason` and the end-user `user_feedback_codes` (meant for the mobile SDK) are not used. The iProov `fail_categories` and `feedback_codes` are not part of the iProov API definition, so they are not provided yet; they can be added to `details` later without breaking the contract.
 
 
 ### Event data for PROCESS_FINISHED

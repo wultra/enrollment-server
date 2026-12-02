@@ -40,7 +40,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
@@ -109,33 +108,17 @@ class IProovPresenceCheckProviderTest {
         assertNull(result.getErrorDetail());
         final PresenceCheckDetails details = result.getDetails();
         assertNotNull(details);
-        assertEquals(List.of("user_related_issue"), details.failCategories());
-        assertEquals(List.of("eyewear"), details.feedbackCodes());
         final PresenceCheckDetails.Signals signals = details.signals();
         assertEquals(Boolean.TRUE, signals.antiSpoofing());
         assertEquals(Boolean.TRUE, signals.matching());
         assertEquals(Boolean.TRUE, signals.singleFaceFound());
         assertEquals(Boolean.TRUE, signals.faceConsistent());
-        assertNull(signals.nsfw());
         assertEquals("not_available", signals.frameQuality().blur());
         assertEquals("Poor", signals.frameQuality().lighting());
     }
 
     @Test
-    void testGetResult_rejected_codesForwardedVerbatim() throws Exception {
-        stubBody("""
-                {"passed": false, "fail_categories": ["new_category"],
-                 "feedback_codes": ["user_glasses", "eyewear", "something_unknown"]}
-                """);
-
-        final PresenceCheckDetails details = tested.getResult(ownerId, sessionInfo).getDetails();
-
-        assertEquals(List.of("new_category"), details.failCategories());
-        assertEquals(List.of("user_glasses", "eyewear", "something_unknown"), details.feedbackCodes());
-    }
-
-    @Test
-    void testGetResult_rejectedWithoutDiagnostics_emptyDetails() throws Exception {
+    void testGetResult_rejectedWithoutSignals_emptyDetails() throws Exception {
         stubBody("""
                 {"passed": false, "reason": "Sorry, ambiguous outcome"}
                 """);
@@ -145,22 +128,8 @@ class IProovPresenceCheckProviderTest {
         assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
         final PresenceCheckDetails details = result.getDetails();
         assertNotNull(details);
-        assertEquals(List.of(), details.failCategories());
-        assertEquals(List.of(), details.feedbackCodes());
         assertNull(details.signals().antiSpoofing());
         assertNull(details.signals().frameQuality());
-    }
-
-    @Test
-    void testGetResult_nullFeedbackCode_dropped() throws Exception {
-        stubBody("""
-                {"passed": false, "feedback_codes": [null, "eyewear"], "fail_categories": null}
-                """);
-
-        final PresenceCheckDetails details = tested.getResult(ownerId, sessionInfo).getDetails();
-
-        assertEquals(List.of("eyewear"), details.feedbackCodes());
-        assertEquals(List.of(), details.failCategories());
     }
 
     @Test

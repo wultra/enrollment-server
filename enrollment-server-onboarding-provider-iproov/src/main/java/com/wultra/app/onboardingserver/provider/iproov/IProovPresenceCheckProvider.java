@@ -20,12 +20,16 @@ package com.wultra.app.onboardingserver.provider.iproov;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.PresenceCheckException;
 import com.wultra.app.onboardingserver.api.provider.PresenceCheckProvider;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
 import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimResponse;
+import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimValidateResponse;
+import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimValidateResponseSignals;
+import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimValidateResponseSignalsReturnFrameQuality;
 import com.wultra.app.onboardingserver.provider.iproov.model.api.ClientErrorResponse;
 import com.wultra.app.onboardingserver.provider.iproov.model.api.EnrolResponse;
 import com.wultra.core.rest.client.base.RestClientException;
@@ -42,6 +46,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Base64;
+import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Implementation of the {@link PresenceCheckProvider} with <a href="https://www.iproov.com/">iProov</a>.
@@ -204,29 +210,29 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
             throw new RemoteCommunicationException("Missing response body when validating a verification in iProov, " + id);
         }
 
-        final IProovValidateResponse response = parseResponse(responseEntity.getBody(), IProovValidateResponse.class);
+        final ClaimValidateResponse response = parseResponse(responseEntity.getBody(), ClaimValidateResponse.class);
         return convert(response, id);
     }
 
-    private static PresenceCheckResult convert(final IProovValidateResponse source, final OwnerId id) throws PresenceCheckException {
+    private static PresenceCheckResult convert(final ClaimValidateResponse source, final OwnerId id) throws PresenceCheckException {
         final PresenceCheckResult target = new PresenceCheckResult();
 
-        if (source.passed() == null) {
+        if (source.getPassed() == null) {
             throw new PresenceCheckException("Missing the passed attribute in the iProov validate response, " + id);
         }
 
-        if (source.passed()) {
+        if (source.getPassed()) {
             target.setStatus(PresenceCheckStatus.ACCEPTED);
         } else {
             logger.debug("Image rejected, {}", id);
             target.setStatus(PresenceCheckStatus.REJECTED);
             target.setRejectReason(REJECT_REASON);
-            target.setDetails(source.toDetails());
+            target.setDetails(convertDetails(source));
         }
 
         if (ifFrameAvailable(source)) {
             logger.debug("Parsing frame image {}", id);
-            target.setPhoto(parseImage(source.frame()));
+            target.setPhoto(parseImage(source.getFrame()));
         } else {
             logger.info("Frame is not available, {}", id);
         }
@@ -254,6 +260,34 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         }
     }
 
+    // iProov does not report values it could not evaluate, so the missing ones stay null
+    private static PresenceCheckDetails convertDetails(final ClaimValidateResponse source) {
+        final Optional<ClaimValidateResponseSignals> signals = Optional.ofNullable(source.getSignals());
+        final var multipleFaces = signals.map(ClaimValidateResponseSignals::getMultipleFaces);
+        final var quality = signals.map(ClaimValidateResponseSignals::getReturnFrameQuality);
+
+        final PresenceCheckDetails.Signals target = PresenceCheckDetails.Signals.builder()
+                .antiSpoofing(signals.map(ClaimValidateResponseSignals::getAntiSpoofing).map(it -> it.getPassed()).orElse(null))
+                .matching(signals.map(ClaimValidateResponseSignals::getMatching).map(it -> it.getPassed()).orElse(null))
+                .singleFaceFound(multipleFaces.map(it -> it.getSingleFace()).map(it -> it.getFound()).orElse(null))
+                .faceConsistent(multipleFaces.map(it -> it.getFaceConsistent()).map(it -> it.getPassed()).orElse(null))
+                .frameQuality(quality.map(IProovPresenceCheckProvider::convert).orElse(null))
+                .build();
+        return PresenceCheckDetails.builder().signals(target).build();
+    }
+
+    private static PresenceCheckDetails.FrameQuality convert(final ClaimValidateResponseSignalsReturnFrameQuality source) {
+        return PresenceCheckDetails.FrameQuality.builder()
+                .blur(value(source.getBlur(), ClaimValidateResponseSignalsReturnFrameQuality.BlurEnum::getValue))
+                .pose(value(source.getPose(), ClaimValidateResponseSignalsReturnFrameQuality.PoseEnum::getValue))
+                .lighting(value(source.getLighting(), ClaimValidateResponseSignalsReturnFrameQuality.LightingEnum::getValue))
+                .build();
+    }
+
+    private static <E> String value(final E source, final Function<E, String> getter) {
+        return source == null ? null : getter.apply(source);
+    }
+
     private <T> T parseResponse(String body, Class<T> cls) throws PresenceCheckException {
         try {
             return objectMapper.readValue(body, cls);
@@ -263,8 +297,8 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         }
     }
 
-    private static boolean ifFrameAvailable(final IProovValidateResponse response) {
-        return Boolean.parseBoolean(response.frameAvailable()) && response.frame() != null;
+    private static boolean ifFrameAvailable(final ClaimValidateResponse response) {
+        return Boolean.parseBoolean(response.getFrameAvailable()) && response.getFrame() != null;
     }
 
     private static Image parseImage(final String frame) {

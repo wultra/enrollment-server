@@ -95,6 +95,9 @@
                             <generateModels>true</generateModels>
                             <generateModelTests>false</generateModelTests>
                             <skipValidateSpec>true</skipValidateSpec>
+                            <typeMappings>
+                                <typeMapping>UUID=String</typeMapping>
+                            </typeMappings>
                             <configOptions>
                                 <library>native</library>
                                 <hideGenerationTimestamp>true</hideGenerationTimestamp>

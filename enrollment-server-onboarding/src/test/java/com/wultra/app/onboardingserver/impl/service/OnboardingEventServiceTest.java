@@ -619,8 +619,6 @@ class OnboardingEventServiceTest {
         when(commonOnboardingService.findProcess("p1")).thenReturn(createProcess(OnboardingStatus.FINISHED));
 
         final PresenceCheckDetails details = PresenceCheckDetails.builder()
-                .failCategories(List.of("user_related_issue"))
-                .feedbackCodes(List.of("eyewear"))
                 .signals(PresenceCheckDetails.Signals.builder().antiSpoofing(true).build())
                 .build();
         final PresenceCheckResult result = new PresenceCheckResult();

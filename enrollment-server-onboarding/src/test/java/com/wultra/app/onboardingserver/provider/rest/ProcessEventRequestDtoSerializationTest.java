@@ -221,8 +221,6 @@ class ProcessEventRequestDtoSerializationTest {
                         .rejectReason("Rejected by provider")
                         .provider("iProov")
                         .details(PresenceCheckFinishedEventDataDto.Details.builder()
-                                .failCategories(java.util.List.of("user_related_issue"))
-                                .feedbackCodes(java.util.List.of("eyewear"))
                                 .signals(PresenceCheckFinishedEventDataDto.Signals.builder()
                                         .antiSpoofing(true)
                                         .frameQuality(PresenceCheckFinishedEventDataDto.FrameQuality.builder()
@@ -238,8 +236,6 @@ class ProcessEventRequestDtoSerializationTest {
                 .path("eventData").path("presenceCheck");
         assertEquals("Rejected by provider", node.path("rejectReason").asString());
         final var details = node.path("details");
-        assertEquals("user_related_issue", details.path("failCategories").path(0).asString());
-        assertEquals("eyewear", details.path("feedbackCodes").path(0).asString());
         final var signals = details.path("signals");
         assertTrue(signals.path("antiSpoofing").asBoolean());
         assertTrue(signals.path("matching").isMissingNode());
@@ -256,8 +252,6 @@ class ProcessEventRequestDtoSerializationTest {
                 .presenceCheck(PresenceCheckFinishedEventDataDto.PresenceCheck.builder()
                         .status("REJECTED")
                         .details(PresenceCheckFinishedEventDataDto.Details.builder()
-                                .failCategories(java.util.List.of())
-                                .feedbackCodes(java.util.List.of())
                                 .signals(PresenceCheckFinishedEventDataDto.Signals.builder().build())
                                 .build())
                         .build())
@@ -265,8 +259,6 @@ class ProcessEventRequestDtoSerializationTest {
 
         final var details = objectMapper.readTree(objectMapper.writeValueAsString(dto))
                 .path("eventData").path("presenceCheck").path("details");
-        assertTrue(details.path("failCategories").isArray());
-        assertEquals(0, details.path("failCategories").size());
         assertTrue(details.path("signals").isObject());
         assertEquals(0, details.path("signals").size());
     }
