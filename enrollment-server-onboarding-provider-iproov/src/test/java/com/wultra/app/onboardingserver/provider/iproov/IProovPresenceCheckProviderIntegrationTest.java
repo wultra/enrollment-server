@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ComponentScan("com.wultra.app.onboardingserver.presencecheck.iproov")
 @EnableConfigurationProperties
 @Tag("external-service")
-class IProovPresenceCheckProviderTest {
+class IProovPresenceCheckProviderIntegrationTest {
 
     private static final String VERIFICATION_TOKEN = "iProovVerificationToken";
 
@@ -143,7 +143,7 @@ class IProovPresenceCheckProviderTest {
     }
 
     private static byte[] readImageData(final String path) throws IOException {
-        try (InputStream stream = IProovPresenceCheckProviderTest.class.getResourceAsStream(path)) {
+        try (InputStream stream = IProovPresenceCheckProviderIntegrationTest.class.getResourceAsStream(path)) {
             if (stream == null) {
                 throw new IllegalStateException("Unable to get a stream for: " + path);
             }
