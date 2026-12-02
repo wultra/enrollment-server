@@ -213,6 +213,30 @@ class IProovPresenceCheckProviderTest {
     }
 
     @Test
+    void testGetResult_badRequestWithoutError_failedWithStatusOnly() throws Exception {
+        when(restApiService.validateVerification(ownerId, "token"))
+                .thenThrow(new RestClientException("Error", HttpStatus.BAD_REQUEST, "{\"error_description\": \"" + MARKER + "\"}", null));
+
+        final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
+
+        assertEquals(PresenceCheckStatus.FAILED, result.getStatus());
+        assertTrue(result.getErrorDetail().contains("400"));
+        assertFalse(result.getErrorDetail().contains("error="));
+        assertFalse(result.getErrorDetail().contains(MARKER));
+    }
+
+    @Test
+    void testGetResult_badRequestWithNullError_failedWithStatusOnly() throws Exception {
+        when(restApiService.validateVerification(ownerId, "token"))
+                .thenThrow(new RestClientException("Error", HttpStatus.BAD_REQUEST, "{\"error\": null}", null));
+
+        final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
+
+        assertEquals(PresenceCheckStatus.FAILED, result.getStatus());
+        assertFalse(result.getErrorDetail().contains("error="));
+    }
+
+    @Test
     void testGetResult_httpErrorUnparsableBadRequest_noLeak() throws Exception {
         when(restApiService.validateVerification(ownerId, "token"))
                 .thenThrow(new RestClientException("Error", HttpStatus.BAD_REQUEST, "garbage " + MARKER, null));

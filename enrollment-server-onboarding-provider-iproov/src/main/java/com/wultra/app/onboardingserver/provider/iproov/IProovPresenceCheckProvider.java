@@ -186,7 +186,10 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
                     .append(e.getStatusCode());
             if (e.getStatusCode() == HttpStatus.BAD_REQUEST) {
                 final ClientErrorResponse clientErrorResponse = parseResponse(e.getResponse(), ClientErrorResponse.class);
-                errorDetail.append(", error=").append(clientErrorResponse.getError().getValue());
+                // the generated model does not enforce the required attribute, so the error can be null
+                if (clientErrorResponse.getError() != null) {
+                    errorDetail.append(", error=").append(clientErrorResponse.getError().getValue());
+                }
                 if (clientErrorResponse.getError() == ClientErrorResponse.ErrorEnum.INVALID_TOKEN) {
                     logger.warn("Invalid iProov token - reused token or validation called before verification, {}", id);
                 }
