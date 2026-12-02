@@ -26,12 +26,7 @@ import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.PresenceCheckException;
 import com.wultra.app.onboardingserver.api.provider.PresenceCheckProvider;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimResponse;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimValidateResponse;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimValidateResponseSignals;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimValidateResponseSignalsReturnFrameQuality;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClientErrorResponse;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.EnrolResponse;
+import com.wultra.app.onboardingserver.provider.iproov.model.api.*;
 import com.wultra.core.rest.client.base.RestClientException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -260,17 +255,17 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         }
     }
 
-    // iProov does not report values it could not evaluate, so the missing ones stay null
+    // A missing signal means "not evaluated" and is therefore represented as null in the target object.
     private static PresenceCheckDetails convertDetails(final ClaimValidateResponse source) {
         final Optional<ClaimValidateResponseSignals> signals = Optional.ofNullable(source.getSignals());
         final var multipleFaces = signals.map(ClaimValidateResponseSignals::getMultipleFaces);
         final var quality = signals.map(ClaimValidateResponseSignals::getReturnFrameQuality);
 
         final PresenceCheckDetails.Signals target = PresenceCheckDetails.Signals.builder()
-                .antiSpoofing(signals.map(ClaimValidateResponseSignals::getAntiSpoofing).map(it -> it.getPassed()).orElse(null))
-                .matching(signals.map(ClaimValidateResponseSignals::getMatching).map(it -> it.getPassed()).orElse(null))
-                .singleFaceFound(multipleFaces.map(it -> it.getSingleFace()).map(it -> it.getFound()).orElse(null))
-                .faceConsistent(multipleFaces.map(it -> it.getFaceConsistent()).map(it -> it.getPassed()).orElse(null))
+                .antiSpoofing(signals.map(ClaimValidateResponseSignals::getAntiSpoofing).map(ClaimValidateResponseSignalsAntiSpoofing::getPassed).orElse(null))
+                .matching(signals.map(ClaimValidateResponseSignals::getMatching).map(ClaimValidateResponseSignalsMatching::getPassed).orElse(null))
+                .singleFaceFound(multipleFaces.map(ClaimValidateResponseSignalsMultipleFaces::getSingleFace).map(ClaimValidateResponseSignalsMultipleFacesSingleFace::getFound).orElse(null))
+                .faceConsistent(multipleFaces.map(ClaimValidateResponseSignalsMultipleFaces::getFaceConsistent).map(ClaimValidateResponseSignalsMultipleFacesFaceConsistent::getPassed).orElse(null))
                 .frameQuality(quality.map(IProovPresenceCheckProvider::convert).orElse(null))
                 .build();
         return PresenceCheckDetails.builder().signals(target).build();
