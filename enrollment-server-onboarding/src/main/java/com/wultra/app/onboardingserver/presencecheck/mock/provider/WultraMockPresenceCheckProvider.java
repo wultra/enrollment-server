@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.presencecheck.mock.provider;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.provider.PresenceCheckProvider;
@@ -92,6 +93,13 @@ public class WultraMockPresenceCheckProvider implements PresenceCheckProvider {
             final PresenceCheckResult result = new PresenceCheckResult();
             result.setStatus(PresenceCheckStatus.REJECTED);
             result.setRejectReason("User ID ends with " + USER_ID_SUFFIX_REJECTED);
+            result.setDetails(PresenceCheckDetails.builder()
+                    .signals(PresenceCheckDetails.Signals.builder()
+                            .antiSpoofing(true)
+                            .matching(true)
+                            .singleFaceFound(true)
+                            .build())
+                    .build());
             return result;
         } else if (userId != null && userId.endsWith(USER_ID_SUFFIX_FAILED)) {
             logger.info("Mock - provided failed result, {}", id);

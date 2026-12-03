@@ -17,7 +17,9 @@
  */
 package com.wultra.app.onboardingserver.provider.rest;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
+
 
 /**
  * {@link EventDataDto} for {@link EventTypeDto#PRESENCE_CHECK_FINISHED}.
@@ -32,6 +34,7 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
             String status,
             String rejectReason,
             String errorDetail,
+            Details details,
             String provider,
             Integer score,
             PresenceCheckResult presenceCheckResult
@@ -40,5 +43,49 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
     @Builder
     public record PresenceCheckResult(
             String frame
+    ) {}
+
+    /**
+     * Diagnostic details of a rejected presence check.
+     *
+     * @param signals detailed checks
+     */
+    @Builder
+    public record Details(
+            Signals signals
+    ) {}
+
+    /**
+     * Detailed checks, values not reported by the provider are omitted.
+     *
+     * @param antiSpoofing    whether the anti-spoofing checks passed
+     * @param matching        whether the face matched the enrolled image
+     * @param singleFaceFound whether exactly one face was found
+     * @param faceConsistent  whether the same face was present during the whole transaction
+     * @param frameQuality    quality of the returned frame
+     */
+    @Builder
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Signals(
+            Boolean antiSpoofing,
+            Boolean matching,
+            Boolean singleFaceFound,
+            Boolean faceConsistent,
+            FrameQuality frameQuality
+    ) {}
+
+    /**
+     * Quality of the returned frame.
+     *
+     * @param blur     quality of blur
+     * @param pose     quality of pose
+     * @param lighting quality of lighting
+     */
+    @Builder
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record FrameQuality(
+            String blur,
+            String pose,
+            String lighting
     ) {}
 }

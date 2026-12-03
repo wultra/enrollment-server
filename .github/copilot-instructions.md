@@ -30,7 +30,7 @@ mvn test -Dgroups=external-service
 
 ### External-service tests
 
-Tests that hit real third-party APIs are tagged `@Tag("external-service")` and use `@ActiveProfiles("external-service")`. They are excluded from the standard Surefire run. To add one, follow the pattern in `IProovPresenceCheckProviderTest` or `ZenidDocumentVerificationProviderTest`.
+Tests that hit real third-party APIs are tagged `@Tag("external-service")` and use `@ActiveProfiles("external-service")`. They are excluded from the standard Surefire run. To add one, follow the pattern in `IProovPresenceCheckProviderIntegrationTest` or `ZenidDocumentVerificationProviderTest`.
 
 ---
 

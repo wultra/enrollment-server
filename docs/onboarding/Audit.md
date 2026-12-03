@@ -507,6 +507,7 @@ Events from the liveness/presence provider, including initialization, execution,
 |-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `presenceCheckStatus` | Result of presence check verification. Possible values: `IN_PROGRESS`, `ACCEPTED`, `REJECTED`, `FAILED`                                                                              |
 | `rejectReason`        | Reason for the presence check verification failure. This should be interpreted only when `presenceCheckStatus` is `REJECTED`; for other statuses it may be absent, `null`, or empty. |
+| `details`             | Diagnostics of the rejection (iProov only), see below. Present only when the provider returned them.                                                                                 |
 
 
 ### Message `Uploaded presence check data for user: {userId}`
@@ -517,6 +518,21 @@ Liveness data was uploaded to the presence check provider by calling the `POST /
 ### Message `Got presence check result: {presenceCheckStatus}, rejectReason: {rejectReason} for user: {userId}`
 
 The server received the result of the presence check verification.
+
+When the presence check is rejected by iProov, the audit contains the `details` parameter with `signals`.
+Unlike the `PRESENCE_CHECK_FINISHED` event, `signals` contains only the failed ones: an explicit `false` and frame quality items with value `Poor`.
+Signals that are missing, `not_available`, `Good` or `Acceptable` are not listed, so `signals` can be an empty object.
+
+```json
+{
+    "signals": {
+        "matching": false,
+        "frameQuality": {
+            "lighting": "Poor"
+        }
+    }
+}
+```
 
 
 ### Message `Clean up presence check data for user: {userId}`

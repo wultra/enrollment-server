@@ -20,15 +20,13 @@ package com.wultra.app.onboardingserver.provider.iproov;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.PresenceCheckException;
 import com.wultra.app.onboardingserver.api.provider.PresenceCheckProvider;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimResponse;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClaimValidateResponse;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.ClientErrorResponse;
-import com.wultra.app.onboardingserver.provider.iproov.model.api.EnrolResponse;
+import com.wultra.app.onboardingserver.provider.iproov.model.api.*;
 import com.wultra.core.rest.client.base.RestClientException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -43,6 +41,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Base64;
+import java.util.function.Function;
 
 /**
  * Implementation of the {@link PresenceCheckProvider} with <a href="https://www.iproov.com/">iProov</a>.
@@ -59,6 +58,12 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
      */
     private static final String VERIFICATION_TOKEN = "iProovVerificationToken";
     private static final String SELFIE_FILENAME = "person_photo_from_iProov.jpg";
+
+    /**
+     * Constant reject reason, diagnostics are provided in {@link PresenceCheckResult#getDetails()}.
+     */
+    static final String REJECT_REASON = "Rejected by provider";
+
     private static final String ALREADY_ENROLLED = ClientErrorResponse.ErrorEnum.ALREADY_ENROLLED.getValue();
 
     private final ObjectMapper objectMapper;
@@ -174,19 +179,22 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         try {
             responseEntity = iProovRestApiService.validateVerification(id, token);
         } catch (RestClientException e) {
-            logger.warn("Failed REST call to validate a verification in iProov, statusCode={}, responseBody='{}', {}, {}",
-                    e.getStatusCode(), e.getResponse(), id, e.getMessage());
-            logger.debug("Failed REST call to validate a verification in iProov, statusCode={}, responseBody='{}', {}",
-                    e.getStatusCode(), e.getResponse(), id, e);
+            // the response body is deliberately not logged nor propagated, it may contain diagnostics of the transaction
+            logger.warn("Failed REST call to validate a verification in iProov, statusCode={}, {}", e.getStatusCode(), id);
             final PresenceCheckResult result = new PresenceCheckResult();
+            final StringBuilder errorDetail = new StringBuilder("Failed REST call to validate a verification in iProov, statusCode=")
+                    .append(e.getStatusCode());
             if (e.getStatusCode() == HttpStatus.BAD_REQUEST) {
                 final ClientErrorResponse clientErrorResponse = parseResponse(e.getResponse(), ClientErrorResponse.class);
-                if (ClientErrorResponse.ErrorEnum.INVALID_TOKEN.equals(clientErrorResponse.getError())) {
+                if (clientErrorResponse.getError() != null) {
+                    errorDetail.append(", error=").append(clientErrorResponse.getError().getValue());
+                }
+                if (clientErrorResponse.getError() == ClientErrorResponse.ErrorEnum.INVALID_TOKEN) {
                     logger.warn("Invalid iProov token - reused token or validation called before verification, {}", id);
                 }
             }
             result.setStatus(PresenceCheckStatus.FAILED);
-            result.setErrorDetail(e.getResponse());
+            result.setErrorDetail(errorDetail.toString());
             return result;
         } catch (Exception e) {
             throw new RemoteCommunicationException("Unexpected error when validating a verification in iProov, " + id, e);
@@ -200,15 +208,20 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         return convert(response, id);
     }
 
-    private static PresenceCheckResult convert(final ClaimValidateResponse source, final OwnerId id) {
+    private static PresenceCheckResult convert(final ClaimValidateResponse source, final OwnerId id) throws PresenceCheckException {
         final PresenceCheckResult target = new PresenceCheckResult();
+
+        if (source.getPassed() == null) {
+            throw new PresenceCheckException("Missing the passed attribute in the iProov validate response, " + id);
+        }
 
         if (source.getPassed()) {
             target.setStatus(PresenceCheckStatus.ACCEPTED);
         } else {
-            logger.debug("Image rejected with reason={}, {}", source.getReason(), id);
+            logger.debug("Image rejected, {}", id);
             target.setStatus(PresenceCheckStatus.REJECTED);
-            target.setRejectReason(source.getReason());
+            target.setRejectReason(REJECT_REASON);
+            target.setDetails(convertDetails(source));
         }
 
         if (ifFrameAvailable(source)) {
@@ -241,11 +254,51 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         }
     }
 
+    // A missing signal means "not evaluated" and is therefore represented as null in the target object.
+    private static PresenceCheckDetails convertDetails(final ClaimValidateResponse source) {
+        final var signals = source.getSignals();
+        final var antiSpoofing = value(signals, ClaimValidateResponseSignals::getAntiSpoofing);
+        final var matching = value(signals, ClaimValidateResponseSignals::getMatching);
+        final var multipleFaces = value(signals, ClaimValidateResponseSignals::getMultipleFaces);
+        final var singleFace = value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getSingleFace);
+        final var faceConsistent = value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getFaceConsistent);
+        final var quality = value(signals, ClaimValidateResponseSignals::getReturnFrameQuality);
+
+        final PresenceCheckDetails.Signals target = PresenceCheckDetails.Signals.builder()
+                .antiSpoofing(value(antiSpoofing, ClaimValidateResponseSignalsAntiSpoofing::getPassed))
+                .matching(value(matching, ClaimValidateResponseSignalsMatching::getPassed))
+                .singleFaceFound(value(singleFace, ClaimValidateResponseSignalsMultipleFacesSingleFace::getFound))
+                .faceConsistent(value(faceConsistent, ClaimValidateResponseSignalsMultipleFacesFaceConsistent::getPassed))
+                .frameQuality(convert(quality))
+                .build();
+
+        return PresenceCheckDetails.builder()
+                .signals(target)
+                .build();
+    }
+
+    private static PresenceCheckDetails.FrameQuality convert(final ClaimValidateResponseSignalsReturnFrameQuality source) {
+        if (source == null) {
+            return null;
+        }
+
+        return PresenceCheckDetails.FrameQuality.builder()
+                .blur(value(source.getBlur(), ClaimValidateResponseSignalsReturnFrameQuality.BlurEnum::getValue))
+                .pose(value(source.getPose(), ClaimValidateResponseSignalsReturnFrameQuality.PoseEnum::getValue))
+                .lighting(value(source.getLighting(), ClaimValidateResponseSignalsReturnFrameQuality.LightingEnum::getValue))
+                .build();
+    }
+
+    private static <E, T> T value(final E source, final Function<E, T> getter) {
+        return source == null ? null : getter.apply(source);
+    }
+
     private <T> T parseResponse(String body, Class<T> cls) throws PresenceCheckException {
         try {
             return objectMapper.readValue(body, cls);
         } catch (JacksonException e) {
-            throw new PresenceCheckException(String.format("Unable to parse JSON response %s to %s", body, cls), e);
+            // neither the body nor the cause is propagated, they may contain diagnostics of the transaction
+            throw new PresenceCheckException(String.format("Unable to parse JSON response to %s, %s", cls.getSimpleName(), e.getClass().getSimpleName()));
         }
     }
 

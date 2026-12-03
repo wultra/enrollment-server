@@ -184,6 +184,7 @@ This contains the results of the verification provider.
         "status": "ACCEPTED",
         "rejectReason": null,
         "errorDetail": null,
+        "details": null,
         "provider": "iProov",
         "score": Number,
         "presenceCheckResult": {
@@ -196,11 +197,48 @@ This contains the results of the verification provider.
 | Attribute                   | Type   | Description                                                                                                                                                                                               |
 |:----------------------------|:-------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `status`                    | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                     |
-| `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. The value is taken from the provider's response, messages are described in [Reject Reasons for iProov](#reject-reasons-for-iproov). |
+| `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `details`. |
 | `errorDetail`               | String | Error detail in case of `status` is `FAILED`. Otherwise is `null`.                                                                                                                                        |
+| `details`                   | Object | Diagnostics of the rejection, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`.                       |
 | `provider`                  | String | Name of the configured external biometry/presence-check provider. For example, `iProov`.                                                                                                                  |
 | `score`                     | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                               |
 | `presenceCheckResult.frame` | String | Photo/image from the biometry session, encoded in base64.                                                                                                                                                 |
+
+
+#### Details of presence check rejection
+
+The `details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
+It is `null` for `ACCEPTED`, `FAILED` and for providers that do not support diagnostics (for example Innovatrics).
+For an iProov rejection it is always present; when iProov returns no signals, it is `{"signals": {}}`.
+
+```json
+{
+    "details": {
+        "signals": {
+            "antiSpoofing": true,
+            "matching": true,
+            "singleFaceFound": true,
+            "faceConsistent": true,
+            "frameQuality": {
+                "blur": "not_available",
+                "pose": "not_available",
+                "lighting": "Poor"
+            }
+        }
+    }
+}
+```
+
+| Attribute                 | Type          | Description                                                                                                                                               |
+|:--------------------------|:--------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `signals`                 | Object        | iProov `signals`. Always present for a rejection; the attributes below are omitted when iProov did not return them, so it can be an empty object.         |
+| `signals.antiSpoofing`    | Boolean       | `anti_spoofing.passed`                                                                                                                                    |
+| `signals.matching`        | Boolean       | `matching.passed`                                                                                                                                         |
+| `signals.singleFaceFound` | Boolean       | `multiple_faces.single_face.found`                                                                                                                        |
+| `signals.faceConsistent`  | Boolean       | `multiple_faces.face_consistent.passed`                                                                                                                   |
+| `signals.frameQuality`    | Object        | `return_frame_quality` with `blur`, `pose` and `lighting`; the values are strings from iProov, for example `Good`, `Acceptable`, `Poor`, `not_available`. |
+
+The legacy iProov `reason` and the end-user `user_feedback_codes` (meant for the mobile SDK) are not used. The iProov `fail_categories` and `feedback_codes` are not part of the iProov API definition, so they are not provided yet; they can be added to `details` later without breaking the contract.
 
 
 ### Event data for PROCESS_FINISHED
@@ -252,19 +290,3 @@ The table below shows all possible values for the `code` and `message` attribute
 | I001  | We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.                                                                            |
 | Other | Microblink did not provide a reject reason.                                                                                                                                                |
 
-
-### Reject Reasons for iProov
-
-The table below shows all possible values in the `rejectReason` field.
-
-| Message                                                        |
-|:---------------------------------------------------------------|
-| Please keep still                                              |
-| Strong light source detected behind you. Try turning around    |
-| Your environment appears too dark. Try turning the lights on   |
-| Too much light detected on your face                           |
-| Ambient light too strong or screen brightness too low          |
-| Please do not talk while iProoving                             |
-| Sorry, ambiguous outcome                                       |
-| Sorry, your session has timed out                              |
-| Sorry, your device is not supported at the moment              |
