@@ -65,10 +65,10 @@ class IProovPresenceCheckProviderIntegrationTest {
         initPresenceCheck(ownerId);
     }
 
-    // FIXME temporary testing of repeated initialization (not implemented deletion of previous iProov enrollment)
     @Test
     void repeatInitPresenceCheckTest() throws Exception {
         initPresenceCheck(ownerId);
+        // repeated initialization of the same user must pass, implementation deletes the previous iProov enrollment, otherwise the iProov service would return an error
         initPresenceCheck(ownerId);
     }
 
