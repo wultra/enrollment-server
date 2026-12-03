@@ -41,7 +41,6 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Base64;
-import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -257,21 +256,32 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
 
     // A missing signal means "not evaluated" and is therefore represented as null in the target object.
     private static PresenceCheckDetails convertDetails(final ClaimValidateResponse source) {
-        final Optional<ClaimValidateResponseSignals> signals = Optional.ofNullable(source.getSignals());
-        final var multipleFaces = signals.map(ClaimValidateResponseSignals::getMultipleFaces);
-        final var quality = signals.map(ClaimValidateResponseSignals::getReturnFrameQuality);
+        final var signals = source.getSignals();
+        final var antiSpoofing = value(signals, ClaimValidateResponseSignals::getAntiSpoofing);
+        final var matching = value(signals, ClaimValidateResponseSignals::getMatching);
+        final var multipleFaces = value(signals, ClaimValidateResponseSignals::getMultipleFaces);
+        final var singleFace = value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getSingleFace);
+        final var faceConsistent = value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getFaceConsistent);
+        final var quality = value(signals, ClaimValidateResponseSignals::getReturnFrameQuality);
 
         final PresenceCheckDetails.Signals target = PresenceCheckDetails.Signals.builder()
-                .antiSpoofing(signals.map(ClaimValidateResponseSignals::getAntiSpoofing).map(ClaimValidateResponseSignalsAntiSpoofing::getPassed).orElse(null))
-                .matching(signals.map(ClaimValidateResponseSignals::getMatching).map(ClaimValidateResponseSignalsMatching::getPassed).orElse(null))
-                .singleFaceFound(multipleFaces.map(ClaimValidateResponseSignalsMultipleFaces::getSingleFace).map(ClaimValidateResponseSignalsMultipleFacesSingleFace::getFound).orElse(null))
-                .faceConsistent(multipleFaces.map(ClaimValidateResponseSignalsMultipleFaces::getFaceConsistent).map(ClaimValidateResponseSignalsMultipleFacesFaceConsistent::getPassed).orElse(null))
-                .frameQuality(quality.map(IProovPresenceCheckProvider::convert).orElse(null))
+                .antiSpoofing(value(antiSpoofing, ClaimValidateResponseSignalsAntiSpoofing::getPassed))
+                .matching(value(matching, ClaimValidateResponseSignalsMatching::getPassed))
+                .singleFaceFound(value(singleFace, ClaimValidateResponseSignalsMultipleFacesSingleFace::getFound))
+                .faceConsistent(value(faceConsistent, ClaimValidateResponseSignalsMultipleFacesFaceConsistent::getPassed))
+                .frameQuality(convert(quality))
                 .build();
-        return PresenceCheckDetails.builder().signals(target).build();
+
+        return PresenceCheckDetails.builder()
+                .signals(target)
+                .build();
     }
 
     private static PresenceCheckDetails.FrameQuality convert(final ClaimValidateResponseSignalsReturnFrameQuality source) {
+        if (source == null) {
+            return null;
+        }
+
         return PresenceCheckDetails.FrameQuality.builder()
                 .blur(value(source.getBlur(), ClaimValidateResponseSignalsReturnFrameQuality.BlurEnum::getValue))
                 .pose(value(source.getPose(), ClaimValidateResponseSignalsReturnFrameQuality.PoseEnum::getValue))
@@ -279,7 +289,7 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
                 .build();
     }
 
-    private static <E> String value(final E source, final Function<E, String> getter) {
+    private static <E, T> T value(final E source, final Function<E, T> getter) {
         return source == null ? null : getter.apply(source);
     }
 
