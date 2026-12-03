@@ -17,6 +17,7 @@
  */
 package com.wultra.app.onboardingserver.provider.iproov;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -51,7 +52,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class IProovPresenceCheckProviderTest {
 
-    private static final String MARKER = "SENSITIVE-MARKER";
+    private static final String DUMMY_SENSITIVE_DATA = "top secret";
 
     @Mock
     private IProovRestApiService restApiService;
@@ -74,7 +75,7 @@ class IProovPresenceCheckProviderTest {
         tested = new IProovPresenceCheckProvider(new IProovConfig().objectMapperIproov(), restApiService);
         appender.start();
         providerLogger.addAppender(appender);
-        providerLogger.setLevel(ch.qos.logback.classic.Level.DEBUG);
+        providerLogger.setLevel(Level.DEBUG);
     }
 
     @AfterEach
@@ -168,11 +169,11 @@ class IProovPresenceCheckProviderTest {
 
     @Test
     void testGetResult_unparsableBody_noLeak() throws Exception {
-        stubBody("not-a-json " + MARKER);
+        stubBody("not-a-json " + DUMMY_SENSITIVE_DATA);
 
         final PresenceCheckException e = assertThrows(PresenceCheckException.class, () -> tested.getResult(ownerId, sessionInfo));
 
-        assertFalse(e.getMessage().contains(MARKER));
+        assertFalse(e.getMessage().contains(DUMMY_SENSITIVE_DATA));
         assertNull(e.getCause());
         assertNoLeakInLogs();
     }
@@ -180,14 +181,14 @@ class IProovPresenceCheckProviderTest {
     @Test
     void testGetResult_httpError_failedWithoutLeak() throws Exception {
         when(restApiService.validateVerification(ownerId, "token"))
-                .thenThrow(new RestClientException("Error " + MARKER, HttpStatus.SERVICE_UNAVAILABLE,
-                        "{\"feedback_codes\": [\"" + MARKER + "\"]}", null));
+                .thenThrow(new RestClientException("Error " + DUMMY_SENSITIVE_DATA, HttpStatus.SERVICE_UNAVAILABLE,
+                        "{\"feedback_codes\": [\"" + DUMMY_SENSITIVE_DATA + "\"]}", null));
 
         final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
 
         assertEquals(PresenceCheckStatus.FAILED, result.getStatus());
         assertNull(result.getDetails());
-        assertFalse(result.getErrorDetail().contains(MARKER));
+        assertFalse(result.getErrorDetail().contains(DUMMY_SENSITIVE_DATA));
         assertTrue(result.getErrorDetail().contains("503"));
         assertNoLeakInLogs();
     }
@@ -195,28 +196,28 @@ class IProovPresenceCheckProviderTest {
     @Test
     void testGetResult_badRequestError_failedWithoutLeak() throws Exception {
         when(restApiService.validateVerification(ownerId, "token"))
-                .thenThrow(new RestClientException("Error " + MARKER, HttpStatus.BAD_REQUEST,
-                        "{\"error\": \"invalid_token\", \"error_description\": \"" + MARKER + "\"}", null));
+                .thenThrow(new RestClientException("Error " + DUMMY_SENSITIVE_DATA, HttpStatus.BAD_REQUEST,
+                        "{\"error\": \"invalid_token\", \"error_description\": \"" + DUMMY_SENSITIVE_DATA + "\"}", null));
 
         final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
 
         assertEquals(PresenceCheckStatus.FAILED, result.getStatus());
         assertNull(result.getDetails());
-        assertFalse(result.getErrorDetail().contains(MARKER));
+        assertFalse(result.getErrorDetail().contains(DUMMY_SENSITIVE_DATA));
         assertNoLeakInLogs();
     }
 
     @Test
     void testGetResult_badRequestWithoutError_failedWithStatusOnly() throws Exception {
         when(restApiService.validateVerification(ownerId, "token"))
-                .thenThrow(new RestClientException("Error", HttpStatus.BAD_REQUEST, "{\"error_description\": \"" + MARKER + "\"}", null));
+                .thenThrow(new RestClientException("Error", HttpStatus.BAD_REQUEST, "{\"error_description\": \"" + DUMMY_SENSITIVE_DATA + "\"}", null));
 
         final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
 
         assertEquals(PresenceCheckStatus.FAILED, result.getStatus());
         assertTrue(result.getErrorDetail().contains("400"));
         assertFalse(result.getErrorDetail().contains("error="));
-        assertFalse(result.getErrorDetail().contains(MARKER));
+        assertFalse(result.getErrorDetail().contains(DUMMY_SENSITIVE_DATA));
     }
 
     @Test
@@ -233,11 +234,11 @@ class IProovPresenceCheckProviderTest {
     @Test
     void testGetResult_httpErrorUnparsableBadRequest_noLeak() throws Exception {
         when(restApiService.validateVerification(ownerId, "token"))
-                .thenThrow(new RestClientException("Error", HttpStatus.BAD_REQUEST, "garbage " + MARKER, null));
+                .thenThrow(new RestClientException("Error", HttpStatus.BAD_REQUEST, "garbage " + DUMMY_SENSITIVE_DATA, null));
 
         final PresenceCheckException e = assertThrows(PresenceCheckException.class, () -> tested.getResult(ownerId, sessionInfo));
 
-        assertFalse(e.getMessage().contains(MARKER));
+        assertFalse(e.getMessage().contains(DUMMY_SENSITIVE_DATA));
         assertNoLeakInLogs();
     }
 
@@ -246,7 +247,7 @@ class IProovPresenceCheckProviderTest {
     }
 
     private void assertNoLeakInLogs() {
-        appender.list.forEach(event -> assertFalse(event.getFormattedMessage().contains(MARKER), event.getFormattedMessage()));
+        appender.list.forEach(event -> assertFalse(event.getFormattedMessage().contains(DUMMY_SENSITIVE_DATA), event.getFormattedMessage()));
     }
 
     private static String fixture(final String path) throws IOException {
