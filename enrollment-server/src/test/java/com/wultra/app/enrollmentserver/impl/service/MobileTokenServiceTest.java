@@ -96,7 +96,12 @@ class MobileTokenServiceTest {
         final Operation operation = new Operation();
         when(mobileTokenConverter.convert(operationDetailResponse, operationTemplate)).thenReturn(operation);
 
-        assertSame(operation, tested.claimOperation(operationId, language, userId, activationId));
+        assertSame(operation, tested.claimOperation(OperationClaimParameterObject.builder()
+                .operationId(operationId)
+                .language(language)
+                .userId(userId)
+                .activationId(activationId)
+                .build()));
         verify(powerAuthClient).operationClaim(expectedRequest, null, null);
     }
 
