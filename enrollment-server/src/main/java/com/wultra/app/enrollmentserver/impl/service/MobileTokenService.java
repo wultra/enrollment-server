@@ -38,7 +38,7 @@ import com.wultra.security.powerauth.lib.mtoken.model.response.OperationListResp
 import com.wultra.core.rest.model.base.response.Response;
 import com.wultra.security.powerauth.rest.api.spring.service.HttpCustomizationService;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
