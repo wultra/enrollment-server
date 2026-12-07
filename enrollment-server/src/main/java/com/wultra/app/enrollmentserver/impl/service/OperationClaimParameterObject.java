@@ -19,7 +19,6 @@ package com.wultra.app.enrollmentserver.impl.service;
 
 import lombok.Builder;
 import lombok.NonNull;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Parameter object for {@link MobileTokenService#claimOperation(OperationClaimParameterObject)}.
@@ -27,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param operationId Operation ID.
  * @param language Language.
  * @param userId User identifier.
- * @param activationId Activation ID of the claiming activation, may be {@code null}.
+ * @param activationId Activation ID of the claiming activation.
  * @author Lubos Racansky, lubos.racansky@wultra.com
  */
 @Builder
@@ -35,6 +34,6 @@ public record OperationClaimParameterObject(
         @NonNull String operationId,
         @NonNull String language,
         @NonNull String userId,
-        @Nullable String activationId
+        @NonNull String activationId
 ) {
 }
