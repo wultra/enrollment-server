@@ -217,7 +217,7 @@ public class MobileTokenController {
         try {
             final String language = locale.getLanguage();
                 final String userId = auth.getUserId();
-                final Operation response = mobileTokenService.claimOperation(operationId, language, userId);
+                final Operation response = mobileTokenService.claimOperation(operationId, language, userId, auth.getActivationContext().getActivationId());
                 logger.info("Claim operation succeeded", action("claimOperation"), stateSucceeded());
                 final Date currentTimestamp = new Date();
                 return new MobileTokenResponse<>(response, currentTimestamp);

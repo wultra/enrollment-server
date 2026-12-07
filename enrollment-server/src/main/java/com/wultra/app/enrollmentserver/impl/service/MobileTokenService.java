@@ -38,6 +38,7 @@ import com.wultra.security.powerauth.lib.mtoken.model.response.OperationListResp
 import com.wultra.core.rest.model.base.response.Response;
 import com.wultra.security.powerauth.rest.api.spring.service.HttpCustomizationService;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.lang.Nullable;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -300,13 +301,14 @@ public class MobileTokenService {
      * @param operationId Operation ID.
      * @param language Language.
      * @param userId User identifier.
+     * @param activationId Activation ID of the claiming activation, may be {@code null}.
      * @return Operation detail.
      * @throws PowerAuthClientException In case communication with PowerAuth Server fails.
      * @throws MobileTokenException In case the operation is in incorrect state.
      * @throws MobileTokenConfigurationException In case operation template is not configured correctly.
      */
-    public Operation claimOperation(@NotNull String operationId, @NotNull String language, @NotNull String userId) throws MobileTokenException, PowerAuthClientException, MobileTokenConfigurationException {
-        final OperationDetailResponse operationDetail = claimOperationInternal(operationId, userId);
+    public Operation claimOperation(@NotNull String operationId, @NotNull String language, @NotNull String userId, @Nullable String activationId) throws MobileTokenException, PowerAuthClientException, MobileTokenConfigurationException {
+        final OperationDetailResponse operationDetail = claimOperationInternal(operationId, userId, activationId);
         return convertOperation(language, operationDetail);
     }
 
@@ -337,14 +339,16 @@ public class MobileTokenService {
      *
      * @param operationId Operation ID.
      * @param userId User ID for operation claim.
+     * @param activationId Activation ID of the claiming activation, may be {@code null}.
      * @return Operation detail.
      * @throws PowerAuthClientException In case communication with PowerAuth Server fails.
      * @throws MobileTokenException When the operation is in incorrect state.
      */
-    private OperationDetailResponse claimOperationInternal(@NotNull String operationId, @NotNull String userId) throws PowerAuthClientException, MobileTokenException {
+    private OperationDetailResponse claimOperationInternal(@NotNull String operationId, @NotNull String userId, @Nullable String activationId) throws PowerAuthClientException, MobileTokenException {
         final OperationClaimRequest operationClaimRequest = new OperationClaimRequest();
         operationClaimRequest.setOperationId(operationId);
         operationClaimRequest.setUserId(userId);
+        operationClaimRequest.setActivationId(activationId);
         final OperationDetailResponse operationDetail = powerAuthClient.operationClaim(
                 operationClaimRequest,
                 httpCustomizationService.getQueryParams(),

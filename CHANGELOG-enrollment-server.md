@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Sent the activation ID of the authenticated activation when claiming an operation [(#2008)](https://github.com/wultra/enrollment-server/issues/2008)
+
 ### Fixed
 
 - Fixed the build time in `/actuator/info` showing `1980-02-01` when built with Maven 3.10 or newer [(#1971)](https://github.com/wultra/enrollment-server/issues/1971)

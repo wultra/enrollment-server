@@ -24,6 +24,8 @@ import com.wultra.app.enrollmentserver.database.OperationTemplateRepository;
 import com.wultra.app.enrollmentserver.database.entity.OperationTemplateEntity;
 import com.wultra.app.enrollmentserver.impl.service.converter.MobileTokenConverter;
 import com.wultra.security.powerauth.client.v4.PowerAuthClient;
+import com.wultra.security.powerauth.client.model.enumeration.OperationStatus;
+import com.wultra.security.powerauth.client.model.request.OperationClaimRequest;
 import com.wultra.security.powerauth.client.model.request.OperationListForUserRequest;
 import com.wultra.security.powerauth.client.model.response.v4.OperationDetailResponse;
 import com.wultra.security.powerauth.lib.mtoken.model.entity.Operation;
@@ -68,6 +70,35 @@ class MobileTokenServiceTest {
     private OperationTemplateRepository templateRepository;
 
     private static final int OPERATION_LIST_LIMIT = 100;
+
+    @Test
+    void testClaimOperationSendsActivationId() throws Exception {
+        final String userId = "test-user";
+        final String operationId = "test-operation";
+        final String activationId = "test-activation";
+        final String language = "CZ";
+        final String operationType = "login";
+
+        final OperationDetailResponse operationDetailResponse = new OperationDetailResponse();
+        operationDetailResponse.setUserId(userId);
+        operationDetailResponse.setOperationType(operationType);
+        operationDetailResponse.setStatus(OperationStatus.PENDING);
+        operationDetailResponse.setParameters(new HashMap<>());
+
+        final OperationClaimRequest expectedRequest = new OperationClaimRequest();
+        expectedRequest.setOperationId(operationId);
+        expectedRequest.setUserId(userId);
+        expectedRequest.setActivationId(activationId);
+        when(powerAuthClient.operationClaim(expectedRequest, null, null)).thenReturn(operationDetailResponse);
+
+        final OperationTemplateEntity operationTemplate = new OperationTemplateEntity();
+        when(operationTemplateService.findTemplate(operationType, language)).thenReturn(Optional.of(operationTemplate));
+        final Operation operation = new Operation();
+        when(mobileTokenConverter.convert(operationDetailResponse, operationTemplate)).thenReturn(operation);
+
+        assertSame(operation, tested.claimOperation(operationId, language, userId, activationId));
+        verify(powerAuthClient).operationClaim(expectedRequest, null, null);
+    }
 
     @Test
     void testOperationListForUser() throws Exception {
