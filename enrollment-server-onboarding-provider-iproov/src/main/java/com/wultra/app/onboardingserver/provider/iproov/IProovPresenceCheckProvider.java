@@ -220,7 +220,6 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         if (source.getPassed()) {
             target.setStatus(PresenceCheckStatus.ACCEPTED);
         } else {
-            logger.debug("Image rejected, {}", id);
             target.setStatus(PresenceCheckStatus.REJECTED);
             target.setRejectReason(REJECT_REASON);
             target.setDetails(convertDetails(source));
