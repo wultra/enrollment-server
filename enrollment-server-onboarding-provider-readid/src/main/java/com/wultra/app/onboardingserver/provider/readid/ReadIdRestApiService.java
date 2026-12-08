@@ -21,9 +21,11 @@ import com.wultra.app.onboardingserver.api.errorhandling.DocumentVerificationExc
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
 import com.wultra.core.rest.client.base.RestClient;
 import com.wultra.core.rest.client.base.RestClientException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -43,6 +45,7 @@ import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 @Slf4j
+@RequiredArgsConstructor
 class ReadIdRestApiService {
 
     private static final Pattern SESSION_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$");
@@ -54,12 +57,6 @@ class ReadIdRestApiService {
     private final RestClient restClient;
     private final ReadIdTokenProvider serverTokenProvider;
     private final ReadIdTokenProvider sdkTokenProvider;
-
-    ReadIdRestApiService(final RestClient restClient, final ReadIdTokenProvider serverTokenProvider, final ReadIdTokenProvider sdkTokenProvider) {
-        this.restClient = restClient;
-        this.serverTokenProvider = serverTokenProvider;
-        this.sdkTokenProvider = sdkTokenProvider;
-    }
 
     /**
      * Finish the ReadID session with the SDK token.
@@ -174,7 +171,7 @@ class ReadIdRestApiService {
                 // the cause is omitted on purpose: it may carry the response body; the status is logged above
                 throw new DocumentVerificationException("ReadID session not found");
             }
-            if (httpStatus != null && httpStatus == 401) {
+            if (httpStatus != null && httpStatus == HttpStatus.UNAUTHORIZED.value()) {
                 tokenProvider.invalidate();
             }
             throw new RemoteCommunicationException("ReadID call %s failed, HTTP status: %s".formatted(action, httpStatus), e);

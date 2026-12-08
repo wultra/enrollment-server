@@ -69,7 +69,7 @@ class ReadIdConfig {
     }
 
     @Bean
-    public ReadIdDocumentVerificationProvider readIdDocumentVerificationProvider(
+    ReadIdDocumentVerificationProvider readIdDocumentVerificationProvider(
             final ReadIdRestApiService restApiService,
             @Qualifier("readIdSdkTokenProvider") final ReadIdTokenProvider sdkTokenProvider,
             final ReadIdConfigProperties properties) {

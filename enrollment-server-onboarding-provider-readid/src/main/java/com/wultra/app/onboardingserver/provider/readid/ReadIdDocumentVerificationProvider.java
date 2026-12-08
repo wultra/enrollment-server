@@ -24,6 +24,7 @@ import com.wultra.app.onboardingserver.common.database.entity.DocumentResultEnti
 import com.wultra.app.onboardingserver.common.database.entity.DocumentVerificationEntity;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
 import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.SdkTokenRoleCheckResult;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 
@@ -44,6 +45,7 @@ import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 @Slf4j
+@RequiredArgsConstructor
 public class ReadIdDocumentVerificationProvider implements DocumentVerificationProvider {
 
     static final String ATTRIBUTE_ACCESS_TOKEN = "readid-access-token";
@@ -62,14 +64,6 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
     private final Object sdkTokenRoleCheckLock = new Object();
     private volatile Instant sdkTokenRoleCheckedAt;
-
-    ReadIdDocumentVerificationProvider(final ReadIdRestApiService restApiService, final ReadIdTokenProvider sdkTokenProvider,
-                                       final String sdkBaseUrl, final Clock clock) {
-        this.restApiService = restApiService;
-        this.sdkTokenProvider = sdkTokenProvider;
-        this.sdkBaseUrl = sdkBaseUrl;
-        this.clock = clock;
-    }
 
     @Override
     public VerificationSdkInfo initVerificationSdk(final OwnerId ownerId, final Map<String, String> initAttributes)

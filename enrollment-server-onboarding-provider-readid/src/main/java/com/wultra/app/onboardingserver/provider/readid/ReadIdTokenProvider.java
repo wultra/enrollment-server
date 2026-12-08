@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
 import com.wultra.core.rest.client.base.RestClient;
 import com.wultra.core.rest.client.base.RestClientException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +42,7 @@ import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 @Slf4j
+@RequiredArgsConstructor
 class ReadIdTokenProvider {
 
     /**
@@ -59,12 +61,6 @@ class ReadIdTokenProvider {
 
     private ReadIdToken cachedToken;
     private Instant renewAt;
-
-    ReadIdTokenProvider(final RestClient restClient, final String accessKey, final Clock clock) {
-        this.restClient = restClient;
-        this.accessKey = accessKey;
-        this.clock = clock;
-    }
 
     /**
      * Get the cached token, renewed when missing or within {@link #RENEW_BEFORE_EXPIRY} of its expiry.
