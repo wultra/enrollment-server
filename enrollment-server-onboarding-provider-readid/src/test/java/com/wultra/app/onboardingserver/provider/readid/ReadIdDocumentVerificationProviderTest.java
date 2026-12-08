@@ -20,26 +20,18 @@ package com.wultra.app.onboardingserver.provider.readid;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
 import com.wultra.app.enrollmentserver.model.integration.VerificationSdkInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.DocumentVerificationException;
-import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
-import okhttp3.mockwebserver.MockResponse;
-import okhttp3.mockwebserver.SocketPolicy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.*;
@@ -57,22 +49,16 @@ class ReadIdDocumentVerificationProviderTest {
     private static final String SDK_BASE_URL = "https://readid.example/odata/v1/ODataServlet/";
     private static final String PROCESS_ID = "7a1d5c0e-2b4f-4e9a-8c3d-6f0b1e2a3c4d";
     private static final Map<String, String> ATTRIBUTES = Map.of("processId", PROCESS_ID);
-    private static final Map<String, String> LOGS = Map.of(
-            "ROLE", "SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys",
-            "UNVERIFIED", "SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable");
-    private static final int DISCONNECT = -1;
 
     private MockReadIdServer server;
+    private MockReadIdServer.MutableClock clock;
     private ReadIdDocumentVerificationProvider tested;
 
     @BeforeEach
     void setUp() throws Exception {
         server = new MockReadIdServer();
-        final var clock = new MockReadIdServer.MutableClock();
-        final var restClient = server.restClient(Duration.ofSeconds(5));
-        final var restApiService = new ReadIdRestApiService(restClient,
-                new ReadIdTokenProvider(restClient, SERVER_ACCESS_KEY, clock), new ReadIdTokenProvider(restClient, SDK_ACCESS_KEY, clock));
-        tested = new ReadIdDocumentVerificationProvider(restApiService, SDK_BASE_URL);
+        clock = new MockReadIdServer.MutableClock();
+        tested = new ReadIdDocumentVerificationProvider(new ReadIdTokenProvider(server.restClient(Duration.ofSeconds(5)), SDK_ACCESS_KEY, clock), SDK_BASE_URL);
     }
 
     @AfterEach
@@ -81,10 +67,9 @@ class ReadIdDocumentVerificationProviderTest {
     }
 
     @Test
-    void returnsFreshSdkTokenAndProbesRoleWithSdkToken() throws Exception {
-        respondToProbes(403, 403);
-
+    void returnsCachedSdkTokenWithRemainingLifetime(final CapturedOutput output) throws Exception {
         final VerificationSdkInfo first = tested.initVerificationSdk(ownerId(), ATTRIBUTES);
+        clock.advance(Duration.ofDays(2));
         final VerificationSdkInfo second = tested.initVerificationSdk(ownerId(), ATTRIBUTES);
 
         assertThat(first.getAttributes()).containsExactlyInAnyOrderEntriesOf(Map.of(
@@ -92,81 +77,21 @@ class ReadIdDocumentVerificationProviderTest {
                 "readid-access-token-expires-in", String.valueOf(EXPIRES_IN_SECONDS),
                 "readid-base-url", SDK_BASE_URL,
                 "readid-opaque-id", PROCESS_ID));
-        assertThat(second.getAttributes()).containsEntry("readid-access-token", tokenValue(SDK_ACCESS_KEY, 2));
-        assertThat(server.apiRequests().get(0).getPath()).startsWith("/odata/v1/ODataServlet/").contains("metadata");
-        assertThat(server.apiRequests().get(1).getMethod()).isEqualTo("DELETE");
-        assertProbeTokens(1, 1, 2, 2);
-        assertThat(server.tokenRequests(SDK_ACCESS_KEY)).hasSize(2);
+        assertThat(second.getAttributes()).containsEntry("readid-access-token", tokenValue(SDK_ACCESS_KEY, 1))
+                .containsEntry("readid-access-token-expires-in", String.valueOf(EXPIRES_IN_SECONDS - Duration.ofDays(2).toSeconds()));
+        assertThat(server.tokenRequests(SDK_ACCESS_KEY)).hasSize(1);
         assertThat(server.tokenRequests(SERVER_ACCESS_KEY)).isEmpty();
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "200, 403,   ,    , ROLE",
-            "403, 204,   ,    , ROLE",
-            "403, 404,   ,    , ROLE",
-            "405, 403,   ,    , ROLE",
-            "200, 500,   ,    , ROLE",
-            "429, 404,   ,    , ROLE",
-            "200, 401,   ,    , ROLE",
-            "500, 403,   ,    , UNVERIFIED",
-            "403, 503,   ,    , UNVERIFIED",
-            "429, 403,   ,    , UNVERIFIED",
-            "403, 408,   ,    , UNVERIFIED",
-            "403,  -1,   ,    , UNVERIFIED",
-            " -1, 401,   ,    , UNVERIFIED",
-            "401, 500,   ,    , UNVERIFIED",
-            "401, 401, 200, 403, ROLE",
-            "401, 403, 403, 204, ROLE",
-            "403, 401, 403, 404, ROLE",
-            "401, 401, 401, 403, UNVERIFIED",
-            "401, 401, 401, 401, UNVERIFIED",
-            "401, 401, 403,  -1, UNVERIFIED"
-    })
-    void rejectsSdkTokenRoleWithoutCachingFailure(final int metadata, final int delete, final Integer retriedMetadata, final Integer retriedDelete,
-                                                  final String expectedLog, final CapturedOutput output) throws Exception {
-        final boolean retried = retriedMetadata != null;
-        server.respond("GET", "metadata", response(metadata), response(retried ? retriedMetadata : metadata));
-        server.respond("DELETE", "Sessions", response(delete), response(retried ? retriedDelete : delete));
-
-        final boolean roleDetected = expectedLog.equals("ROLE");
-        assertThatThrownBy(() -> tested.initVerificationSdk(ownerId(), ATTRIBUTES))
-                .isInstanceOf(roleDetected ? DocumentVerificationException.class : RemoteCommunicationException.class)
-                .hasMessage(roleDetected ? "ReadID SDK token role check failed" : "ReadID SDK token role could not be verified");
-
-        assertThat(server.tokenRequests(SDK_ACCESS_KEY)).hasSize(retried ? 2 : 1);
-        assertThat(server.apiRequests()).hasSize(retried ? 4 : 2);
-        final String otherLog = LOGS.get(roleDetected ? "UNVERIFIED" : "ROLE");
-        assertThat(output.getAll()).contains(LOGS.get(expectedLog)).doesNotContain(otherLog);
-        assertNoSecretsLogged(output);
-
-        respondToProbes(403, 403);
-        tested.initVerificationSdk(ownerId(), ATTRIBUTES);
-    }
-
-    @ParameterizedTest
-    @CsvSource({"401, 401", "401, 403", "403, 401"})
-    void refreshesUnauthenticatedSdkTokenAndRepeatsRoleCheckOnce(final int metadata, final int delete, final CapturedOutput output) throws Exception {
-        server.respond("GET", "metadata", status(metadata), status(403));
-        server.respond("DELETE", "Sessions", status(delete), status(403));
-
-        final VerificationSdkInfo result = tested.initVerificationSdk(ownerId(), ATTRIBUTES);
-
-        assertThat(result.getAttributes()).containsEntry("readid-access-token", tokenValue(SDK_ACCESS_KEY, 2));
-        assertProbeTokens(1, 1, 2, 2);
-        assertThat(server.tokenRequests(SDK_ACCESS_KEY)).hasSize(2);
-        assertThat(output.getAll()).contains("length:" + tokenValue(SDK_ACCESS_KEY, 2).length());
-        assertNoSecretsLogged(output);
+        assertThat(server.apiRequests()).isEmpty();
+        assertThat(output.getAll()).contains("length:" + tokenValue(SDK_ACCESS_KEY, 1).length()).doesNotContain("-tkn-", SDK_ACCESS_KEY);
     }
 
     @Test
-    void failsWhenSdkTokenCannotBeRefreshed() {
-        respondToProbes(401, 401);
-        server.tokenResponse(json(200, """
-                {"access_token":"sdk-tkn-1-c41d","expires_in":600}"""), status(500));
+    void renewsSdkTokenOneDayBeforeExpiry() throws Exception {
+        tested.initVerificationSdk(ownerId(), ATTRIBUTES);
+        clock.advance(Duration.ofSeconds(EXPIRES_IN_SECONDS).minusDays(1));
+        final VerificationSdkInfo renewed = tested.initVerificationSdk(ownerId(), ATTRIBUTES);
 
-        assertThatThrownBy(() -> tested.initVerificationSdk(ownerId(), ATTRIBUTES)).isInstanceOf(RemoteCommunicationException.class);
-        assertThat(server.apiRequests()).hasSize(2);
+        assertThat(renewed.getAttributes()).containsEntry("readid-access-token", tokenValue(SDK_ACCESS_KEY, 2));
     }
 
     @Test
@@ -188,24 +113,6 @@ class ReadIdDocumentVerificationProviderTest {
         final Map<String, String> nullValue = new HashMap<>();
         nullValue.put("processId", null);
         return Stream.of(Arguments.of((Map<String, String>) null), Arguments.of(Map.of()), Arguments.of(Map.of("processId", " ")), Arguments.of(nullValue));
-    }
-
-    private void respondToProbes(final int metadata, final int delete) {
-        server.respond("GET", "metadata", status(metadata));
-        server.respond("DELETE", "Sessions", status(delete));
-    }
-
-    private static MockResponse response(final int status) {
-        return status == DISCONNECT ? new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST) : status(status);
-    }
-
-    private void assertProbeTokens(final int... tokenNumbers) {
-        assertThat(server.apiRequests()).extracting(it -> it.getHeader("Authorization"))
-                .containsExactly(Arrays.stream(tokenNumbers).mapToObj(n -> "Bearer " + tokenValue(SDK_ACCESS_KEY, n)).toArray(String[]::new));
-    }
-
-    private static void assertNoSecretsLogged(final CapturedOutput output) {
-        assertThat(output.getAll()).doesNotContain("-tkn-", SDK_ACCESS_KEY, SERVER_ACCESS_KEY);
     }
 
     private static OwnerId ownerId() {

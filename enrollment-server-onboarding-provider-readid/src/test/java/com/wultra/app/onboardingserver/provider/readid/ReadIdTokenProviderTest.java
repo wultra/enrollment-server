@@ -75,12 +75,12 @@ class ReadIdTokenProviderTest {
         final ReadIdToken first = tested.getToken();
 
         clock.advance(Duration.ofDays(6).minusSeconds(1));
-        assertThat(tested.getToken()).isSameAs(first);
+        assertThat(tested.getToken().value()).isEqualTo(first.value());
 
         clock.advance(Duration.ofSeconds(1));
         final ReadIdToken renewed = tested.getToken();
         assertThat(renewed.value()).isEqualTo(tokenValue(SERVER_ACCESS_KEY, 2));
-        assertThat(tested.getToken()).isSameAs(renewed);
+        assertThat(tested.getToken().value()).isEqualTo(renewed.value());
         assertThat(server.requests()).hasSize(2);
     }
 
@@ -98,7 +98,7 @@ class ReadIdTokenProviderTest {
         final ReadIdToken cached = tested.getToken();
 
         assertThat(tested.newToken().value()).isEqualTo(tokenValue(SERVER_ACCESS_KEY, 2));
-        assertThat(tested.getToken()).isSameAs(cached);
+        assertThat(tested.getToken().value()).isEqualTo(cached.value());
 
         tested.invalidate();
         assertThat(tested.getToken().value()).isEqualTo(tokenValue(SERVER_ACCESS_KEY, 3));

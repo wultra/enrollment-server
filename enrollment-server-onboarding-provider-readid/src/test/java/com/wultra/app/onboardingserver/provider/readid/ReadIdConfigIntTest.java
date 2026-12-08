@@ -19,8 +19,6 @@ package com.wultra.app.onboardingserver.provider.readid;
 
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
 import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
-import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.SdkTokenCheck;
-import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.SdkTokenRoleCheckResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -56,13 +54,9 @@ class ReadIdConfigIntTest {
     @MockitoBean(name = "readIdSdkTokenProvider")
     private ReadIdTokenProvider sdkTokenProvider;
 
-    @MockitoBean
-    private ReadIdRestApiService restApiService;
-
     @BeforeEach
     void setUp() throws Exception {
-        when(restApiService.checkSdkTokenRole()).thenReturn(
-                new SdkTokenCheck(SdkTokenRoleCheckResult.PASSED, new ReadIdToken("sdk-token", Duration.ofDays(7))));
+        when(sdkTokenProvider.getToken()).thenReturn(new ReadIdToken("sdk-token", Duration.ofDays(7)));
     }
 
     @Test

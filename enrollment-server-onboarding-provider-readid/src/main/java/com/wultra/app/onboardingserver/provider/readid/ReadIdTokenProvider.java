@@ -61,9 +61,10 @@ class ReadIdTokenProvider {
 
     private ReadIdToken cachedToken;
     private Instant renewAt;
+    private Instant expiresAt;
 
     /**
-     * Get the cached token, renewed when missing or within {@link #RENEW_BEFORE_EXPIRY} of its expiry.
+     * Get the cached token with its remaining lifetime, renewed when missing or within {@link #RENEW_BEFORE_EXPIRY} of its expiry.
      *
      * @return Access token.
      * @throws RemoteCommunicationException In case of remote communication error.
@@ -72,9 +73,10 @@ class ReadIdTokenProvider {
         final Instant now = clock.instant();
         if (cachedToken == null || !now.isBefore(renewAt)) {
             cachedToken = newToken();
-            renewAt = now.plus(cachedToken.expiresIn()).minus(RENEW_BEFORE_EXPIRY);
+            expiresAt = now.plus(cachedToken.expiresIn());
+            renewAt = expiresAt.minus(RENEW_BEFORE_EXPIRY);
         }
-        return cachedToken;
+        return new ReadIdToken(cachedToken.value(), Duration.between(now, expiresAt));
     }
 
     /**

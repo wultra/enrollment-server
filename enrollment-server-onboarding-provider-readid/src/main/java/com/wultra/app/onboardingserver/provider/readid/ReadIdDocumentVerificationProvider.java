@@ -23,8 +23,6 @@ import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider
 import com.wultra.app.onboardingserver.common.database.entity.DocumentResultEntity;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentVerificationEntity;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
-import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.SdkTokenCheck;
-import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.SdkTokenRoleCheckResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
@@ -53,7 +51,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
     private static final String ATTRIBUTE_PROCESS_ID = "processId";
 
-    private final ReadIdRestApiService restApiService;
+    private final ReadIdTokenProvider sdkTokenProvider;
     private final String sdkBaseUrl;
 
     @Override
@@ -68,7 +66,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
             throw new DocumentVerificationException("Missing process ID");
         }
 
-        final ReadIdToken token = issueCheckedSdkToken();
+        final ReadIdToken token = sdkTokenProvider.getToken();
         final Map<String, String> attributes = new LinkedHashMap<>();
         attributes.put(ATTRIBUTE_ACCESS_TOKEN, token.value());
         attributes.put(ATTRIBUTE_ACCESS_TOKEN_EXPIRES_IN, String.valueOf(token.expiresIn().toSeconds()));
@@ -121,25 +119,6 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     @Override
     public List<String> parseRejectionReasons(final DocumentResultEntity docResult) {
         throw new UnsupportedOperationException("Method parseRejectionReasons is not supported by ReadID provider.");
-    }
-
-    /**
-     * Issue an SDK token and ensure that it cannot read or delete session data before it is handed out to the mobile app.
-     * The check is not cached, it always verifies the very token that is returned.
-     */
-    private ReadIdToken issueCheckedSdkToken() throws RemoteCommunicationException, DocumentVerificationException {
-        final SdkTokenCheck check = restApiService.checkSdkTokenRole();
-        if (check.result() == SdkTokenRoleCheckResult.ROLE_DETECTED) {
-            logger.error("SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys",
-                    action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
-            throw new DocumentVerificationException("ReadID SDK token role check failed");
-        }
-        if (check.result() == SdkTokenRoleCheckResult.UNVERIFIED) {
-            logger.error("SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable",
-                    action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
-            throw new RemoteCommunicationException("ReadID SDK token role could not be verified");
-        }
-        return check.token();
     }
 
     private static String sanitizeSdkInfo(final VerificationSdkInfo sdkInfo) {
