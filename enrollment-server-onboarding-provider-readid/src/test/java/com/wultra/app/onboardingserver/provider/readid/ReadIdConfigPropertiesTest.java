@@ -47,8 +47,8 @@ class ReadIdConfigPropertiesTest {
     @Test
     void startsWithValidConfiguration() {
         contextRunner.withPropertyValues(toPropertyValues(validProperties()))
-                .withPropertyValues(PREFIX + "sdkBaseUrl=https://sdk.readid.example/odata/v1/ODataServlet/", PREFIX + "deniedIssuingCountries= cz ,sk")
-                .run(context -> assertThat(context.getBean(ReadIdConfigProperties.class).getDeniedIssuingCountries()).containsExactlyInAnyOrder("CZ", "SK"));
+                .withPropertyValues(PREFIX + "sdkBaseUrl=HTTPS://sdk.readid.example/odata/v1/ODataServlet/")
+                .run(context -> assertThat(context).hasNotFailed());
     }
 
     @ParameterizedTest
@@ -73,7 +73,12 @@ class ReadIdConfigPropertiesTest {
                 Arguments.of("sdkAccessKey", "server-key", "keysDistinct"),
                 Arguments.of("restClientConfig.baseUrl", null, "baseUrlHttps"),
                 Arguments.of("restClientConfig.baseUrl", "http://readid.example", "baseUrlHttps"),
+                Arguments.of("restClientConfig.baseUrl", "https://", "baseUrlHttps"),
+                Arguments.of("restClientConfig.baseUrl", "https:///odata", "baseUrlHttps"),
+                Arguments.of("restClientConfig.baseUrl", "https://read id.example", "baseUrlHttps"),
+                Arguments.of("restClientConfig.baseUrl", "httpsx://readid.example", "baseUrlHttps"),
                 Arguments.of("sdkBaseUrl", "http://sdk.readid.example/", "sdkBaseUrlHttps"),
+                Arguments.of("sdkBaseUrl", "https:", "sdkBaseUrlHttps"),
                 Arguments.of("restClientConfig.acceptInvalidSslCertificate", "true", "restClientSecure"),
                 Arguments.of("restClientConfig.followRedirectEnabled", "true", "restClientSecure"));
     }

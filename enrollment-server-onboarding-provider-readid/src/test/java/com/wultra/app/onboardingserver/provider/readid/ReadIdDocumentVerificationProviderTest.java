@@ -35,9 +35,11 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.Duration;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.*;
@@ -58,7 +60,7 @@ class ReadIdDocumentVerificationProviderTest {
     private static final Map<String, String> LOGS = Map.of(
             "ROLE", "SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys",
             "UNVERIFIED", "SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable");
-    private static final int TIMEOUT = -1;
+    private static final int DISCONNECT = -1;
 
     private MockReadIdServer server;
     private MockReadIdServer.MutableClock clock;
@@ -69,7 +71,7 @@ class ReadIdDocumentVerificationProviderTest {
     void setUp() throws Exception {
         server = new MockReadIdServer();
         clock = new MockReadIdServer.MutableClock();
-        final var restClient = server.restClient(Duration.ofMillis(500));
+        final var restClient = server.restClient(Duration.ofSeconds(5));
         sdkTokenProvider = new ReadIdTokenProvider(restClient, SDK_ACCESS_KEY, clock);
         final var restApiService = new ReadIdRestApiService(restClient, new ReadIdTokenProvider(restClient, SERVER_ACCESS_KEY, clock), sdkTokenProvider);
         tested = new ReadIdDocumentVerificationProvider(restApiService, sdkTokenProvider, SDK_BASE_URL, clock);
@@ -143,13 +145,14 @@ class ReadIdDocumentVerificationProviderTest {
         server.respond("GET", "metadata", response(metadata), response(retried ? retriedMetadata : metadata));
         server.respond("DELETE", "Sessions", response(delete), response(retried ? retriedDelete : delete));
 
+        final boolean roleDetected = expectedLog.equals("ROLE");
         assertThatThrownBy(() -> tested.initVerificationSdk(ownerId(), ATTRIBUTES))
-                .isInstanceOf(DocumentVerificationException.class)
-                .hasMessage("ReadID SDK token role check failed");
+                .isInstanceOf(roleDetected ? DocumentVerificationException.class : RemoteCommunicationException.class)
+                .hasMessage(roleDetected ? "ReadID SDK token role check failed" : "ReadID SDK token role could not be verified");
 
         assertThat(server.tokenRequests(SDK_ACCESS_KEY)).hasSize(retried ? 2 : 1);
         assertThat(server.apiRequests()).hasSize(retried ? 4 : 2);
-        final String otherLog = LOGS.get(expectedLog.equals("ROLE") ? "UNVERIFIED" : "ROLE");
+        final String otherLog = LOGS.get(roleDetected ? "UNVERIFIED" : "ROLE");
         assertThat(output.getAll()).contains(LOGS.get(expectedLog)).doesNotContain(otherLog);
         assertNoSecretsLogged(output);
 
@@ -182,6 +185,29 @@ class ReadIdDocumentVerificationProviderTest {
         assertThat(server.apiRequests()).hasSize(2);
     }
 
+    @Test
+    void runsRoleCheckOnceForConcurrentCalls() throws Exception {
+        server.respond("GET", "metadata", status(403).setBodyDelay(200, TimeUnit.MILLISECONDS));
+        server.respond("DELETE", "Sessions", status(403));
+
+        final ExecutorService executor = Executors.newFixedThreadPool(4);
+        final List<Future<VerificationSdkInfo>> results = executor.invokeAll(
+                Collections.nCopies(4, () -> tested.initVerificationSdk(ownerId(), ATTRIBUTES)));
+        executor.shutdown();
+        for (final Future<VerificationSdkInfo> result : results) {
+            assertThat(result.get().getAttributes()).containsKey("readid-access-token");
+        }
+        assertThat(server.apiRequests()).hasSize(2);
+    }
+
+    @Test
+    void cleanupDocumentsIsNoOpAndSelfieIsNotStored() {
+        tested.cleanupDocuments(ownerId(), List.of("upload-1"));
+
+        assertThat(tested.shouldStoreSelfie()).isFalse();
+        assertThat(server.requests()).isEmpty();
+    }
+
     @ParameterizedTest
     @MethodSource("missingProcessIdAttributes")
     void rejectsMissingProcessIdWithoutAnyHttpCall(final Map<String, String> initAttributes) {
@@ -201,7 +227,7 @@ class ReadIdDocumentVerificationProviderTest {
     }
 
     private static MockResponse response(final int status) {
-        return status == TIMEOUT ? new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE) : status(status);
+        return status == DISCONNECT ? new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST) : status(status);
     }
 
     private void assertProbeTokens(final int... tokenNumbers) {

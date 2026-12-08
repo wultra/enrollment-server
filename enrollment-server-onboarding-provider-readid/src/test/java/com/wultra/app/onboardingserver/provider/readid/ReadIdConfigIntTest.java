@@ -17,14 +17,24 @@
  */
 package com.wultra.app.onboardingserver.provider.readid;
 
+import com.wultra.app.enrollmentserver.model.integration.OwnerId;
 import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
+import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.SdkTokenRoleCheckResult;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.time.Duration;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 /**
  * Integration test of the ReadID provider wiring.
@@ -42,13 +52,39 @@ class ReadIdConfigIntTest {
     @Qualifier("readIdServerTokenProvider")
     private ReadIdTokenProvider serverTokenProvider;
 
-    @Autowired
-    @Qualifier("readIdSdkTokenProvider")
+    @MockitoBean(name = "readIdSdkTokenProvider")
     private ReadIdTokenProvider sdkTokenProvider;
 
+    @MockitoBean
+    private ReadIdRestApiService restApiService;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        when(restApiService.checkSdkTokenRole()).thenReturn(SdkTokenRoleCheckResult.PASSED);
+        when(sdkTokenProvider.newToken()).thenReturn(new ReadIdToken("sdk-token", Duration.ofDays(7)));
+    }
+
     @Test
-    void registersReadIdProviderWithSeparateTokenProviders() {
+    void registersReadIdProviderWithDerivedSdkBaseUrl() throws Exception {
         assertThat(documentVerificationProvider).isInstanceOf(ReadIdDocumentVerificationProvider.class);
         assertThat(serverTokenProvider).isNotSameAs(sdkTokenProvider);
+        assertThat(initSdkBaseUrl(documentVerificationProvider)).isEqualTo("https://localhost/odata/v1/ODataServlet/");
+    }
+
+    @Nested
+    @TestPropertySource(properties = "enrollment-server-onboarding.document-verification.readid.sdkBaseUrl=https://sdk.readid.example/")
+    class ExplicitSdkBaseUrl {
+
+        @Autowired
+        private DocumentVerificationProvider provider;
+
+        @Test
+        void returnsConfiguredSdkBaseUrl() throws Exception {
+            assertThat(initSdkBaseUrl(provider)).isEqualTo("https://sdk.readid.example/");
+        }
+    }
+
+    private static String initSdkBaseUrl(final DocumentVerificationProvider provider) throws Exception {
+        return provider.initVerificationSdk(new OwnerId(), Map.of("processId", "process-1")).getAttributes().get("readid-base-url");
     }
 }

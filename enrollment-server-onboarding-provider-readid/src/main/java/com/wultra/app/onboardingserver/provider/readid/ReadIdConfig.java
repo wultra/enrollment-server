@@ -46,6 +46,7 @@ class ReadIdConfig {
         final HttpHeaders httpHeaders = new HttpHeaders();
         httpHeaders.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
         properties.getRestClientConfig().setDefaultHttpHeaders(httpHeaders);
+        properties.getRestClientConfig().setBaseUrl(properties.getRestClientConfig().getBaseUrl().trim());
         return new DefaultRestClient(properties.getRestClientConfig());
     }
 

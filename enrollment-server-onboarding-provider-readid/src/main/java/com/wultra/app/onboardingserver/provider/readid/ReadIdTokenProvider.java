@@ -48,6 +48,11 @@ class ReadIdTokenProvider {
      */
     static final Duration RENEW_BEFORE_EXPIRY = Duration.ofDays(1);
 
+    /**
+     * Token lifetimes longer than this are rejected as invalid.
+     */
+    static final Duration MAX_EXPIRES_IN = Duration.ofDays(3650);
+
     private final RestClient restClient;
     private final String accessKey;
     private final Clock clock;
@@ -98,7 +103,8 @@ class ReadIdTokenProvider {
         }
 
         final TokenResponse body = response == null ? null : response.getBody();
-        if (body == null || !StringUtils.hasText(body.accessToken()) || body.expiresIn() == null || body.expiresIn() <= 0) {
+        if (body == null || !StringUtils.hasText(body.accessToken()) || body.expiresIn() == null || body.expiresIn() <= 0
+                || body.expiresIn() > MAX_EXPIRES_IN.toSeconds()) {
             logger.warn("Token request failed, invalid response", action("requestToken"), stateFailed(), kv("provider", "readid"));
             throw new RemoteCommunicationException("ReadID token response is invalid");
         }

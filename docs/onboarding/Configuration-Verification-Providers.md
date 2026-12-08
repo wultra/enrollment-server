@@ -139,16 +139,18 @@ ReadID (Signicat) is used for NFC document verification. Configure two ReadID ap
 - **SDK application** with the `SUBMITTER` role only, its access key in `sdkAccessKey`. A new SDK token is returned for each `init-sdk` call.
 
 The application fails to start when either access key is missing or both are equal, when `restClientConfig.baseUrl`
-or `sdkBaseUrl` does not use `https`, or when `restClientConfig.acceptInvalidSslCertificate` or
+or `sdkBaseUrl` is not an `https` URL with a host, or when `restClientConfig.acceptInvalidSslCertificate` or
 `restClientConfig.followRedirectEnabled` is enabled.
 
 Before an SDK token is returned, the server checks that the SDK token is denied reading and deleting session data with
-HTTP `403`. Otherwise no token is returned and an error with `action=checkSdkTokenRole` is logged, stating either that
-the SDK token has a reading or managing role, or that the role could not be verified.
+HTTP `403`. Otherwise no token is returned and an error with `action=checkSdkTokenRole` is logged. When the SDK token has a reading
+or managing role, `init-sdk` fails with `DOCUMENT_VERIFICATION_FAILED`. When the role could not be verified, e.g. ReadID
+is unavailable, `init-sdk` fails with `REMOTE_COMMUNICATION_ERROR` and may be retried.
 
 <!-- begin box warning -->
 Before go-live, verify in each environment that ReadID denies the SDK token with HTTP `403`. If ReadID responds with
-HTTP `401` instead, the check always fails and the error states that the role could not be verified.
+HTTP `401` instead, the check always fails and the error states that the role could not be verified. The check trusts
+HTTP `403`, a proxy or WAF that responds with `403` to every request defeats it.
 <!-- end -->
 
 <!-- begin box warning -->

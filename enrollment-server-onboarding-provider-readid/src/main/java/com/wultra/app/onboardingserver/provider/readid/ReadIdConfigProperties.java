@@ -28,11 +28,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 /**
  * Configuration properties for ReadID document verification provider. No {@code @Data}, its {@code toString} would print the keys.
@@ -68,48 +65,6 @@ public class ReadIdConfigProperties {
      * Base URL returned to the mobile SDK, derived from {@code restClientConfig.baseUrl} when blank.
      */
     private String sdkBaseUrl;
-
-    /**
-     * Whether ReadID sessions are deleted after processing.
-     */
-    private boolean deleteSessionEnabled = true;
-
-    /**
-     * Maximum age of a ReadID session accepted for verification.
-     */
-    private Duration maxSessionAge = Duration.ofMinutes(30);
-
-    /**
-     * Whether extracted data are cross-checked.
-     */
-    private boolean extractedDataCheckEnabled = true;
-
-    /**
-     * Issuing countries never accepted, upper case.
-     */
-    private Set<String> deniedIssuingCountries = Set.of("UTO");
-
-    /**
-     * Whether chip authentication without active authentication is accepted.
-     */
-    private boolean acceptChipAuthenticationOnly;
-
-    /**
-     * Additional document codes accepted as an ID card.
-     */
-    private List<String> additionalIdCardCodes = List.of();
-
-    /**
-     * Set denied issuing countries, normalized to upper case.
-     *
-     * @param deniedIssuingCountries Denied issuing countries.
-     */
-    public void setDeniedIssuingCountries(final Set<String> deniedIssuingCountries) {
-        this.deniedIssuingCountries = deniedIssuingCountries.stream()
-                .filter(StringUtils::hasText)
-                .map(it -> it.trim().toUpperCase(Locale.ROOT))
-                .collect(Collectors.toUnmodifiableSet());
-    }
 
     /**
      * Startup check: the server and SDK access keys differ.
@@ -152,7 +107,15 @@ public class ReadIdConfigProperties {
     }
 
     private static boolean isHttps(final String url) {
-        return url != null && url.trim().toLowerCase(Locale.ROOT).startsWith("https://");
+        if (url == null) {
+            return false;
+        }
+        try {
+            final URI uri = new URI(url.trim());
+            return "https".equalsIgnoreCase(uri.getScheme()) && StringUtils.hasText(uri.getHost());
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     private static RestClientConfiguration defaultRestClientConfig() {

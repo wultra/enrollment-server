@@ -37,7 +37,9 @@ import java.util.Map;
 import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*;
 
 /**
- * {@link DocumentVerificationProvider} for ReadID NFC document verification.
+ * {@link DocumentVerificationProvider} for ReadID NFC document verification. Only {@link #initVerificationSdk} is implemented,
+ * the other methods are added in later tickets and throw {@link UnsupportedOperationException}, except the no-op
+ * {@link #cleanupDocuments} and {@link #shouldStoreSelfie}.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
@@ -58,6 +60,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     private final String sdkBaseUrl;
     private final Clock clock;
 
+    private final Object sdkTokenRoleCheckLock = new Object();
     private volatile Instant sdkTokenRoleCheckedAt;
 
     ReadIdDocumentVerificationProvider(final ReadIdRestApiService restApiService, final ReadIdTokenProvider sdkTokenProvider,
@@ -106,7 +109,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
     @Override
     public boolean shouldStoreSelfie() {
-        throw new UnsupportedOperationException("Method shouldStoreSelfie is not supported by ReadID provider.");
+        return false;
     }
 
     @Override
@@ -124,9 +127,12 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         throw new UnsupportedOperationException("Method getPhoto is not supported by ReadID provider.");
     }
 
+    /**
+     * No-op, deletion of ReadID sessions is added in a later ticket.
+     */
     @Override
     public void cleanupDocuments(final OwnerId id, final List<String> uploadIds) {
-        throw new UnsupportedOperationException("Method cleanupDocuments is not supported by ReadID provider.");
+        logger.debug("Cleanup of documents skipped", action("cleanupDocuments"), kv("provider", "readid"), kv("ownerId", id));
     }
 
     @Override
@@ -136,22 +142,35 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
     /**
      * Ensure that the SDK token cannot read or delete session data before it is handed out to the mobile app.
+     * The passed check is shared by concurrent calls and valid for {@link #SDK_TOKEN_ROLE_CHECK_VALIDITY}.
      */
     private void checkSdkTokenRole() throws RemoteCommunicationException, DocumentVerificationException {
-        final Instant now = clock.instant();
-        final Instant checkedAt = sdkTokenRoleCheckedAt;
-        if (checkedAt != null && now.isBefore(checkedAt.plus(SDK_TOKEN_ROLE_CHECK_VALIDITY))) {
+        if (isSdkTokenRoleCheckValid()) {
             return;
         }
-        final SdkTokenRoleCheckResult result = restApiService.checkSdkTokenRole();
-        if (result != SdkTokenRoleCheckResult.PASSED) {
-            logger.error(result == SdkTokenRoleCheckResult.ROLE_DETECTED
-                            ? "SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys"
-                            : "SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable",
-                    action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
-            throw new DocumentVerificationException("ReadID SDK token role check failed");
+        synchronized (sdkTokenRoleCheckLock) {
+            if (isSdkTokenRoleCheckValid()) {
+                return;
+            }
+            final Instant now = clock.instant();
+            final SdkTokenRoleCheckResult result = restApiService.checkSdkTokenRole();
+            if (result == SdkTokenRoleCheckResult.ROLE_DETECTED) {
+                logger.error("SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys",
+                        action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
+                throw new DocumentVerificationException("ReadID SDK token role check failed");
+            }
+            if (result == SdkTokenRoleCheckResult.UNVERIFIED) {
+                logger.error("SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable",
+                        action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
+                throw new RemoteCommunicationException("ReadID SDK token role could not be verified");
+            }
+            sdkTokenRoleCheckedAt = now;
         }
-        sdkTokenRoleCheckedAt = now;
+    }
+
+    private boolean isSdkTokenRoleCheckValid() {
+        final Instant checkedAt = sdkTokenRoleCheckedAt;
+        return checkedAt != null && clock.instant().isBefore(checkedAt.plus(SDK_TOKEN_ROLE_CHECK_VALIDITY));
     }
 
     private static String sanitizeSdkInfo(final VerificationSdkInfo sdkInfo) {

@@ -112,7 +112,9 @@ class ReadIdTokenProviderTest {
             "200 | {}",
             "200 | {\"access_token\":\"\",\"expires_in\":600}",
             "200 | {\"access_token\":\"abc\"}",
-            "200 | {\"access_token\":\"abc\",\"expires_in\":0}"
+            "200 | {\"access_token\":\"abc\",\"expires_in\":0}",
+            "200 | {\"access_token\":\"abc\",\"expires_in\":315360001}",
+            "200 | {\"access_token\":\"abc\",\"expires_in\":9223372036854775807}"
     })
     void mapsFailedOrInvalidTokenResponseToRemoteCommunicationException(final int status, final String body) {
         server.tokenResponse(json(status, body));

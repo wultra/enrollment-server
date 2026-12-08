@@ -180,18 +180,12 @@ for details how the score affects false acceptances (FAR) and false rejections (
 
 ## ReadID Configuration
 
-| Property | Default | Note |
-|---|---|---|
-| `enrollment-server-onboarding.document-verification.readid.restClientConfig.*` |  | REST client configuration, `baseUrl` is required and must use `https`. The response size limit `maxInMemorySize` defaults to 10 MiB. |
-| `enrollment-server-onboarding.document-verification.readid.serverAccessKey` |  | Access key of the ReadID server application. Required. |
-| `enrollment-server-onboarding.document-verification.readid.sdkAccessKey` |  | Access key of the ReadID SDK application. Required, must differ from `serverAccessKey`. |
-| `enrollment-server-onboarding.document-verification.readid.sdkBaseUrl` | `{baseUrl}/odata/v1/ODataServlet/` | Base URL returned to the ReadID mobile SDK. Must use `https`. |
-| `enrollment-server-onboarding.document-verification.readid.deleteSessionEnabled` | `true` | Whether ReadID sessions are deleted after they are processed. |
-| `enrollment-server-onboarding.document-verification.readid.maxSessionAge` | `30m` | Maximum age of a ReadID session to be accepted. |
-| `enrollment-server-onboarding.document-verification.readid.extractedDataCheckEnabled` | `true` | Whether check of extracted data is enabled. |
-| `enrollment-server-onboarding.document-verification.readid.deniedIssuingCountries` | `UTO` | Issuing countries (ICAO codes) which are never accepted. |
-| `enrollment-server-onboarding.document-verification.readid.acceptChipAuthenticationOnly` | `false` | Whether chip authentication without active authentication is accepted. |
-| `enrollment-server-onboarding.document-verification.readid.additionalIdCardCodes` |  | Additional document codes accepted as an ID card, e.g. `AC`. |
+| Property                                                                       | Default                            | Note                                                                                                                                                   |
+|--------------------------------------------------------------------------------|------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `enrollment-server-onboarding.document-verification.readid.restClientConfig.*` |                                    | REST client configuration, `baseUrl` is required and must be an `https` URL with a host. The response size limit `maxInMemorySize` defaults to 10 MiB. |
+| `enrollment-server-onboarding.document-verification.readid.serverAccessKey`    |                                    | Access key of the ReadID server application. Required.                                                                                                 |
+| `enrollment-server-onboarding.document-verification.readid.sdkAccessKey`       |                                    | Access key of the ReadID SDK application. Required, must differ from `serverAccessKey`.                                                                |
+| `enrollment-server-onboarding.document-verification.readid.sdkBaseUrl`         | `{baseUrl}/odata/v1/ODataServlet/` | Base URL returned to the ReadID mobile SDK. Must be an `https` URL with a host.                                                                        |
 
 See [ReadID](./Configuration-Verification-Providers.md#readid) for details.
 
