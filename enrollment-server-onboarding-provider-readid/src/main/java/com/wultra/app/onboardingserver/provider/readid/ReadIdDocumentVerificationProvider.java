@@ -49,6 +49,8 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     static final String ATTRIBUTE_BASE_URL = "readid-base-url";
     static final String ATTRIBUTE_OPAQUE_ID = "readid-opaque-id";
 
+    private static final String ATTRIBUTE_PROCESS_ID = "processId";
+
     private static final Duration SDK_TOKEN_ROLE_CHECK_VALIDITY = Duration.ofHours(1);
 
     private final ReadIdRestApiService restApiService;
@@ -78,22 +80,11 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         this.clock = clock;
     }
 
-    /**
-     * Whether the provider works with a provider session bound to the onboarding process.
-     * <p>
-     * See {@link ReadIdProviderSessionSupport} for the pending SPI change.
-     *
-     * @return Always {@code true}.
-     */
-    public boolean supportsProviderSession() {
-        return true;
-    }
-
     @Override
     public VerificationSdkInfo initVerificationSdk(final OwnerId ownerId, final Map<String, String> initAttributes)
             throws RemoteCommunicationException, DocumentVerificationException {
 
-        final String processId = initAttributes == null ? null : initAttributes.get(ReadIdProviderSessionSupport.ATTRIBUTE_PROCESS_ID);
+        final String processId = initAttributes == null ? null : initAttributes.get(ATTRIBUTE_PROCESS_ID);
         logger.info("Init verification sdk initiated", action("initVerificationSdk"), stateInitiated(), kv("provider", "readid"), kv("ownerId", ownerId), kv("processId", processId));
 
         if (!StringUtils.hasText(processId)) {

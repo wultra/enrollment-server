@@ -84,11 +84,6 @@ class ReadIdDocumentVerificationProviderTest {
     }
 
     @Test
-    void supportsProviderSession() {
-        assertThat(tested.supportsProviderSession()).isTrue();
-    }
-
-    @Test
     void returnsFreshSdkTokenPerCallWithSessionAttributes() throws Exception {
         respondToRoleProbes(status(403), status(403));
 
