@@ -30,9 +30,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.time.Duration;
 import java.util.stream.Stream;
 
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.SERVER_ACCESS_KEY;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.json;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.tokenValue;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.SERVER_ACCESS_KEY;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.json;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.tokenValue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -43,14 +43,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class ReadIdTokenProviderTest {
 
-    private FakeReadIdServer server;
-    private FakeReadIdServer.MutableClock clock;
+    private MockReadIdServer server;
+    private MockReadIdServer.MutableClock clock;
     private ReadIdTokenProvider tested;
 
     @BeforeEach
     void setUp() throws Exception {
-        server = new FakeReadIdServer();
-        clock = new FakeReadIdServer.MutableClock();
+        server = new MockReadIdServer();
+        clock = new MockReadIdServer.MutableClock();
         tested = new ReadIdTokenProvider(server.restClient(), SERVER_ACCESS_KEY, clock);
     }
 
@@ -64,7 +64,7 @@ class ReadIdTokenProviderTest {
         final ReadIdToken token = tested.newToken();
 
         assertThat(token.value()).isEqualTo(tokenValue(SERVER_ACCESS_KEY, 1));
-        assertThat(token.expiresIn()).isEqualTo(Duration.ofSeconds(FakeReadIdServer.EXPIRES_IN_SECONDS));
+        assertThat(token.expiresIn()).isEqualTo(Duration.ofSeconds(MockReadIdServer.EXPIRES_IN_SECONDS));
 
         assertThat(server.requests()).hasSize(1);
         final RecordedRequest request = server.requests().get(0);

@@ -32,11 +32,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.stream.Stream;
 
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.SDK_ACCESS_KEY;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.SERVER_ACCESS_KEY;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.json;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.status;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.tokenValue;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.SDK_ACCESS_KEY;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.SERVER_ACCESS_KEY;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.json;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.status;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.tokenValue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -50,14 +50,14 @@ class ReadIdRestApiServiceTest {
     private static final String SESSION_ID = "3F2504E0-4F89-11D3-9A0C-0305E82C3301";
     private static final String CANONICAL_SESSION_ID = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
 
-    private FakeReadIdServer server;
+    private MockReadIdServer server;
     private ReadIdRestApiService tested;
 
     @BeforeEach
     void setUp() throws Exception {
-        server = new FakeReadIdServer();
+        server = new MockReadIdServer();
         final var restClient = server.restClient();
-        final var clock = new FakeReadIdServer.MutableClock();
+        final var clock = new MockReadIdServer.MutableClock();
         tested = new ReadIdRestApiService(restClient,
                 new ReadIdTokenProvider(restClient, SERVER_ACCESS_KEY, clock),
                 new ReadIdTokenProvider(restClient, SDK_ACCESS_KEY, clock));

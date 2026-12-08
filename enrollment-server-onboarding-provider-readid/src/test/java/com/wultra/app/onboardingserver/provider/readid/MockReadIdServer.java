@@ -41,11 +41,11 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * MockWebServer based ReadID fake issuing numbered tokens per access key and answering API calls with configured responses.
+ * MockWebServer based ReadID mock server issuing numbered tokens per access key and answering API calls with configured responses.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
-class FakeReadIdServer extends Dispatcher implements AutoCloseable {
+class MockReadIdServer extends Dispatcher implements AutoCloseable {
 
     static final String SERVER_ACCESS_KEY = "server-key-6f1c2a";
     static final String SDK_ACCESS_KEY = "sdk-key-9b3e7d";
@@ -58,7 +58,7 @@ class FakeReadIdServer extends Dispatcher implements AutoCloseable {
     private final Map<String, MockResponse> numberedTokenResponses = new LinkedHashMap<>();
     private MockResponse tokenResponse;
 
-    FakeReadIdServer() throws IOException {
+    MockReadIdServer() throws IOException {
         server.setDispatcher(this);
         server.start();
     }

@@ -39,11 +39,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.SDK_ACCESS_KEY;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.SERVER_ACCESS_KEY;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.json;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.status;
-import static com.wultra.app.onboardingserver.provider.readid.FakeReadIdServer.tokenValue;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.SDK_ACCESS_KEY;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.SERVER_ACCESS_KEY;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.json;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.status;
+import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.tokenValue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -60,15 +60,15 @@ class ReadIdDocumentVerificationProviderTest {
     private static final String PROCESS_ID = "7a1d5c0e-2b4f-4e9a-8c3d-6f0b1e2a3c4d";
     private static final String SESSIONS = "Sessions";
 
-    private FakeReadIdServer server;
-    private FakeReadIdServer.MutableClock clock;
+    private MockReadIdServer server;
+    private MockReadIdServer.MutableClock clock;
     private ReadIdTokenProvider sdkTokenProvider;
     private ReadIdDocumentVerificationProvider tested;
 
     @BeforeEach
     void setUp() throws Exception {
-        server = new FakeReadIdServer();
-        clock = new FakeReadIdServer.MutableClock();
+        server = new MockReadIdServer();
+        clock = new MockReadIdServer.MutableClock();
         final var restClient = server.restClient(Duration.ofMillis(500));
         final var serverTokenProvider = new ReadIdTokenProvider(restClient, SERVER_ACCESS_KEY, clock);
         sdkTokenProvider = new ReadIdTokenProvider(restClient, SDK_ACCESS_KEY, clock);
@@ -95,7 +95,7 @@ class ReadIdDocumentVerificationProviderTest {
 
         assertThat(first.getAttributes()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "readid-access-token", tokenValue(SDK_ACCESS_KEY, 2),
-                "readid-access-token-expires-in", String.valueOf(FakeReadIdServer.EXPIRES_IN_SECONDS),
+                "readid-access-token-expires-in", String.valueOf(MockReadIdServer.EXPIRES_IN_SECONDS),
                 "readid-base-url", SDK_BASE_URL,
                 "readid-opaque-id", PROCESS_ID));
         assertThat(second.getAttributes()).containsEntry("readid-access-token", tokenValue(SDK_ACCESS_KEY, 3));
