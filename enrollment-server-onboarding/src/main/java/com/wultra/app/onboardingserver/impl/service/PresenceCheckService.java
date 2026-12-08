@@ -385,7 +385,10 @@ public class PresenceCheckService {
             }
         }
 
-        return Map.of("signals", failedSignals);
+        return Map.of(
+                "failCategories", details.failCategories(),
+                "feedbackCodes", details.feedbackCodes(),
+                "signals", failedSignals);
     }
 
     private static void putIfFailed(final Map<String, Object> target, final String name, final Boolean value) {

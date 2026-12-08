@@ -417,6 +417,8 @@ public class RestOnboardingProvider implements OnboardingProvider {
         final PresenceCheckDetails.Signals signals = source.signals();
         final PresenceCheckDetails.FrameQuality quality = signals.frameQuality();
         return PresenceCheckFinishedEventDataDto.Details.builder()
+                .failCategories(source.failCategories())
+                .feedbackCodes(source.feedbackCodes())
                 .signals(PresenceCheckFinishedEventDataDto.Signals.builder()
                         .antiSpoofing(signals.antiSpoofing())
                         .matching(signals.matching())

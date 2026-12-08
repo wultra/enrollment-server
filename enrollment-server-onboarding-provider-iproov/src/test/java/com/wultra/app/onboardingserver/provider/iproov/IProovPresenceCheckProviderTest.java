@@ -40,6 +40,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
@@ -108,6 +109,8 @@ class IProovPresenceCheckProviderTest {
         assertNull(result.getErrorDetail());
         final PresenceCheckDetails details = result.getDetails();
         assertNotNull(details);
+        assertEquals(List.of("user_related_issue"), details.failCategories());
+        assertEquals(List.of("user_obscured_face"), details.feedbackCodes());
         final PresenceCheckDetails.Signals signals = details.signals();
         assertEquals(Boolean.TRUE, signals.antiSpoofing());
         assertEquals(Boolean.TRUE, signals.matching());
@@ -128,6 +131,8 @@ class IProovPresenceCheckProviderTest {
         assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
         final PresenceCheckDetails details = result.getDetails();
         assertNotNull(details);
+        assertEquals(List.of(), details.failCategories());
+        assertEquals(List.of(), details.feedbackCodes());
         assertNull(details.signals().antiSpoofing());
         assertNull(details.signals().frameQuality());
     }
@@ -141,6 +146,19 @@ class IProovPresenceCheckProviderTest {
         final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
 
         assertEquals(PresenceCheckStatus.ACCEPTED, result.getStatus());
+    }
+
+    @Test
+    void testGetResult_rejectedWithNullAndUnknownCodes_skipped() throws Exception {
+        stubBody("""
+                {"passed": false, "fail_categories": [null], "feedback_codes": ["unknown_code", "user_glasses", null]}
+                """);
+
+        final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
+
+        assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
+        assertEquals(List.of(), result.getDetails().failCategories());
+        assertEquals(List.of("user_glasses"), result.getDetails().feedbackCodes());
     }
 
     @Test

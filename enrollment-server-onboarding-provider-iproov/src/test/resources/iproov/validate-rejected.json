@@ -33,7 +33,7 @@
         "user_related_issue"
     ],
     "feedback_codes": [
-        "eyewear"
+        "user_obscured_face"
     ],
     "token": "secret-token-marker",
     "type": "verify"

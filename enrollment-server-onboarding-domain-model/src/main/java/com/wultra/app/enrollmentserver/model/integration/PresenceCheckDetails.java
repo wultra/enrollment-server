@@ -20,16 +20,31 @@ package com.wultra.app.enrollmentserver.model.integration;
 import lombok.Builder;
 import lombok.NonNull;
 
+import java.util.List;
+import java.util.Objects;
+
 /**
  * Diagnostic details of a rejected presence check, intended for the integrator only.
  *
- * @param signals detailed checks, individual values are {@code null} when not reported by the provider
+ * @param failCategories high-level categories of the failure, e.g. {@code user_related_issue}; empty when not reported
+ * @param feedbackCodes  specific reasons of the failure, e.g. {@code user_glasses}; empty when not reported
+ * @param signals        detailed checks, individual values are {@code null} when not reported by the provider
  * @author Lubos Racansky, lubos.racansky@wultra.com
  */
 @Builder
 public record PresenceCheckDetails(
+        List<String> failCategories,
+        List<String> feedbackCodes,
         @NonNull Signals signals
 ) {
+
+    /**
+     * Normalizes missing lists to empty ones.
+     */
+    public PresenceCheckDetails {
+        failCategories = Objects.requireNonNullElse(failCategories, List.of());
+        feedbackCodes = Objects.requireNonNullElse(feedbackCodes, List.of());
+    }
 
     /**
      * Detailed checks of the presence check, all values are optional.

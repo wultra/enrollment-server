@@ -19,6 +19,7 @@ package com.wultra.app.onboardingserver.impl.service;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +45,32 @@ class PresenceCheckServiceAuditDetailsTest {
         final Map<String, Object> result = PresenceCheckService.createAuditDetails(details);
 
         assertEquals(Map.of("matching", false, "faceConsistent", false), result.get("signals"));
+    }
+
+    @Test
+    void testCreateAuditDetails_codesIncluded() {
+        final var details = PresenceCheckDetails.builder()
+                .failCategories(List.of("user_related_issue"))
+                .feedbackCodes(List.of("user_glasses"))
+                .signals(PresenceCheckDetails.Signals.builder().build())
+                .build();
+
+        final Map<String, Object> result = PresenceCheckService.createAuditDetails(details);
+
+        assertEquals(List.of("user_related_issue"), result.get("failCategories"));
+        assertEquals(List.of("user_glasses"), result.get("feedbackCodes"));
+    }
+
+    @Test
+    void testCreateAuditDetails_missingCodes_emptyLists() {
+        final var details = PresenceCheckDetails.builder()
+                .signals(PresenceCheckDetails.Signals.builder().build())
+                .build();
+
+        final Map<String, Object> result = PresenceCheckService.createAuditDetails(details);
+
+        assertEquals(List.of(), result.get("failCategories"));
+        assertEquals(List.of(), result.get("feedbackCodes"));
     }
 
     @Test

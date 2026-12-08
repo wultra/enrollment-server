@@ -1330,8 +1330,58 @@
             },
             "type": "object"
           },
+          "fail_categories": {
+            "description": "Customer Failure Category. A high-level grouping that gives immediate context for why the transaction failed. Intended for customer use only (not for display to end users). One category is returned.\n\n - `error`: A system or processing error prevented completion.\n - `network_timeout`: The transaction did not complete in time, typically due to connectivity or latency.\n - `suspected_attack`: A possible spoof, injection or impersonation attempt was detected.\n - `user_related_issue`: The failure relates to the user or capture conditions (e.g. eyewear, lighting, occlusion).\n - `null`: Processing fault.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "nullable": true,
+              "enum": [
+                "error",
+                "network_timeout",
+                "suspected_attack",
+                "user_related_issue",
+                null
+              ]
+            },
+            "example": [
+              "user_related_issue"
+            ]
+          },
+          "feedback_codes": {
+            "description": "Customer Feedback Code. The specific reason for the failure within the fail category. Use these codes for programmatic decisions. They are intended for customer use only and must not be shown to end users. One code is returned.\n\n - `error`: Generic processing or system error.\n - `timeout`: A processing step exceeded its time limit.\n - `network_timeout`: Connectivity / latency prevented timely completion.\n - `frames_blurry`: Captured frames were too blurry to assess.\n - `suspected_impersonation_attack`: Possible impersonation (face did not match).\n - `suspected_injection_attack`: Possible digital injection of imagery.\n - `suspected_presentation_attack`: Possible presentation attack (e.g. printed photo or screen).\n - `user_information_inconclusive`: Not enough information to reach a confident decision.\n - `user_blocked`: The user is blocked.\n - `env_too_bright`: The capture environment was too bright.\n - `env_too_dark`: The capture environment was too dark.\n - `user_cancelled`: The user cancelled the session.\n - `user_eyes_closed`: The user's eyes were closed.\n - `user_glasses`: Glasses / eyewear affected the capture.\n - `user_multiple_faces`: More than one face was detected.\n - `user_not_found`: The user could not be found / identified (not yet released; Verify only).\n - `user_obscured_face`: The face was partially obscured.\n - `user_sunglasses`: Sunglasses were detected.\n - `null`: Processing fault.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "nullable": true,
+              "enum": [
+                "error",
+                "timeout",
+                "network_timeout",
+                "frames_blurry",
+                "suspected_impersonation_attack",
+                "suspected_injection_attack",
+                "suspected_presentation_attack",
+                "user_information_inconclusive",
+                "user_blocked",
+                "env_too_bright",
+                "env_too_dark",
+                "user_cancelled",
+                "user_eyes_closed",
+                "user_glasses",
+                "user_multiple_faces",
+                "user_not_found",
+                "user_obscured_face",
+                "user_sunglasses",
+                null
+              ]
+            },
+            "example": [
+              "user_information_inconclusive"
+            ]
+          },
           "user_feedback_codes": {
-            "description": "List of user feedback codes, up-to 3 can be returned. These codes are designed to be immediately actionable for end users, helping them to improve their next attempt. These will map to the SDK feedback codes (please note, exact strings will differ according to the corresponding platform naming conventions).",
+            "description": "User Feedback Codes. Actionable guidance intended to be shown to the end user to help them pass on their next attempt; contains no sensitive security information. These mirror the codes returned to the SDK (exact strings differ according to each platform's naming conventions).\n\nThree distinct codes are returned when there is no hard error, ordered by their proximity to the reason for the failure; if presenting only one code to the user, use the first. A single code is returned for `ufc_processing_fault` and `ufc_user_cancelled`; `ufc_system_error` and `ufc_rejected` may be returned singly or as one of three. If the transaction fails immediately after the SDK launches, an empty list is returned.\n\n - `ufc_system_error`: System error.\n - `ufc_lighting_issues`: Make sure your face is well lit and free from glare.\n - `ufc_face_not_found`: Align your face in the oval and then try to keep still.\n - `ufc_timeout`: System timeout.\n - `ufc_obscured_face`: Make sure your whole face is visible and remove any accessories that might cover your face.\n - `ufc_multiple_faces`: Ensure only one person is visible.\n - `ufc_eyewear`: Remove your eyewear.\n - `ufc_device_issue`: Try a different device.\n - `ufc_frames_blurry`: Align your face in the oval and then try to keep still. Please try again.\n - `ufc_rejected`: Transaction could not be completed.\n - `ufc_background_issue`: Move to a different location with a neutral background.\n - `ufc_eyes_closed`: Make sure your eyes are open.\n - `ufc_user_not_found`: Transaction could not be completed (not yet released).\n - `ufc_motion_issue`: Try a different device.\n - `ufc_processing_fault`: Please try again.\n - `ufc_device_restart`: Please restart your device and try again.\n - `ufc_user_cancelled`: No message shown to the user (validate call only; not returned to the SDK).",
             "type": "array",
             "items": {
               "type": "string",
@@ -1350,14 +1400,18 @@
                 "ufc_processing_fault",
                 "ufc_rejected",
                 "ufc_system_error",
-                "ufc_timeout"
+                "ufc_timeout",
+                "ufc_user_cancelled",
+                "ufc_user_not_found"
               ]
             },
             "example": [
-              "ufc_lighting_issues",
+              "ufc_motion_issue",
               "ufc_eyewear",
               "ufc_obscured_face"
-            ]
+            ],
+            "minItems": 0,
+            "maxItems": 3
           }
         },
         "type": "object"

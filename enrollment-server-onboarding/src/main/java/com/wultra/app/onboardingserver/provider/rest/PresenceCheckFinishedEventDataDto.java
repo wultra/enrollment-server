@@ -20,6 +20,8 @@ package com.wultra.app.onboardingserver.provider.rest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 
+import java.util.List;
+
 
 /**
  * {@link EventDataDto} for {@link EventTypeDto#PRESENCE_CHECK_FINISHED}.
@@ -48,10 +50,14 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
     /**
      * Diagnostic details of a rejected presence check.
      *
-     * @param signals detailed checks
+     * @param failCategories high-level categories of the failure, empty when not reported
+     * @param feedbackCodes  specific reasons of the failure, empty when not reported
+     * @param signals        detailed checks
      */
     @Builder
     public record Details(
+            List<String> failCategories,
+            List<String> feedbackCodes,
             Signals signals
     ) {}
 

@@ -41,6 +41,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Base64;
+import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -273,6 +275,8 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
                 .build();
 
         return PresenceCheckDetails.builder()
+                .failCategories(values(source.getFailCategories(), ClaimValidateResponse.FailCategoriesEnum::getValue))
+                .feedbackCodes(values(source.getFeedbackCodes(), ClaimValidateResponse.FeedbackCodesEnum::getValue))
                 .signals(target)
                 .build();
     }
@@ -287,6 +291,17 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
                 .pose(value(source.getPose(), ClaimValidateResponseSignalsReturnFrameQuality.PoseEnum::getValue))
                 .lighting(value(source.getLighting(), ClaimValidateResponseSignalsReturnFrameQuality.LightingEnum::getValue))
                 .build();
+    }
+
+    // null items mean a processing fault (or an unknown value mapped to null), they are skipped
+    private static <E> List<String> values(final List<E> source, final Function<E, String> getter) {
+        if (source == null) {
+            return List.of();
+        }
+        return source.stream()
+                .filter(Objects::nonNull)
+                .map(getter)
+                .toList();
     }
 
     private static <E, T> T value(final E source, final Function<E, T> getter) {
