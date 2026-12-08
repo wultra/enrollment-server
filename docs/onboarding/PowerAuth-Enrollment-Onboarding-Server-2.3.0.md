@@ -19,17 +19,9 @@ See [Configuration Properties](./Configuration-Properties.md) and [Configuration
 
 ### ReadID Document Verification Provider
 
-A new optional document verification provider ReadID (Signicat) for NFC document verification has been added.
-It is enabled by setting `enrollment-server-onboarding.document-verification.provider=readid` and configuring
-the `enrollment-server-onboarding.document-verification.readid.*` properties, in particular `restClientConfig.baseUrl`,
-`serverAccessKey` and `sdkAccessKey`. Existing deployments are unaffected.
-
-Switch the document verification provider only when no onboarding process is in the `VERIFICATION_IN_PROGRESS` state.
-Documents of the previous provider which are still being verified are not verified by the new provider.
-
-The process configuration for ReadID must use `sideCount: 1` for document types and must not contain `DRIVING_LICENSE`.
-
-See [Configuration Properties](./Configuration-Properties.md) and [Configuration of Verification Providers](./Configuration-Verification-Providers.md#readid) for details.
+A new optional NFC document verification provider ReadID is enabled by `enrollment-server-onboarding.document-verification.provider=readid`,
+see [ReadID](./Configuration-Verification-Providers.md#readid). Switch the provider only when no onboarding process is
+in the `VERIFICATION_IN_PROGRESS` state. The process configuration must use `sideCount: 1` and must not contain `DRIVING_LICENSE`.
 
 
 ## Events

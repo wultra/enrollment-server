@@ -29,19 +29,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 import java.io.IOException;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.time.*;
+import java.util.*;
 
 /**
- * MockWebServer based ReadID mock server issuing numbered tokens per access key and answering API calls with configured responses.
+ * ReadID mock server. Token requests get queued responses or numbered tokens, API calls get the queued responses of
+ * the first matching method and path fragment (the last one is repeated), otherwise HTTP 500.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
@@ -53,10 +46,8 @@ class MockReadIdServer extends Dispatcher implements AutoCloseable {
 
     private final MockWebServer server = new MockWebServer();
     private final List<RecordedRequest> requests = new ArrayList<>();
-    private final Map<String, AtomicInteger> tokenCounters = new LinkedHashMap<>();
-    private final Map<String, MockResponse> apiResponses = new LinkedHashMap<>();
-    private final Map<String, MockResponse> numberedTokenResponses = new LinkedHashMap<>();
-    private MockResponse tokenResponse;
+    private final Map<String, Deque<MockResponse>> apiResponses = new LinkedHashMap<>();
+    private final Deque<MockResponse> tokenResponses = new ArrayDeque<>();
 
     MockReadIdServer() throws IOException {
         server.setDispatcher(this);
@@ -71,46 +62,19 @@ class MockReadIdServer extends Dispatcher implements AutoCloseable {
         final RestClientConfiguration config = new RestClientConfiguration();
         config.setBaseUrl(baseUrl());
         config.setResponseTimeout(responseTimeout);
-        final HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
-        config.setDefaultHttpHeaders(headers);
         return new DefaultRestClient(config);
-    }
-
-    RestClient restClient() throws RestClientException {
-        return restClient(Duration.ofSeconds(5));
     }
 
     static String tokenValue(final String accessKey, final int number) {
         return (SERVER_ACCESS_KEY.equals(accessKey) ? "srv" : "sdk") + "-tkn-" + number + "-c41d";
     }
 
-    /**
-     * Override the token endpoint response; {@code null} restores numbered tokens.
-     */
-    synchronized void tokenResponse(final MockResponse response) {
-        this.tokenResponse = response;
+    synchronized void tokenResponse(final MockResponse... responses) {
+        tokenResponses.addAll(List.of(responses));
     }
 
-    /**
-     * Answer the n-th token request of the access key with the response instead of issuing a numbered token.
-     */
-    synchronized void tokenResponse(final String accessKey, final int number, final MockResponse response) {
-        numberedTokenResponses.put(accessKey + " " + number, response);
-    }
-
-    /**
-     * Answer requests whose method matches and path contains the fragment.
-     */
-    synchronized void respond(final String method, final String pathFragment, final MockResponse response) {
-        apiResponses.put(method + " " + pathFragment, response);
-    }
-
-    /**
-     * Answer requests whose method matches, path contains the fragment and bearer token is the given one; takes precedence over {@link #respond(String, String, MockResponse)}.
-     */
-    synchronized void respond(final String method, final String pathFragment, final String token, final MockResponse response) {
-        apiResponses.put(method + " " + pathFragment + " Bearer " + token, response);
+    synchronized void respond(final String method, final String pathFragment, final MockResponse... responses) {
+        apiResponses.put(method + " " + pathFragment, new ArrayDeque<>(List.of(responses)));
     }
 
     synchronized List<RecordedRequest> requests() {
@@ -118,20 +82,11 @@ class MockReadIdServer extends Dispatcher implements AutoCloseable {
     }
 
     synchronized List<RecordedRequest> tokenRequests(final String accessKey) {
-        return requests.stream()
-                .filter(it -> it.getPath() != null && it.getPath().startsWith("/oauth/token"))
-                .filter(it -> accessKey.equals(it.getHeader("X-Innovalor-Authorization")))
-                .toList();
+        return requests.stream().filter(it -> accessKey.equals(it.getHeader("X-Innovalor-Authorization"))).toList();
     }
 
     synchronized List<RecordedRequest> apiRequests() {
-        return requests.stream()
-                .filter(it -> it.getPath() != null && !it.getPath().startsWith("/oauth/token"))
-                .toList();
-    }
-
-    void stop() throws IOException {
-        server.shutdown();
+        return requests.stream().filter(it -> it.getHeader("X-Innovalor-Authorization") == null).toList();
     }
 
     @Override
@@ -142,48 +97,25 @@ class MockReadIdServer extends Dispatcher implements AutoCloseable {
     @Override
     public synchronized MockResponse dispatch(final RecordedRequest request) {
         requests.add(request);
-        final String path = request.getPath() == null ? "" : request.getPath();
-        if (path.startsWith("/oauth/token")) {
-            if (tokenResponse != null) {
-                return tokenResponse;
+        final String accessKey = request.getHeader("X-Innovalor-Authorization");
+        if (accessKey != null) {
+            if (!tokenResponses.isEmpty()) {
+                return tokenResponses.poll();
             }
-            final String accessKey = request.getHeader("X-Innovalor-Authorization");
-            final int number = tokenCounters.computeIfAbsent(String.valueOf(accessKey), k -> new AtomicInteger()).incrementAndGet();
-            final MockResponse numbered = numberedTokenResponses.get(accessKey + " " + number);
-            if (numbered != null) {
-                return numbered;
-            }
-            return json(200, """
-                    {"access_token":"%s","token_type":"Bearer","expires_in":%d,"scope":"readid"}
-                    """.formatted(tokenValue(accessKey, number), EXPIRES_IN_SECONDS));
+            return json(200, "{\"access_token\":\"%s\",\"expires_in\":%d}".formatted(tokenValue(accessKey, tokenRequests(accessKey).size()), EXPIRES_IN_SECONDS));
         }
-        final String authorization = request.getHeader("Authorization");
-        final MockResponse tokenSpecific = findApiResponse(request.getMethod(), path, authorization);
-        if (tokenSpecific != null) {
-            return tokenSpecific;
-        }
-        final MockResponse generic = findApiResponse(request.getMethod(), path, null);
-        return generic != null ? generic : new MockResponse().setResponseCode(500);
-    }
-
-    private MockResponse findApiResponse(final String method, final String path, final String authorization) {
         return apiResponses.entrySet().stream()
                 .filter(it -> {
-                    final String[] key = it.getKey().split(" ", 3);
-                    final String keyAuthorization = key.length > 2 ? key[2] : null;
-                    return key[0].equals(method) && path.contains(key[1])
-                            && (authorization == null ? keyAuthorization == null : authorization.equals(keyAuthorization));
+                    final String[] key = it.getKey().split(" ", 2);
+                    return key[0].equals(request.getMethod()) && String.valueOf(request.getPath()).contains(key[1]);
                 })
-                .map(Map.Entry::getValue)
+                .map(it -> it.getValue().size() > 1 ? it.getValue().poll() : it.getValue().peek())
                 .findFirst()
-                .orElse(null);
+                .orElse(status(500));
     }
 
     static MockResponse json(final int status, final String body) {
-        return new MockResponse()
-                .setResponseCode(status)
-                .setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .setBody(body);
+        return status(status).setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE).setBody(body);
     }
 
     static MockResponse status(final int status) {

@@ -23,6 +23,7 @@ import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider
 import com.wultra.app.onboardingserver.common.database.entity.DocumentResultEntity;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentVerificationEntity;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
+import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.SdkTokenRoleCheckResult;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 
@@ -36,8 +37,7 @@ import java.util.Map;
 import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*;
 
 /**
- * Implementation of the {@link DocumentVerificationProvider} with <a href="https://www.signicat.com/">ReadID</a>
- * NFC document verification.
+ * {@link DocumentVerificationProvider} for ReadID NFC document verification.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
@@ -60,20 +60,8 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
     private volatile Instant sdkTokenRoleCheckedAt;
 
-    /**
-     * Constructor.
-     *
-     * @param restApiService ReadID REST API service.
-     * @param sdkTokenProvider Token provider of the ReadID SDK application.
-     * @param sdkBaseUrl Base URL returned to the mobile SDK.
-     * @param clock Clock.
-     */
-    ReadIdDocumentVerificationProvider(
-            final ReadIdRestApiService restApiService,
-            final ReadIdTokenProvider sdkTokenProvider,
-            final String sdkBaseUrl,
-            final Clock clock) {
-
+    ReadIdDocumentVerificationProvider(final ReadIdRestApiService restApiService, final ReadIdTokenProvider sdkTokenProvider,
+                                       final String sdkBaseUrl, final Clock clock) {
         this.restApiService = restApiService;
         this.sdkTokenProvider = sdkTokenProvider;
         this.sdkBaseUrl = sdkBaseUrl;
@@ -155,20 +143,13 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         if (checkedAt != null && now.isBefore(checkedAt.plus(SDK_TOKEN_ROLE_CHECK_VALIDITY))) {
             return;
         }
-        switch (restApiService.checkSdkTokenRole()) {
-            case PASSED -> {
-                // the SDK token has no reading and no managing role
-            }
-            case ROLE_DETECTED -> {
-                logger.error("SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys",
-                        action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
-                throw new DocumentVerificationException("ReadID SDK token role check failed");
-            }
-            case UNVERIFIED -> {
-                logger.error("SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable",
-                        action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
-                throw new DocumentVerificationException("ReadID SDK token role check failed");
-            }
+        final SdkTokenRoleCheckResult result = restApiService.checkSdkTokenRole();
+        if (result != SdkTokenRoleCheckResult.PASSED) {
+            logger.error(result == SdkTokenRoleCheckResult.ROLE_DETECTED
+                            ? "SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys"
+                            : "SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable",
+                    action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
+            throw new DocumentVerificationException("ReadID SDK token role check failed");
         }
         sdkTokenRoleCheckedAt = now;
     }

@@ -37,20 +37,11 @@ import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*
 
 /**
  * Provider of ReadID OAuth access tokens for one ReadID application (access key).
- * <p>
- * The cached token is renewed when its remaining lifetime is less than {@link #RENEW_BEFORE_EXPIRY} (1 day).
- * ReadID issues tokens with a fixed lifetime of 7 days, so a cached token is used for about 6 days.
- * <p>
- * A token with a lifetime of at most 1 day is already due for renewal when issued, so every
- * {@link #getToken()} call requests exactly one new token (no retry, no loop). This is logged once as a warning.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 @Slf4j
 class ReadIdTokenProvider {
-
-    private static final String TOKEN_PATH = "/oauth/token";
-    private static final String ACCESS_KEY_HEADER = "X-Innovalor-Authorization";
 
     /**
      * Cached token is renewed when its remaining lifetime is less than this duration.
@@ -63,15 +54,7 @@ class ReadIdTokenProvider {
 
     private ReadIdToken cachedToken;
     private Instant renewAt;
-    private boolean shortLifetimeWarned;
 
-    /**
-     * Constructor.
-     *
-     * @param restClient REST client for ReadID.
-     * @param accessKey Access key of the ReadID application.
-     * @param clock Clock.
-     */
     ReadIdTokenProvider(final RestClient restClient, final String accessKey, final Clock clock) {
         this.restClient = restClient;
         this.accessKey = accessKey;
@@ -79,8 +62,7 @@ class ReadIdTokenProvider {
     }
 
     /**
-     * Get a cached access token, obtain a new one when missing or when its remaining lifetime is less than
-     * {@link #RENEW_BEFORE_EXPIRY}.
+     * Get the cached token, renewed when missing or within {@link #RENEW_BEFORE_EXPIRY} of its expiry.
      *
      * @return Access token.
      * @throws RemoteCommunicationException In case of remote communication error.
@@ -88,21 +70,14 @@ class ReadIdTokenProvider {
     synchronized ReadIdToken getToken() throws RemoteCommunicationException {
         final Instant now = clock.instant();
         if (cachedToken == null || !now.isBefore(renewAt)) {
-            final ReadIdToken token = newToken();
-            cachedToken = token;
-            renewAt = now.plus(token.expiresIn()).minus(RENEW_BEFORE_EXPIRY);
-            if (!renewAt.isAfter(now) && !shortLifetimeWarned) {
-                shortLifetimeWarned = true;
-                logger.warn("Token lifetime is not longer than the renewal margin, a new token is requested on each use",
-                        action("requestToken"), kv("provider", "readid"), kv("expiresIn", token.expiresIn().toSeconds()),
-                        kv("renewBeforeExpiry", RENEW_BEFORE_EXPIRY.toSeconds()));
-            }
+            cachedToken = newToken();
+            renewAt = now.plus(cachedToken.expiresIn()).minus(RENEW_BEFORE_EXPIRY);
         }
         return cachedToken;
     }
 
     /**
-     * Obtain a new access token without using or changing the cache.
+     * Obtain a new token, bypassing the cache.
      *
      * @return New access token.
      * @throws RemoteCommunicationException In case of remote communication error.
@@ -111,11 +86,11 @@ class ReadIdTokenProvider {
         final MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<>();
         queryParams.add("grant_type", "client_credentials");
         final MultiValueMap<String, String> headers = new LinkedMultiValueMap<>();
-        headers.add(ACCESS_KEY_HEADER, accessKey);
+        headers.add("X-Innovalor-Authorization", accessKey);
 
         final ResponseEntity<TokenResponse> response;
         try {
-            response = restClient.post(TOKEN_PATH, null, queryParams, headers, new ParameterizedTypeReference<>() {});
+            response = restClient.post("/oauth/token", null, queryParams, headers, new ParameterizedTypeReference<>() {});
         } catch (RestClientException e) {
             final Integer httpStatus = ReadIdRestApiService.httpStatus(e);
             logger.warn("Token request failed", action("requestToken"), stateFailed(), kv("provider", "readid"), kv("httpStatus", httpStatus));
@@ -132,17 +107,14 @@ class ReadIdTokenProvider {
     }
 
     /**
-     * Drop the cached access token.
+     * Drop the cached token.
      */
     synchronized void invalidate() {
         cachedToken = null;
-        renewAt = null;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record TokenResponse(
-            @JsonProperty("access_token") String accessToken,
-            @JsonProperty("expires_in") Long expiresIn) {
+    record TokenResponse(@JsonProperty("access_token") String accessToken, @JsonProperty("expires_in") Long expiresIn) {
 
         @Override
         public String toString() {

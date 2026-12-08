@@ -20,7 +20,6 @@ package com.wultra.app.onboardingserver.provider.readid;
 import com.wultra.core.rest.client.base.DefaultRestClient;
 import com.wultra.core.rest.client.base.RestClient;
 import com.wultra.core.rest.client.base.RestClientException;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -40,45 +39,24 @@ import java.time.Clock;
 @ConditionalOnProperty(value = "enrollment-server-onboarding.document-verification.provider", havingValue = "readid")
 @EnableConfigurationProperties(ReadIdConfigProperties.class)
 @Configuration
-@Slf4j
 class ReadIdConfig {
-
-    private static final String SDK_BASE_PATH = "/odata/v1/ODataServlet/";
 
     @Bean("readIdRestClient")
     RestClient readIdRestClient(final ReadIdConfigProperties properties) throws RestClientException {
-        logger.info("Registering ReadID RestClient with base URL: {}", properties.getRestClientConfig().getBaseUrl());
-
         final HttpHeaders httpHeaders = new HttpHeaders();
         httpHeaders.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
-
-        final var restClientConfig = properties.getRestClientConfig();
-        restClientConfig.setDefaultHttpHeaders(httpHeaders);
-
-        return new DefaultRestClient(restClientConfig);
-    }
-
-    @Bean("readIdClock")
-    Clock readIdClock() {
-        return Clock.systemUTC();
+        properties.getRestClientConfig().setDefaultHttpHeaders(httpHeaders);
+        return new DefaultRestClient(properties.getRestClientConfig());
     }
 
     @Bean("readIdServerTokenProvider")
-    ReadIdTokenProvider readIdServerTokenProvider(
-            @Qualifier("readIdRestClient") final RestClient restClient,
-            final ReadIdConfigProperties properties,
-            @Qualifier("readIdClock") final Clock clock) {
-
-        return new ReadIdTokenProvider(restClient, properties.getServerAccessKey(), clock);
+    ReadIdTokenProvider readIdServerTokenProvider(@Qualifier("readIdRestClient") final RestClient restClient, final ReadIdConfigProperties properties) {
+        return new ReadIdTokenProvider(restClient, properties.getServerAccessKey(), Clock.systemUTC());
     }
 
     @Bean("readIdSdkTokenProvider")
-    ReadIdTokenProvider readIdSdkTokenProvider(
-            @Qualifier("readIdRestClient") final RestClient restClient,
-            final ReadIdConfigProperties properties,
-            @Qualifier("readIdClock") final Clock clock) {
-
-        return new ReadIdTokenProvider(restClient, properties.getSdkAccessKey(), clock);
+    ReadIdTokenProvider readIdSdkTokenProvider(@Qualifier("readIdRestClient") final RestClient restClient, final ReadIdConfigProperties properties) {
+        return new ReadIdTokenProvider(restClient, properties.getSdkAccessKey(), Clock.systemUTC());
     }
 
     @Bean
@@ -86,7 +64,6 @@ class ReadIdConfig {
             @Qualifier("readIdRestClient") final RestClient restClient,
             @Qualifier("readIdServerTokenProvider") final ReadIdTokenProvider serverTokenProvider,
             @Qualifier("readIdSdkTokenProvider") final ReadIdTokenProvider sdkTokenProvider) {
-
         return new ReadIdRestApiService(restClient, serverTokenProvider, sdkTokenProvider);
     }
 
@@ -94,18 +71,14 @@ class ReadIdConfig {
     public ReadIdDocumentVerificationProvider readIdDocumentVerificationProvider(
             final ReadIdRestApiService restApiService,
             @Qualifier("readIdSdkTokenProvider") final ReadIdTokenProvider sdkTokenProvider,
-            final ReadIdConfigProperties properties,
-            @Qualifier("readIdClock") final Clock clock) {
-
-        return new ReadIdDocumentVerificationProvider(restApiService, sdkTokenProvider, resolveSdkBaseUrl(properties), clock);
+            final ReadIdConfigProperties properties) {
+        return new ReadIdDocumentVerificationProvider(restApiService, sdkTokenProvider, resolveSdkBaseUrl(properties), Clock.systemUTC());
     }
 
     static String resolveSdkBaseUrl(final ReadIdConfigProperties properties) {
         if (StringUtils.hasText(properties.getSdkBaseUrl())) {
             return properties.getSdkBaseUrl().trim();
         }
-        final String baseUrl = properties.getRestClientConfig().getBaseUrl().trim();
-        final String baseUrlWithoutSlash = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-        return baseUrlWithoutSlash + SDK_BASE_PATH;
+        return properties.getRestClientConfig().getBaseUrl().trim().replaceAll("/+$", "") + "/odata/v1/ODataServlet/";
     }
 }

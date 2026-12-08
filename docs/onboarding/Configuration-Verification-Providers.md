@@ -133,68 +133,23 @@ See [options model](https://docs.microblink.com/verify/api/ref/v2#model/Document
 
 ### ReadID
 
-ReadID (Signicat) is used for NFC document verification. The mobile app reads the chip of the travel document using the ReadID mobile SDK
-and submits the session directly to ReadID. The onboarding server then works with the ReadID session on the server side.
+ReadID (Signicat) is used for NFC document verification. Configure two ReadID applications in OAuth mode:
 
-#### ReadID applications
+- **Server application** with the `VIEWER` and `MANAGER` roles, its access key in `serverAccessKey`.
+- **SDK application** with the `SUBMITTER` role only, its access key in `sdkAccessKey`. A new SDK token is returned for each `init-sdk` call.
 
-Two separate ReadID applications must be configured in the ReadID portal, both in OAuth mode:
+The application fails to start when either access key is missing or both are equal, when `restClientConfig.baseUrl`
+or `sdkBaseUrl` does not use `https`, or when `restClientConfig.acceptInvalidSslCertificate` or
+`restClientConfig.followRedirectEnabled` is enabled.
 
-- **Server application** with the `VIEWER` and `MANAGER` roles. Its access key is configured in `serverAccessKey`
-  and is used only to obtain the server token for reading and managing sessions.
-- **SDK application** with the `SUBMITTER` role only. Its access key is configured in `sdkAccessKey` and is used only
-  to obtain the short-lived SDK token returned to the mobile app.
-
-The access keys are exchanged for OAuth access tokens via `POST /oauth/token`. Server tokens are cached and renewed
-when less than 1 day of their lifetime remains (ReadID tokens are valid for 7 days); a new SDK token is requested for each `POST /api/identity/document/init-sdk` call.
-
-The `init-sdk` response contains the following attributes:
-
-- `readid-access-token` - SDK token for the ReadID mobile SDK,
-- `readid-access-token-expires-in` - lifetime of the SDK token in seconds,
-- `readid-base-url` - base URL for the ReadID mobile SDK (`sdkBaseUrl`, by default `{baseUrl}/odata/v1/ODataServlet/`),
-- `readid-opaque-id` - onboarding process ID to be set as the opaque ID of the ReadID session.
-
-Before an SDK token is returned, the server verifies with a newly issued SDK token that the SDK token can neither read
-nor delete session data. Both probes must be denied with HTTP `403`. If the check fails, no token is returned and
-an error with `action=checkSdkTokenRole` is logged. The error message distinguishes two cases:
-
-- a probe proved that the SDK token has a role (HTTP `2xx` or `4xx` other than `401`, `403`, `408`, `429`), review
-  the roles of the SDK application,
-- the role could not be verified because ReadID did not answer as expected or is unavailable (I/O error, timeout,
-  HTTP `401` after a token refresh, `408`, `429`, `5xx`), check the availability of ReadID.
-
-A successful check is cached for one hour.
+Before an SDK token is returned, the server checks that the SDK token is denied reading and deleting session data with
+HTTP `403`. Otherwise no token is returned and an error with `action=checkSdkTokenRole` is logged, stating either that
+the SDK token has a reading or managing role, or that the role could not be verified.
 
 <!-- begin box warning -->
 Before go-live, verify in each environment that ReadID denies the SDK token with HTTP `403`. If ReadID responds with
-HTTP `401` to a valid SDK token without a reading or managing role, the check always fails and no SDK can be
-initialized. The logged error then states that the role could not be verified.
+HTTP `401` instead, the check always fails and the error states that the role could not be verified.
 <!-- end -->
-
-The DELETE probe uses a random session ID, so it never deletes an existing session.
-
-#### Startup checks
-
-The application fails to start when:
-
-- `serverAccessKey` or `sdkAccessKey` is missing, or both keys are equal,
-- `restClientConfig.baseUrl` or `sdkBaseUrl` does not use `https`,
-- `restClientConfig.acceptInvalidSslCertificate` or `restClientConfig.followRedirectEnabled` is enabled.
-
-#### Recommendations
-
-- Enable the iProov presence check; the face match against the chip photo is the only control against a stolen or borrowed genuine document.
-- Keep `deniedIssuingCountries` non-empty. Use the country in the process configuration as the allow-list; `deniedIssuingCountries` is only a safety net.
-- Use the production ReadID host in production and keep `deleteSessionEnabled` on.
-
-#### ReadID portal and deployment requirements
-
-- Both applications in OAuth mode, the SDK application with the `SUBMITTER` role only.
-- No iProov, Onfido or Veriff orchestration and no webhook on the SDK application, otherwise the session finish may stay `BUSY` for a long time.
-- Short session expiry on the account or application (e.g. 1 to 7 days).
-- "Echo document on post" and VIZ upload disabled unless needed.
-- A server-side proxy, if used, must be CONNECT-only without TLS interception.
 
 <!-- begin box warning -->
 Never enable the `TRACE` log level for `DefaultRestClient`. The wiretap logging writes access tokens and response bodies to the log.
