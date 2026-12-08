@@ -29,11 +29,11 @@ import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -50,6 +50,11 @@ public class ReadIdConfigProperties {
     private static final int DEFAULT_MAX_IN_MEMORY_SIZE = 10 * 1024 * 1024;
 
     private static final String HTTPS_PREFIX = "https://";
+
+    /**
+     * Additional ID card codes are ICAO 9303 document codes starting with {@code A} or {@code C}.
+     */
+    private static final Pattern ADDITIONAL_ID_CARD_CODE_PATTERN = Pattern.compile("^[AC][A-Z0-9]?$");
 
     /**
      * REST client configuration, {@code baseUrl} is the ReadID host.
@@ -101,9 +106,9 @@ public class ReadIdConfigProperties {
     private boolean acceptChipAuthenticationOnly;
 
     /**
-     * Additional document codes accepted as an ID card.
+     * Additional document codes accepted as an ID card, upper case, each starting with {@code A} or {@code C}.
      */
-    private List<String> additionalIdCardCodes = new ArrayList<>();
+    private List<String> additionalIdCardCodes = List.of();
 
     /**
      * Set denied issuing countries, normalized to upper case.
@@ -115,6 +120,30 @@ public class ReadIdConfigProperties {
                 .filter(StringUtils::hasText)
                 .map(it -> it.trim().toUpperCase(Locale.ROOT))
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    /**
+     * Set additional ID card codes, trimmed, normalized to upper case, blank values dropped.
+     *
+     * @param additionalIdCardCodes Additional ID card codes.
+     */
+    public void setAdditionalIdCardCodes(final List<String> additionalIdCardCodes) {
+        this.additionalIdCardCodes = additionalIdCardCodes == null ? List.of() : additionalIdCardCodes.stream()
+                .filter(StringUtils::hasText)
+                .map(it -> it.trim().toUpperCase(Locale.ROOT))
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * Check that each additional ID card code is a one or two character document code starting with {@code A} or {@code C}.
+     *
+     * @return {@code true} if all additional ID card codes are valid
+     */
+    @AssertTrue(message = "additionalIdCardCodes must contain only document codes starting with A or C, e.g. A, AC, C or CI")
+    public boolean isAdditionalIdCardCodesValid() {
+        return additionalIdCardCodes == null
+                || additionalIdCardCodes.stream().allMatch(it -> ADDITIONAL_ID_CARD_CODE_PATTERN.matcher(it).matches());
     }
 
     /**

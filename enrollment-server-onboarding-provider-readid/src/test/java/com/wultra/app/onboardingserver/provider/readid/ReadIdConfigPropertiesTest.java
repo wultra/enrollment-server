@@ -26,7 +26,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -75,7 +77,47 @@ class ReadIdConfigPropertiesTest {
                 Arguments.of("restClientConfig.baseUrl", "http://readid.example", "baseUrlHttps"),
                 Arguments.of("sdkBaseUrl", "http://sdk.readid.example/", "sdkBaseUrlHttps"),
                 Arguments.of("restClientConfig.acceptInvalidSslCertificate", "true", "restClientSecure"),
-                Arguments.of("restClientConfig.followRedirectEnabled", "true", "restClientSecure"));
+                Arguments.of("restClientConfig.followRedirectEnabled", "true", "restClientSecure"),
+                Arguments.of("additionalIdCardCodes", "AC,I", "additionalIdCardCodesValid"),
+                Arguments.of("additionalIdCardCodes", "P", "additionalIdCardCodesValid"),
+                Arguments.of("additionalIdCardCodes", "ACX", "additionalIdCardCodesValid"),
+                Arguments.of("additionalIdCardCodes", "V", "additionalIdCardCodesValid"),
+                Arguments.of("additionalIdCardCodes", "A<", "additionalIdCardCodesValid"),
+                Arguments.of("additionalIdCardCodes", "C-", "additionalIdCardCodesValid"));
+    }
+
+    @Test
+    void normalizesAdditionalIdCardCodesOnBinding() {
+        contextRunner.withPropertyValues(toPropertyValues(validProperties()))
+                .withPropertyValues(PREFIX + "additionalIdCardCodes= ac , ,C,ci,AC")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(ReadIdConfigProperties.class).getAdditionalIdCardCodes())
+                            .containsExactly("AC", "C", "CI");
+                });
+    }
+
+    @Test
+    void defaultsAdditionalIdCardCodesToEmpty() {
+        contextRunner.withPropertyValues(toPropertyValues(validProperties()))
+                .run(context -> assertThat(context.getBean(ReadIdConfigProperties.class).getAdditionalIdCardCodes()).isEmpty());
+    }
+
+    @Test
+    void normalizesAdditionalIdCardCodesInSetter() {
+        final ReadIdConfigProperties properties = new ReadIdConfigProperties();
+
+        properties.setAdditionalIdCardCodes(Arrays.asList(" a ", null, "", "  ", "c2", "A"));
+        assertThat(properties.getAdditionalIdCardCodes()).containsExactly("A", "C2");
+        assertThat(properties.isAdditionalIdCardCodesValid()).isTrue();
+
+        properties.setAdditionalIdCardCodes(null);
+        assertThat(properties.getAdditionalIdCardCodes()).isEmpty();
+        assertThat(properties.isAdditionalIdCardCodesValid()).isTrue();
+
+        properties.setAdditionalIdCardCodes(List.of("ac", "p"));
+        assertThat(properties.getAdditionalIdCardCodes()).containsExactly("AC", "P");
+        assertThat(properties.isAdditionalIdCardCodesValid()).isFalse();
     }
 
     @ParameterizedTest

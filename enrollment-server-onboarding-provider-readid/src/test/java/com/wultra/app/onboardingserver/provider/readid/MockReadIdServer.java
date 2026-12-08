@@ -63,9 +63,13 @@ class MockReadIdServer extends Dispatcher implements AutoCloseable {
         server.start();
     }
 
+    String baseUrl() {
+        return "http://localhost:" + server.getPort();
+    }
+
     RestClient restClient(final Duration responseTimeout) throws RestClientException {
         final RestClientConfiguration config = new RestClientConfiguration();
-        config.setBaseUrl("http://localhost:" + server.getPort());
+        config.setBaseUrl(baseUrl());
         config.setResponseTimeout(responseTimeout);
         final HttpHeaders headers = new HttpHeaders();
         headers.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);

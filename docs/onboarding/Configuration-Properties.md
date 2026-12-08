@@ -196,7 +196,7 @@ for details how the score affects false acceptances (FAR) and false rejections (
 | `enrollment-server-onboarding.document-verification.readid.extractedDataCheckEnabled` | `true` | Whether check/validation of extracted data is enabled. |
 | `enrollment-server-onboarding.document-verification.readid.deniedIssuingCountries` | `UTO` | Comma-separated list of issuing countries (ICAO codes) which are never accepted. |
 | `enrollment-server-onboarding.document-verification.readid.acceptChipAuthenticationOnly` | `false` | Whether chip authentication without active authentication is accepted. |
-| `enrollment-server-onboarding.document-verification.readid.additionalIdCardCodes` |  | Comma-separated list of additional document codes accepted as an ID card. |
+| `enrollment-server-onboarding.document-verification.readid.additionalIdCardCodes` |  | Comma-separated list of additional document codes accepted as an ID card, e.g. `AC` (crew member certificate) or `C`. Values are trimmed and upper-cased, blank values are ignored; each code must have one or two characters (letters or digits) and start with `A` or `C`, otherwise the application fails to start. |
 
 See [ReadID](./Configuration-Verification-Providers.md#readid) for details.
 

@@ -157,13 +157,19 @@ The `init-sdk` response contains the following attributes:
 
 Before an SDK token is returned, the server verifies with a newly issued SDK token that the SDK token can neither read
 nor delete session data. Both probes must be denied with HTTP `403`. If the check fails, no token is returned and
-an error with `action=checkSdkTokenRole` is logged. Review the roles of the SDK application in such a case.
+an error with `action=checkSdkTokenRole` is logged. The error message distinguishes two cases:
+
+- a probe proved that the SDK token has a role (HTTP `2xx` or `4xx` other than `401`, `403`, `408`, `429`), review
+  the roles of the SDK application,
+- the role could not be verified because ReadID did not answer as expected or is unavailable (I/O error, timeout,
+  HTTP `401` after a token refresh, `408`, `429`, `5xx`), check the availability of ReadID.
+
 A successful check is cached for one hour.
 
 <!-- begin box warning -->
 Before go-live, verify in each environment that ReadID denies the SDK token with HTTP `403`. If ReadID responds with
 HTTP `401` to a valid SDK token without a reading or managing role, the check always fails and no SDK can be
-initialized. The logged error then mentions the roles of the SDK application even though the roles are correct.
+initialized. The logged error then states that the role could not be verified.
 <!-- end -->
 
 The DELETE probe uses a random session ID, so it never deletes an existing session.

@@ -59,6 +59,8 @@ class ReadIdDocumentVerificationProviderTest {
     private static final String SDK_BASE_URL = "https://readid.example/odata/v1/ODataServlet/";
     private static final String PROCESS_ID = "7a1d5c0e-2b4f-4e9a-8c3d-6f0b1e2a3c4d";
     private static final String SESSIONS = "Sessions";
+    private static final String ROLE_DETECTED_LOG = "SDK token of the ReadID SDK application has a reading or managing role";
+    private static final String ROLE_UNVERIFIED_LOG = "SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable";
 
     private MockReadIdServer server;
     private MockReadIdServer.MutableClock clock;
@@ -313,6 +315,76 @@ class ReadIdDocumentVerificationProviderTest {
         assertThat(output.getAll())
                 .contains("Init verification sdk succeeded")
                 .contains("length:" + tokenValue(SDK_ACCESS_KEY, 3).length())
+                .doesNotContain("-tkn-")
+                .doesNotContain(SDK_ACCESS_KEY)
+                .doesNotContain(SERVER_ACCESS_KEY);
+    }
+
+    @ParameterizedTest
+    @MethodSource("roleDetectingProbes")
+    void logsDetectedRoleWhenProbeProvesRole(final MockResponse metadataResponse, final MockResponse deleteResponse, final CapturedOutput output) {
+        respondToRoleProbes(metadataResponse, deleteResponse);
+
+        assertThatThrownBy(() -> tested.initVerificationSdk(ownerId(), Map.of("processId", PROCESS_ID)))
+                .isInstanceOf(DocumentVerificationException.class);
+
+        assertThat(output.getAll())
+                .contains(ROLE_DETECTED_LOG)
+                .contains("checkSdkTokenRole")
+                .doesNotContain(ROLE_UNVERIFIED_LOG);
+        assertNoSecretsLogged(output);
+    }
+
+    static Stream<Arguments> roleDetectingProbes() {
+        return Stream.of(
+                Arguments.of(json(200, "{}"), status(403)),
+                Arguments.of(status(403), status(204)),
+                Arguments.of(status(403), status(404)),
+                Arguments.of(json(200, "{}"), status(500)),
+                Arguments.of(status(429), status(404)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("unverifiableProbes")
+    void logsUnverifiedRoleWhenReadIdDoesNotAnswerAsExpected(final MockResponse metadataResponse, final MockResponse deleteResponse, final CapturedOutput output) {
+        respondToRoleProbes(metadataResponse, deleteResponse);
+
+        assertThatThrownBy(() -> tested.initVerificationSdk(ownerId(), Map.of("processId", PROCESS_ID)))
+                .isInstanceOf(DocumentVerificationException.class);
+
+        assertThat(output.getAll())
+                .contains(ROLE_UNVERIFIED_LOG)
+                .contains("checkSdkTokenRole")
+                .doesNotContain(ROLE_DETECTED_LOG);
+        assertNoSecretsLogged(output);
+    }
+
+    static Stream<Arguments> unverifiableProbes() {
+        return Stream.of(
+                Arguments.of(status(500), status(403)),
+                Arguments.of(status(403), status(503)),
+                Arguments.of(status(429), status(403)),
+                Arguments.of(status(403), status(408)),
+                Arguments.of(status(403), new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)),
+                Arguments.of(status(401), status(500)),
+                // HTTP 401 persists after the token refresh
+                Arguments.of(status(401), status(401)));
+    }
+
+    @Test
+    void logsUnverifiedRoleWhenRefreshedTokenProbeTimesOut(final CapturedOutput output) {
+        respondToRoleProbes(tokenValue(SDK_ACCESS_KEY, 1), status(401), status(401));
+        respondToRoleProbes(status(403), new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE));
+
+        assertThatThrownBy(() -> tested.initVerificationSdk(ownerId(), Map.of("processId", PROCESS_ID)))
+                .isInstanceOf(DocumentVerificationException.class);
+
+        assertThat(output.getAll()).contains(ROLE_UNVERIFIED_LOG).doesNotContain(ROLE_DETECTED_LOG);
+        assertNoSecretsLogged(output);
+    }
+
+    private static void assertNoSecretsLogged(final CapturedOutput output) {
+        assertThat(output.getAll())
                 .doesNotContain("-tkn-")
                 .doesNotContain(SDK_ACCESS_KEY)
                 .doesNotContain(SERVER_ACCESS_KEY);

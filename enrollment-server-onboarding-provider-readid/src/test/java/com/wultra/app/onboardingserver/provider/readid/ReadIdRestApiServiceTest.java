@@ -19,12 +19,14 @@ package com.wultra.app.onboardingserver.provider.readid;
 
 import com.wultra.app.onboardingserver.api.errorhandling.DocumentVerificationException;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
+import okhttp3.HttpUrl;
 import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -56,7 +58,10 @@ class ReadIdRestApiServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         server = new MockReadIdServer();
-        final var restClient = server.restClient();
+        // production REST client configuration incl. default headers
+        final ReadIdConfigProperties properties = new ReadIdConfigProperties();
+        properties.getRestClientConfig().setBaseUrl(server.baseUrl());
+        final var restClient = new ReadIdConfig().readIdRestClient(properties);
         final var clock = new MockReadIdServer.MutableClock();
         tested = new ReadIdRestApiService(restClient,
                 new ReadIdTokenProvider(restClient, SERVER_ACCESS_KEY, clock),
@@ -104,8 +109,15 @@ class ReadIdRestApiServiceTest {
         assertThat(tested.getSession(SESSION_ID)).contains(CANONICAL_SESSION_ID);
 
         final RecordedRequest request = server.apiRequests().get(0);
-        assertThat(request.getPath()).contains(CANONICAL_SESSION_ID).doesNotContain(SESSION_ID);
+        assertThat(request.getMethod()).isEqualTo("GET");
+        assertThat(rawPath(request)).isEqualTo("/odata/v1/ODataServlet/Sessions('" + CANONICAL_SESSION_ID + "')");
+        final HttpUrl url = request.getRequestUrl();
+        assertThat(url).isNotNull();
+        assertThat(url.queryParameterNames()).containsExactly("$select");
+        assertThat(url.queryParameterValues("$select")).containsExactly(
+                "sessionId,opaqueId,creationDate,finish,sessionType,serverVersion,consolidatedIdentityData,documentContent,nfcSession");
         assertThat(request.getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SERVER_ACCESS_KEY, 1));
+        assertThat(request.getHeader("Accept")).isEqualTo("application/json");
         assertThat(server.tokenRequests(SDK_ACCESS_KEY)).isEmpty();
     }
 
@@ -116,7 +128,10 @@ class ReadIdRestApiServiceTest {
         tested.finishSession(SESSION_ID);
 
         final RecordedRequest request = server.apiRequests().get(0);
+        assertThat(request.getMethod()).isEqualTo("POST");
+        assertThat(request.getPath()).isEqualTo("/api/v1/sessions/" + CANONICAL_SESSION_ID + "/finish");
         assertThat(request.getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SDK_ACCESS_KEY, 1));
+        assertThat(request.getHeader("Accept")).isEqualTo("application/json");
         assertThat(server.tokenRequests(SERVER_ACCESS_KEY)).isEmpty();
     }
 
@@ -176,6 +191,35 @@ class ReadIdRestApiServiceTest {
         assertThatThrownBy(() -> tested.getSession(SESSION_ID)).isInstanceOf(RemoteCommunicationException.class);
 
         assertThat(server.tokenRequests(SERVER_ACCESS_KEY)).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "403, 403, PASSED",
+            "200, 403, ROLE_DETECTED",
+            "403, 204, ROLE_DETECTED",
+            "403, 404, ROLE_DETECTED",
+            "405, 403, ROLE_DETECTED",
+            "200, 500, ROLE_DETECTED",
+            "500, 403, UNVERIFIED",
+            "403, 502, UNVERIFIED",
+            "429, 403, UNVERIFIED",
+            "403, 408, UNVERIFIED",
+            "401, 503, UNVERIFIED",
+            "401, 401, UNVERIFIED"
+    })
+    void classifiesSdkTokenRoleCheck(final int metadataStatus, final int deleteStatus, final ReadIdRestApiService.SdkTokenRoleCheckResult expected) throws Exception {
+        server.respond("GET", "metadata", status(metadataStatus));
+        server.respond("DELETE", "Sessions", status(deleteStatus));
+
+        assertThat(tested.checkSdkTokenRole()).isEqualTo(expected);
+    }
+
+    private static String rawPath(final RecordedRequest request) {
+        final String path = request.getPath();
+        assertThat(path).isNotNull();
+        final int queryStart = path.indexOf('?');
+        return queryStart < 0 ? path : path.substring(0, queryStart);
     }
 
     enum Operation {

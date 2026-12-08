@@ -164,10 +164,20 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         if (checkedAt != null && now.isBefore(checkedAt.plus(SDK_TOKEN_ROLE_CHECK_VALIDITY))) {
             return;
         }
-        if (!restApiService.checkSdkTokenRole()) {
-            logger.error("SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys",
-                    action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
-            throw new DocumentVerificationException("ReadID SDK token role check failed");
+        switch (restApiService.checkSdkTokenRole()) {
+            case PASSED -> {
+                // the SDK token has no reading and no managing role
+            }
+            case ROLE_DETECTED -> {
+                logger.error("SDK token of the ReadID SDK application has a reading or managing role, check the ReadID application roles and access keys",
+                        action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
+                throw new DocumentVerificationException("ReadID SDK token role check failed");
+            }
+            case UNVERIFIED -> {
+                logger.error("SDK token role of the ReadID SDK application could not be verified, ReadID did not answer as expected or is unavailable",
+                        action("checkSdkTokenRole"), stateFailed(), kv("provider", "readid"));
+                throw new DocumentVerificationException("ReadID SDK token role check failed");
+            }
         }
         sdkTokenRoleCheckedAt = now;
     }

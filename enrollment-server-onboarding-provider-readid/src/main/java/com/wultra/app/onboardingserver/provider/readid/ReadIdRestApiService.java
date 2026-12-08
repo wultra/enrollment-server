@@ -32,6 +32,7 @@ import org.springframework.util.MultiValueMap;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -43,6 +44,8 @@ import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*
  * Business errors (unknown session, unsupported image) are reported as {@link DocumentVerificationException},
  * communication errors as {@link RemoteCommunicationException}. An HTTP 401 drops the cached access token.
  * The SDK token role check requires HTTP 403 for both probes; an HTTP 401 refreshes the SDK token and repeats the probes once.
+ * A failed check distinguishes a proven role (HTTP 2xx or 4xx) from an answer that does not allow the verification
+ * (I/O error, timeout, HTTP 401 after the refresh, 408, 429, 5xx).
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
@@ -64,6 +67,7 @@ class ReadIdRestApiService {
 
     private static final int ROLE_DENIED_STATUS = 403;
     private static final int UNAUTHENTICATED_STATUS = 401;
+    private static final Set<Integer> NOT_ROLE_EVIDENCE_CLIENT_STATUSES = Set.of(UNAUTHENTICATED_STATUS, ROLE_DENIED_STATUS, 408, 429);
 
     private final RestClient restClient;
     private final ReadIdTokenProvider serverTokenProvider;
@@ -136,22 +140,25 @@ class ReadIdRestApiService {
      * dropped again, a new one is obtained and both probes are repeated once with it. The check
      * fails on any other status, on an I/O error, or when HTTP 401 persists after the token refresh.
      *
-     * @return {@code true} if the SDK token has no reading and no managing role.
+     * @return {@link SdkTokenRoleCheckResult#PASSED} if the SDK token has no reading and no managing role,
+     * {@link SdkTokenRoleCheckResult#ROLE_DETECTED} if a probe shows that the token has a role,
+     * {@link SdkTokenRoleCheckResult#UNVERIFIED} if ReadID did not answer in a way that allows the verification.
      * @throws RemoteCommunicationException In case the SDK token cannot be obtained.
      */
-    boolean checkSdkTokenRole() throws RemoteCommunicationException {
+    SdkTokenRoleCheckResult checkSdkTokenRole() throws RemoteCommunicationException {
         sdkTokenProvider.invalidate();
         final Integer[] statuses = probeSdkTokenRole(1);
         if (isRoleDenied(statuses)) {
-            return true;
+            return SdkTokenRoleCheckResult.PASSED;
         }
         if (!isUnauthenticatedOrRoleDenied(statuses)) {
-            return false;
+            return evaluateFailedProbes(statuses);
         }
         logger.info("SDK token rejected as unauthenticated, refreshing the token and repeating the role check",
                 action("checkSdkTokenRole"), kv("provider", "readid"), kv("retry", true));
         sdkTokenProvider.invalidate();
-        return isRoleDenied(probeSdkTokenRole(2));
+        final Integer[] retriedStatuses = probeSdkTokenRole(2);
+        return isRoleDenied(retriedStatuses) ? SdkTokenRoleCheckResult.PASSED : evaluateFailedProbes(retriedStatuses);
     }
 
     private Integer[] probeSdkTokenRole(final int round) throws RemoteCommunicationException {
@@ -164,6 +171,34 @@ class ReadIdRestApiService {
         logger.debug("Check SDK token role completed", action("checkSdkTokenRole"), kv("provider", "readid"), kv("round", round),
                 kv("metadataHttpStatus", metadataStatus), kv("deleteHttpStatus", deleteStatus), kv("passed", isRoleDenied(statuses)));
         return statuses;
+    }
+
+    /**
+     * Evaluate probes that were not all denied with HTTP 403.
+     *
+     * @param statuses HTTP statuses of the probes, an element is {@code null} in case of an I/O error or timeout.
+     * @return {@link SdkTokenRoleCheckResult#ROLE_DETECTED} if any probe proves a role, otherwise {@link SdkTokenRoleCheckResult#UNVERIFIED}.
+     */
+    private static SdkTokenRoleCheckResult evaluateFailedProbes(final Integer[] statuses) {
+        return Arrays.stream(statuses).anyMatch(ReadIdRestApiService::isRoleEvidence)
+                ? SdkTokenRoleCheckResult.ROLE_DETECTED
+                : SdkTokenRoleCheckResult.UNVERIFIED;
+    }
+
+    /**
+     * Check whether the probe status proves that the token passed the role authorization,
+     * i.e. HTTP 2xx or HTTP 4xx other than 401, 403, 408 and 429.
+     *
+     * @param status HTTP status of the probe, {@code null} in case of an I/O error or timeout.
+     * @return {@code true} if the status proves a role.
+     */
+    private static boolean isRoleEvidence(final Integer status) {
+        if (status == null) {
+            return false;
+        }
+        final boolean success = status >= 200 && status < 300;
+        final boolean clientError = status >= 400 && status < 500 && !NOT_ROLE_EVIDENCE_CLIENT_STATUSES.contains(status);
+        return success || clientError;
     }
 
     /**
@@ -246,6 +281,27 @@ class ReadIdRestApiService {
         final MultiValueMap<String, String> headers = new LinkedMultiValueMap<>();
         headers.add(HttpHeaders.AUTHORIZATION, "Bearer " + token.value());
         return headers;
+    }
+
+    /**
+     * Result of the SDK token role check.
+     */
+    enum SdkTokenRoleCheckResult {
+
+        /**
+         * Both probes were denied with HTTP 403, the SDK token has no reading and no managing role.
+         */
+        PASSED,
+
+        /**
+         * A probe proved that the SDK token has a reading or managing role.
+         */
+        ROLE_DETECTED,
+
+        /**
+         * ReadID did not answer as expected or is unavailable, the role could not be verified.
+         */
+        UNVERIFIED
     }
 
     @FunctionalInterface
