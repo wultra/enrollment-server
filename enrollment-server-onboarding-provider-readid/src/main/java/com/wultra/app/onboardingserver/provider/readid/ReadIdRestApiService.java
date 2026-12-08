@@ -89,29 +89,29 @@ class ReadIdRestApiService {
     }
 
     /**
-     * Check with a fresh SDK token that it can neither read ({@code $metadata}) nor delete (random session) session data.
-     * Passes only when both probes return HTTP 403; when all probes return 401 or 403, the token is refreshed and the
-     * probes are repeated once.
+     * Issue a new SDK token and check that it can neither read ({@code $metadata}) nor delete (random session) session data.
+     * Passes only when both probes return HTTP 403; when all probes return 401 or 403, another token is issued and the
+     * probes are repeated once. The returned token is the one that was probed.
      *
-     * @return Result of the check.
+     * @return Result of the check and the probed token.
      * @throws RemoteCommunicationException In case the SDK token cannot be obtained.
      */
-    SdkTokenRoleCheckResult checkSdkTokenRole() throws RemoteCommunicationException {
-        sdkTokenProvider.invalidate();
-        List<Integer> statuses = probeSdkTokenRole();
+    SdkTokenCheck checkSdkTokenRole() throws RemoteCommunicationException {
+        ReadIdToken token = sdkTokenProvider.newToken();
+        List<Integer> statuses = probeSdkTokenRole(token);
         if (!allIn(statuses, Set.of(403)) && allIn(statuses, Set.of(401, 403))) {
             logger.info("SDK token unauthenticated, repeating the role check with a new token", action("checkSdkTokenRole"), kv("provider", "readid"));
-            sdkTokenProvider.invalidate();
-            statuses = probeSdkTokenRole();
+            token = sdkTokenProvider.newToken();
+            statuses = probeSdkTokenRole(token);
         }
         if (allIn(statuses, Set.of(403))) {
-            return SdkTokenRoleCheckResult.PASSED;
+            return new SdkTokenCheck(SdkTokenRoleCheckResult.PASSED, token);
         }
-        return statuses.stream().anyMatch(ReadIdRestApiService::isRoleEvidence) ? SdkTokenRoleCheckResult.ROLE_DETECTED : SdkTokenRoleCheckResult.UNVERIFIED;
+        final boolean roleDetected = statuses.stream().anyMatch(ReadIdRestApiService::isRoleEvidence);
+        return new SdkTokenCheck(roleDetected ? SdkTokenRoleCheckResult.ROLE_DETECTED : SdkTokenRoleCheckResult.UNVERIFIED, token);
     }
 
-    private List<Integer> probeSdkTokenRole() throws RemoteCommunicationException {
-        final ReadIdToken token = sdkTokenProvider.getToken();
+    private List<Integer> probeSdkTokenRole(final ReadIdToken token) {
         final List<Integer> statuses = Arrays.asList(
                 probe(token, h -> restClient.get("/odata/v1/ODataServlet/$metadata", null, h, new ParameterizedTypeReference<String>() {})),
                 probe(token, h -> restClient.delete(SESSION_PATH.formatted(UUID.randomUUID()), null, h, new ParameterizedTypeReference<Void>() {})));
@@ -194,6 +194,15 @@ class ReadIdRestApiService {
         ROLE_DETECTED,
         /** ReadID did not answer in a way that allows the verification. */
         UNVERIFIED
+    }
+
+    /**
+     * Outcome of the SDK token role check.
+     *
+     * @param result Result of the check.
+     * @param token Token that was probed.
+     */
+    record SdkTokenCheck(SdkTokenRoleCheckResult result, ReadIdToken token) {
     }
 
     @FunctionalInterface

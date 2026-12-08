@@ -71,9 +71,8 @@ class ReadIdConfig {
     @Bean
     ReadIdDocumentVerificationProvider readIdDocumentVerificationProvider(
             final ReadIdRestApiService restApiService,
-            @Qualifier("readIdSdkTokenProvider") final ReadIdTokenProvider sdkTokenProvider,
             final ReadIdConfigProperties properties) {
-        return new ReadIdDocumentVerificationProvider(restApiService, sdkTokenProvider, resolveSdkBaseUrl(properties), Clock.systemUTC());
+        return new ReadIdDocumentVerificationProvider(restApiService, resolveSdkBaseUrl(properties));
     }
 
     static String resolveSdkBaseUrl(final ReadIdConfigProperties properties) {
