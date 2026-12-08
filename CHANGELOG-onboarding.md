@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added optional `enrollment-server-onboarding.document-verification.microblink.requiredChecks` configuration property; when set, Microblink document verification additionally requires all configured 2nd level checks to have `result=Pass` [(#1978)](https://github.com/wultra/enrollment-server/issues/1978)
 - Added `details` (failed provider and internal checks) to `documentVerificationResult` of the `DOCUMENT_VERIFICATION_FINISHED` event and to the document in the client evaluation request (provider checks only) [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
 - Added `DocumentVerificationProvider.evaluateDetails` SPI default method [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
+- Added ReadID (Signicat) NFC document verification provider module with OAuth token handling and SDK initialization, enabled by `enrollment-server-onboarding.document-verification.provider=readid` [(#2002)](https://github.com/wultra/enrollment-server/issues/2002)
 
 
 ### Changed

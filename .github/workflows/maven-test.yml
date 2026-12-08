@@ -30,6 +30,7 @@ jobs:
         enrollment-server-onboarding-provider-innovatrics/target/site/jacoco/
         enrollment-server-onboarding-provider-iproov/target/site/jacoco/
         enrollment-server-onboarding-provider-microblink/target/site/jacoco/
+        enrollment-server-onboarding-provider-readid/target/site/jacoco/
         enrollment-server-onboarding-provider-zenid/target/site/jacoco/
 
   coverage-summary:

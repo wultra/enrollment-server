@@ -53,6 +53,7 @@ Tests that hit real third-party APIs are tagged `@Tag("external-service")` and u
 | `enrollment-server-onboarding-provider-innovatrics` | Innovatrics integration (document verification + presence check)               |
 | `enrollment-server-onboarding-provider-iproov`      | iProov integration (presence check)                                            |
 | `enrollment-server-onboarding-provider-microblink`  | Microblink integration (document verification)                                 |
+| `enrollment-server-onboarding-provider-readid`      | ReadID (Signicat) integration (NFC document verification)                      |
 | `enrollment-server-onboarding-provider-zenid`       | ZenID integration (document verification)                                      |
 | `mtoken-model`                                      | Mobile token model shared with other Wultra projects                           |
 
@@ -62,7 +63,7 @@ Tests that hit real third-party APIs are tagged `@Tag("external-service")` and u
 Providers are selected at runtime via application properties. The `enrollment-server-onboarding` app reads:
 
 ```properties
-enrollment-server-onboarding.document-verification.provider=innovatrics  # or: zenid, microblink, mock
+enrollment-server-onboarding.document-verification.provider=innovatrics  # or: zenid, microblink, readid, mock
 enrollment-server-onboarding.presence-check.provider=innovatrics          # or: iproov, mock
 ```
 

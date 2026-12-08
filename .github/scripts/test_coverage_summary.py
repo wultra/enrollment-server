@@ -49,7 +49,7 @@ class CoverageSummaryTest(unittest.TestCase):
         self.write_report(MODULES[1], branches=3, missed_branches=1)
         summary, errors = build_summary(self.directory)
         self.assertEqual([], errors)
-        self.assertIn("| **Total** | **91.38% (106/116)** | **50.00% (4/8)** |", summary)
+        self.assertIn("| **Total** | **90.68% (107/118)** | **50.00% (4/8)** |", summary)
 
     def test_zero_branches_are_not_reported_as_full_coverage(self):
         summary, errors = build_summary(self.directory)
