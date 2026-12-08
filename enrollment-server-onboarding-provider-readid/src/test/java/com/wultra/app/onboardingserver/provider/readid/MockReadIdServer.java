@@ -102,7 +102,8 @@ class MockReadIdServer extends Dispatcher implements AutoCloseable {
             if (!tokenResponses.isEmpty()) {
                 return tokenResponses.poll();
             }
-            return json(200, "{\"access_token\":\"%s\",\"expires_in\":%d}".formatted(tokenValue(accessKey, tokenRequests(accessKey).size()), EXPIRES_IN_SECONDS));
+            return json(200, """
+                    {"access_token":"%s","expires_in":%d}""".formatted(tokenValue(accessKey, tokenRequests(accessKey).size()), EXPIRES_IN_SECONDS));
         }
         return apiResponses.entrySet().stream()
                 .filter(it -> {

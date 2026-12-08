@@ -171,6 +171,7 @@ class ReadIdRestApiService {
             final Integer httpStatus = httpStatus(e);
             logger.warn("ReadID call failed", action(action), stateFailed(), kv("provider", "readid"), kv("sessionId", sessionId), kv("httpStatus", httpStatus));
             if (httpStatus != null && SESSION_NOT_FOUND_STATUSES.contains(httpStatus)) {
+                // the cause is omitted on purpose: it may carry the response body; the status is logged above
                 throw new DocumentVerificationException("ReadID session not found");
             }
             if (httpStatus != null && httpStatus == 401) {

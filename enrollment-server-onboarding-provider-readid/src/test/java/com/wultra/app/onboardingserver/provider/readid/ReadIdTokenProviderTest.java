@@ -136,6 +136,7 @@ class ReadIdTokenProviderTest {
     }
 
     private static MockResponse shortLivedToken(final int number, final long expiresIn) {
-        return json(200, "{\"access_token\":\"%s\",\"expires_in\":%d}".formatted(tokenValue(SERVER_ACCESS_KEY, number), expiresIn));
+        return json(200, """
+                {"access_token":"%s","expires_in":%d}""".formatted(tokenValue(SERVER_ACCESS_KEY, number), expiresIn));
     }
 }

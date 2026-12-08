@@ -80,7 +80,8 @@ class ReadIdRestApiServiceTest {
 
     @Test
     void getsSessionWithCanonicalIdAndServerToken() throws Exception {
-        server.respond("GET", "Sessions", json(200, "{\"sessionId\":\"" + CANONICAL_SESSION_ID + "\"}"));
+        server.respond("GET", "Sessions", json(200, """
+                {"sessionId":"%s"}""".formatted(CANONICAL_SESSION_ID)));
 
         assertThat(tested.getSession(SESSION_ID)).contains(CANONICAL_SESSION_ID);
 

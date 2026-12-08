@@ -179,7 +179,8 @@ class ReadIdDocumentVerificationProviderTest {
     @Test
     void failsWhenSdkTokenCannotBeRefreshed() {
         respondToProbes(401, 401);
-        server.tokenResponse(json(200, "{\"access_token\":\"sdk-tkn-1-c41d\",\"expires_in\":600}"), status(500));
+        server.tokenResponse(json(200, """
+                {"access_token":"sdk-tkn-1-c41d","expires_in":600}"""), status(500));
 
         assertThatThrownBy(() -> tested.initVerificationSdk(ownerId(), ATTRIBUTES)).isInstanceOf(RemoteCommunicationException.class);
         assertThat(server.apiRequests()).hasSize(2);
