@@ -36,6 +36,11 @@ import java.util.Map;
 public interface DocumentVerificationProvider {
 
     /**
+     * SDK init attribute with the process ID, set by the server for {@link #supportsProviderSession()} providers.
+     */
+    String ATTRIBUTE_PROCESS_ID = "processId";
+
+    /**
      * Check document submit result and return data extracted from the document (including photo) and identifiers
      *
      * @param id Owner identification.
@@ -129,6 +134,15 @@ public interface DocumentVerificationProvider {
      */
     default List<DocumentVerificationDetail> evaluateDetails(final String verificationResult) {
         return List.of();
+    }
+
+    /**
+     * Whether the SDK uploads documents directly to the provider, verified by provider session ID.
+     *
+     * @return {@code true} if provider sessions are supported, {@code false} by default.
+     */
+    default boolean supportsProviderSession() {
+        return false;
     }
 
     /**

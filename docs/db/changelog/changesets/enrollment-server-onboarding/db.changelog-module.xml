@@ -18,5 +18,6 @@
     <include file="2.0.x/db.changelog-version.xml" relativeToChangelogFile="true" />
     <include file="2.1.x/db.changelog-version.xml" relativeToChangelogFile="true" />
     <include file="2.2.x/db.changelog-version.xml" relativeToChangelogFile="true" />
+    <include file="2.4.x/db.changelog-version.xml" relativeToChangelogFile="true" />
 
 </databaseChangeLog>
