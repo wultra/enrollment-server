@@ -157,10 +157,6 @@ The application fails to start when either access key is missing or both are equ
 or `sdkBaseUrl` is not an `https` URL with a host, or when `restClientConfig.acceptInvalidSslCertificate` or
 `restClientConfig.followRedirectEnabled` is enabled.
 
-<!-- begin box warning -->
-Never enable the `TRACE` log level for `DefaultRestClient`. The wiretap logging writes access tokens and response bodies to the log.
-<!-- end -->
-
 
 ## Presence Check
 

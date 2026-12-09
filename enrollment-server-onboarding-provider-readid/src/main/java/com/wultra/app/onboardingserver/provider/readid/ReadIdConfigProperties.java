@@ -24,6 +24,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
@@ -40,6 +41,7 @@ import java.net.URISyntaxException;
 @Validated
 @Getter
 @Setter
+@Slf4j
 public class ReadIdConfigProperties {
 
     /**
@@ -114,6 +116,7 @@ public class ReadIdConfigProperties {
             final URI uri = new URI(url.trim());
             return "https".equalsIgnoreCase(uri.getScheme()) && StringUtils.hasText(uri.getHost());
         } catch (URISyntaxException e) {
+            logger.debug("Invalid URL: {}", url, e);
             return false;
         }
     }
