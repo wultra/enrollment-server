@@ -24,6 +24,7 @@ import com.wultra.app.enrollmentserver.errorhandling.MobileTokenException;
 import com.wultra.app.enrollmentserver.errorhandling.RemoteCommunicationException;
 import com.wultra.app.enrollmentserver.impl.service.MobileTokenService;
 import com.wultra.app.enrollmentserver.impl.service.OperationApproveParameterObject;
+import com.wultra.app.enrollmentserver.impl.service.OperationClaimParameterObject;
 import com.wultra.app.enrollmentserver.impl.service.OperationRejectParameterObject;
 import com.wultra.core.http.common.request.RequestContext;
 import com.wultra.core.http.common.request.RequestContextConverter;
@@ -217,7 +218,12 @@ public class MobileTokenController {
         try {
             final String language = locale.getLanguage();
                 final String userId = auth.getUserId();
-                final Operation response = mobileTokenService.claimOperation(operationId, language, userId);
+                final Operation response = mobileTokenService.claimOperation(OperationClaimParameterObject.builder()
+                        .operationId(operationId)
+                        .language(language)
+                        .userId(userId)
+                        .activationId(auth.getActivationContext().getActivationId())
+                        .build());
                 logger.info("Claim operation succeeded", action("claimOperation"), stateSucceeded());
                 final Date currentTimestamp = new Date();
                 return new MobileTokenResponse<>(response, currentTimestamp);

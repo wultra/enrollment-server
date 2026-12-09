@@ -297,17 +297,15 @@ public class MobileTokenService {
     /**
      * Claim operation.
      *
-     * @param operationId Operation ID.
-     * @param language Language.
-     * @param userId User identifier.
+     * @param request Claim parameters.
      * @return Operation detail.
      * @throws PowerAuthClientException In case communication with PowerAuth Server fails.
      * @throws MobileTokenException In case the operation is in incorrect state.
      * @throws MobileTokenConfigurationException In case operation template is not configured correctly.
      */
-    public Operation claimOperation(@NotNull String operationId, @NotNull String language, @NotNull String userId) throws MobileTokenException, PowerAuthClientException, MobileTokenConfigurationException {
-        final OperationDetailResponse operationDetail = claimOperationInternal(operationId, userId);
-        return convertOperation(language, operationDetail);
+    public Operation claimOperation(final OperationClaimParameterObject request) throws MobileTokenException, PowerAuthClientException, MobileTokenConfigurationException {
+        final OperationDetailResponse operationDetail = claimOperationInternal(request);
+        return convertOperation(request.language(), operationDetail);
     }
 
     // Private methods
@@ -335,16 +333,16 @@ public class MobileTokenService {
     /**
      * Claim the operation by calling operation detail on PowerAuth Server.
      *
-     * @param operationId Operation ID.
-     * @param userId User ID for operation claim.
+     * @param request Claim parameters.
      * @return Operation detail.
      * @throws PowerAuthClientException In case communication with PowerAuth Server fails.
      * @throws MobileTokenException When the operation is in incorrect state.
      */
-    private OperationDetailResponse claimOperationInternal(@NotNull String operationId, @NotNull String userId) throws PowerAuthClientException, MobileTokenException {
+    private OperationDetailResponse claimOperationInternal(final OperationClaimParameterObject request) throws PowerAuthClientException, MobileTokenException {
         final OperationClaimRequest operationClaimRequest = new OperationClaimRequest();
-        operationClaimRequest.setOperationId(operationId);
-        operationClaimRequest.setUserId(userId);
+        operationClaimRequest.setOperationId(request.operationId());
+        operationClaimRequest.setUserId(request.userId());
+        operationClaimRequest.setActivationId(request.activationId());
         final OperationDetailResponse operationDetail = powerAuthClient.operationClaim(
                 operationClaimRequest,
                 httpCustomizationService.getQueryParams(),
