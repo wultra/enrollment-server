@@ -133,7 +133,8 @@ Stores information related to document verification within an identity verificat
 | `other_side_id`            | `VARCHAR(36)`  |                                      | Identifier of document with opposite side.                                                          |
 | `provider_name`            | `VARCHAR(64)`  |                                      | Name of provider which performed the verification.                                                  |
 | `status`                   | `VARCHAR(32)`  | `NOT NULL`                           | Status of document (`IN_PROGRESS`, `ACCEPTED`, `REJECTED`, `FAILED`).                               |
-| `filename`                 | `VARCHAR(256)` | `NOT NULL`                           | Filename specified during upload from mobile client.                                                |
+| `filename`                 | `VARCHAR(256)` |                                      | Filename specified during upload from mobile client, `null` for provider SDK uploads.               |
+| `provider_session_id`      | `VARCHAR(128)` |                                      | Provider session of the SDK upload, `null` otherwise.                                               |
 | `upload_id`                | `VARCHAR(36)`  |                                      | Upload identifier in remote document verification system.                                           |
 | `verification_id`          | `VARCHAR(36)`  |                                      | Verification identifier in remote document verification system.                                     |
 | `photo_id`                 | `VARCHAR(256)` |                                      | Identifier of extracted customer photograph from ID card.                                           |

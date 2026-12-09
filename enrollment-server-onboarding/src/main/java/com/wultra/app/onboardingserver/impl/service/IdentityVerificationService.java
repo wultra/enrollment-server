@@ -19,6 +19,7 @@ package com.wultra.app.onboardingserver.impl.service;
 
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentStatusRequest;
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentSubmitV2Request;
+import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentVerifyRequest;
 import com.wultra.app.enrollmentserver.api.model.onboarding.response.DocumentStatusResponse;
 import com.wultra.app.enrollmentserver.api.model.onboarding.response.data.DocumentMetadataResponseDto;
 import com.wultra.app.enrollmentserver.model.enumeration.*;
@@ -163,11 +164,54 @@ public class IdentityVerificationService {
     public void submitDocuments(final DocumentSubmitV2Request request, final OwnerId ownerId)
             throws DocumentSubmitException, IdentityVerificationLimitException, RemoteCommunicationException, IdentityVerificationException, OnboardingProcessLimitException, OnboardingProcessException {
 
+        final IdentityVerificationEntity idVerification = checkDocumentSubmitPreconditions(request.processId(), ownerId);
+
+        final List<DocumentVerificationEntity> docsVerifications = documentProcessingService.submitDocuments(idVerification, request, ownerId);
+        documentProcessingService.pairTwoSidedDocuments(docsVerifications);
+
+        identityVerificationRepository.save(idVerification);
+    }
+
+    /**
+     * Verifies a document uploaded by a provider SDK.
+     *
+     * @param request Document verify request.
+     * @param ownerId Owner identification.
+     * @throws DocumentSubmitException Thrown when the provider has no session support, the type is unsupported or submit is not allowed.
+     */
+    public void verifyProviderSession(final DocumentVerifyRequest request, final OwnerId ownerId)
+            throws DocumentSubmitException, IdentityVerificationLimitException, RemoteCommunicationException, IdentityVerificationException, OnboardingProcessLimitException, OnboardingProcessException {
+
+        if (!documentVerificationProvider.supportsProviderSession()) {
+            throw new DocumentSubmitException("Document verification provider does not support provider sessions, " + ownerId);
+        }
+        if (request.type() != DocumentType.ID_CARD && request.type() != DocumentType.PASSPORT) {
+            throw new DocumentSubmitException("Unsupported document type for provider session: " + request.type());
+        }
+
+        final IdentityVerificationEntity idVerification = checkDocumentSubmitPreconditions(request.processId(), ownerId);
+
+        documentProcessingService.submitProviderSession(idVerification, request, ownerId);
+
+        identityVerificationRepository.save(idVerification);
+    }
+
+    /**
+     * Checks that documents may be submitted for the given process.
+     *
+     * @param requestProcessId Process ID from the request.
+     * @param ownerId Owner identification.
+     * @return Identity verification entity.
+     * @throws DocumentSubmitException Thrown when the identity verification is not initialized, the process ID differs or submit is not allowed.
+     */
+    private IdentityVerificationEntity checkDocumentSubmitPreconditions(final String requestProcessId, final OwnerId ownerId)
+            throws DocumentSubmitException, IdentityVerificationLimitException, RemoteCommunicationException, IdentityVerificationException, OnboardingProcessLimitException, OnboardingProcessException {
+
         final IdentityVerificationEntity idVerification = findByOptional(ownerId).orElseThrow(() ->
                 new DocumentSubmitException("Identity verification has not been initialized, " + ownerId));
 
         String processId = idVerification.getProcessId();
-        if (!processId.equals(request.processId())) {
+        if (!processId.equals(requestProcessId)) {
             throw new DocumentSubmitException("Invalid process ID: " + processId);
         }
 
@@ -179,11 +223,7 @@ public class IdentityVerificationService {
         }
 
         identityVerificationLimitService.checkDocumentUploadLimit(ownerId, idVerification);
-
-        final List<DocumentVerificationEntity> docsVerifications = documentProcessingService.submitDocuments(idVerification, request, ownerId);
-        documentProcessingService.pairTwoSidedDocuments(docsVerifications);
-
-        identityVerificationRepository.save(idVerification);
+        return idVerification;
     }
 
     /**
@@ -490,16 +530,29 @@ public class IdentityVerificationService {
     /**
      * Initializes verification SDK.
      * @param ownerId Owner identification.
+     * @param processId Process identifier from the request.
      * @param initAttributes SDK initialization attributes.
      * @return Verification SDK info.
      * @throws RemoteCommunicationException In case of remote communication error.
      * @throws DocumentVerificationException In case of business logic error.
      */
-    public VerificationSdkInfo initVerificationSdk(OwnerId ownerId, Map<String, String> initAttributes)
+    public VerificationSdkInfo initVerificationSdk(OwnerId ownerId, String processId, Map<String, String> initAttributes)
             throws DocumentVerificationException, RemoteCommunicationException {
-        VerificationSdkInfo verificationSdkInfo = documentVerificationProvider.initVerificationSdk(ownerId, initAttributes);
         final IdentityVerificationEntity identityVerification = findByOptional(ownerId).orElseThrow(() ->
                 new DocumentVerificationException("Unable to find identity verification for " + ownerId));
+
+        final Map<String, String> attributes = initAttributes == null ? new HashMap<>() : new HashMap<>(initAttributes);
+        if (documentVerificationProvider.supportsProviderSession()) {
+            if (!identityVerification.getProcessId().equals(processId)) {
+                throw new DocumentVerificationException("Invalid process ID for SDK initialization, " + ownerId);
+            }
+            if (identityVerification.getPhase() != IdentityVerificationPhase.DOCUMENT_UPLOAD || identityVerification.getStatus() != IdentityVerificationStatus.IN_PROGRESS) {
+                throw new DocumentVerificationException("SDK initialization not allowed in the current phase, " + ownerId);
+            }
+            attributes.put(DocumentVerificationProvider.ATTRIBUTE_PROCESS_ID, processId);
+        }
+
+        final VerificationSdkInfo verificationSdkInfo = documentVerificationProvider.initVerificationSdk(ownerId, attributes);
         auditService.auditDocumentVerificationProvider(identityVerification, "Sdk initialized for user: {}", ownerId.getUserId());
         logger.info("Initialized verification SDK, {}", ownerId);
         return verificationSdkInfo;

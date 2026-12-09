@@ -19,8 +19,11 @@ package com.wultra.app.onboardingserver.impl.service;
 
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentStatus;
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentVerificationStatus;
+import com.wultra.app.enrollmentserver.model.enumeration.IdentityVerificationPhase;
+import com.wultra.app.enrollmentserver.model.enumeration.IdentityVerificationStatus;
 import com.wultra.app.enrollmentserver.model.integration.DocumentsVerificationResult;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
+import com.wultra.app.enrollmentserver.model.integration.VerificationSdkInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.DocumentVerificationException;
 import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.common.database.DocumentVerificationRepository;
@@ -40,13 +43,19 @@ import com.wultra.app.onboardingserver.impl.service.verification.VerificationPro
 import com.wultra.app.onboardingserver.statemachine.guard.document.RequiredDocumentTypesCheck;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static com.wultra.app.enrollmentserver.model.enumeration.IdentityVerificationPhase.OTP_VERIFICATION;
 import static com.wultra.app.enrollmentserver.model.enumeration.IdentityVerificationStatus.ACCEPTED;
@@ -54,9 +63,12 @@ import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -281,6 +293,67 @@ class IdentityVerificationServiceTest {
                 .build();
 
         when(documentVerificationProvider.verifyDocuments(any(), anyList())).thenReturn(verificationResult);
+    }
+
+    @Test
+    void testInitVerificationSdk_providerSession_processIdAttributeSetAndClientValueOverwritten() throws Exception {
+        final OwnerId ownerId = ownerId();
+        mockIdentityVerification(ownerId, IdentityVerificationPhase.DOCUMENT_UPLOAD, IdentityVerificationStatus.IN_PROGRESS);
+        final VerificationSdkInfo sdkInfo = new VerificationSdkInfo();
+        when(documentVerificationProvider.initVerificationSdk(eq(ownerId), anyMap())).thenReturn(sdkInfo);
+        final Map<String, String> requestAttributes = new HashMap<>(Map.of(
+                DocumentVerificationProvider.ATTRIBUTE_PROCESS_ID, "client-process-id",
+                "other", "value"));
+
+        final VerificationSdkInfo result = tested.initVerificationSdk(ownerId, "process-id", requestAttributes);
+
+        assertSame(sdkInfo, result);
+        final ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.captor();
+        verify(documentVerificationProvider).initVerificationSdk(eq(ownerId), captor.capture());
+        assertEquals(Map.of(DocumentVerificationProvider.ATTRIBUTE_PROCESS_ID, "process-id", "other", "value"), captor.getValue());
+        assertEquals(Map.of(DocumentVerificationProvider.ATTRIBUTE_PROCESS_ID, "client-process-id", "other", "value"), requestAttributes);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "DOCUMENT_UPLOAD, IN_PROGRESS, other-process-id",
+            "PRESENCE_CHECK, IN_PROGRESS, process-id",
+            "DOCUMENT_UPLOAD, FAILED, process-id"})
+    void testInitVerificationSdk_providerSession_otherProcessOrWrongPhaseOrStatus(
+            final IdentityVerificationPhase phase, final IdentityVerificationStatus status, final String processId) throws Exception {
+        final OwnerId ownerId = ownerId();
+        mockIdentityVerification(ownerId, phase, status);
+
+        assertThrows(DocumentVerificationException.class, () -> tested.initVerificationSdk(ownerId, processId, Map.of()));
+
+        verify(documentVerificationProvider, never()).initVerificationSdk(any(), any());
+    }
+
+    @Test
+    void testInitVerificationSdk_missingIdentityVerification() throws Exception {
+        final OwnerId ownerId = ownerId();
+        when(identityVerificationRepository.findFirstByActivationIdOrderByTimestampCreatedDesc(ownerId.getActivationId()))
+                .thenReturn(Optional.empty());
+
+        assertThrows(DocumentVerificationException.class, () -> tested.initVerificationSdk(ownerId, "process-id", Map.of()));
+
+        verify(documentVerificationProvider, never()).initVerificationSdk(any(), any());
+    }
+
+    private static OwnerId ownerId() {
+        final OwnerId ownerId = new OwnerId();
+        ownerId.setActivationId("activation-id");
+        ownerId.setUserId("user-id");
+        return ownerId;
+    }
+
+    private void mockIdentityVerification(final OwnerId ownerId, final IdentityVerificationPhase phase, final IdentityVerificationStatus status) {
+        final IdentityVerificationEntity idVerification = identityVerification();
+        idVerification.setPhase(phase);
+        idVerification.setStatus(status);
+        when(identityVerificationRepository.findFirstByActivationIdOrderByTimestampCreatedDesc(ownerId.getActivationId()))
+                .thenReturn(Optional.of(idVerification));
+        when(documentVerificationProvider.supportsProviderSession()).thenReturn(true);
     }
 
     private static IdentityVerificationEntity identityVerification() {

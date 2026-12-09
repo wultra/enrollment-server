@@ -18,6 +18,7 @@
 package com.wultra.app.onboardingserver.impl.service.document;
 
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentSubmitV2Request;
+import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentVerifyRequest;
 import com.wultra.app.enrollmentserver.model.enumeration.*;
 import com.wultra.app.enrollmentserver.model.integration.*;
 import com.wultra.app.onboardingserver.api.errorhandling.DocumentVerificationException;
@@ -97,6 +98,39 @@ public class DocumentProcessingService {
             }
         }
         return docVerifications;
+    }
+
+    /**
+     * Submits a document uploaded by a provider SDK, identified by its provider session.
+     * <p>
+     * Runs in a new transaction, the document and the provider result are committed independently
+     * of the outer process-lock transaction, same as {@link #submitDocuments}.
+     * @return Document verification entity.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public DocumentVerificationEntity submitProviderSession(
+            final IdentityVerificationEntity idVerification,
+            final DocumentVerifyRequest request,
+            final OwnerId ownerId
+    ) {
+        final DocumentVerificationEntity docVerification = createDocumentVerification(
+                ownerId, idVerification, request.type(), CardSide.FRONT, request.country(), null, null, request.providerSessionId());
+
+        final SubmittedDocument submittedDocument = new SubmittedDocument();
+        submittedDocument.setDocumentId(docVerification.getId());
+        submittedDocument.setType(request.type());
+        submittedDocument.setSide(CardSide.FRONT);
+        submittedDocument.setProviderSessionId(request.providerSessionId());
+        submittedDocument.setProcessId(idVerification.getProcessId());
+
+        final List<DocumentVerificationEntity> docVerifications = List.of(docVerification);
+        final DocumentsSubmitResult results = submitDocumentToProvider(List.of(submittedDocument), docVerifications, idVerification, ownerId);
+        processSubmitResults(results, Map.of(docVerification.getId(), docVerification), ownerId);
+
+        if (isDocumentRejectedOrFailed().test(docVerification)) {
+            onboardingEventService.publishDocumentVerificationFinished(docVerifications);
+        }
+        return docVerification;
     }
 
     private static @NonNull Predicate<DocumentVerificationEntity> isDocumentRejectedOrFailed() {
@@ -329,14 +363,28 @@ public class DocumentProcessingService {
     }
 
     private DocumentVerificationEntity createDocumentVerification(OwnerId ownerId, IdentityVerificationEntity identityVerification, DocumentSubmitV2Request.Document document) {
+        return createDocumentVerification(ownerId, identityVerification, document.type(), document.side(), document.country(),
+                document.filename(), document.originalDocumentId(), null);
+    }
+
+    private DocumentVerificationEntity createDocumentVerification(
+            final OwnerId ownerId,
+            final IdentityVerificationEntity identityVerification,
+            final DocumentType type,
+            final CardSide side,
+            final String country,
+            final String filename,
+            final String originalDocumentId,
+            final String providerSessionId) {
         DocumentVerificationEntity entity = new DocumentVerificationEntity();
         entity.setActivationId(ownerId.getActivationId());
         entity.setIdentityVerification(identityVerification);
-        entity.setFilename(document.filename());
-        entity.setOriginalDocumentId(document.originalDocumentId());
-        entity.setSide(document.side());
-        entity.setType(document.type());
-        entity.setCountry(document.country());
+        entity.setFilename(filename);
+        entity.setOriginalDocumentId(originalDocumentId);
+        entity.setSide(side);
+        entity.setType(type);
+        entity.setCountry(country);
+        entity.setProviderSessionId(providerSessionId);
         entity.setStatus(DocumentStatus.UPLOAD_IN_PROGRESS);
         entity.setTimestampCreated(ownerId.getTimestamp());
         entity.setUsedForVerification(true);

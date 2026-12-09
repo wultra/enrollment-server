@@ -330,6 +330,38 @@ public class IdentityVerificationRestService {
     }
 
     /**
+     * Verify a document uploaded by a provider SDK.
+     * @param request Document verify request.
+     * @param encryptionContext Encryption context.
+     * @param apiAuthentication PowerAuth authentication.
+     * @throws PowerAuthTokenInvalidException In case of invalid authentication.
+     * @throws PowerAuthEncryptionException In case of invalid encryption context.
+     * @throws DocumentSubmitException In case the document submit is not allowed.
+     * @throws OnboardingProcessException In case of onboarding process error.
+     * @throws IdentityVerificationLimitException In case the document upload limit is reached.
+     * @throws RemoteCommunicationException In case of remote communication error.
+     * @throws IdentityVerificationException In case of identity verification error.
+     * @throws OnboardingProcessLimitException In case of onboarding process limit error.
+     */
+    @Transactional
+    public void verifyDocument(
+            final DocumentVerifyRequest request,
+            final EncryptionContext encryptionContext,
+            final PowerAuthApiAuthentication apiAuthentication
+    ) throws PowerAuthTokenInvalidException, PowerAuthEncryptionException, DocumentSubmitException, OnboardingProcessException, IdentityVerificationLimitException, RemoteCommunicationException, IdentityVerificationException, OnboardingProcessLimitException {
+        final var operationDescription = "verifying document uploaded by provider SDK";
+
+        checkApiAuthentication(apiAuthentication, operationDescription);
+        checkEncryptionContext(encryptionContext, operationDescription);
+
+        final OwnerId ownerId = extractOwnerId(encryptionContext);
+        onboardingService.verifyProcessIdAndLock(ownerId, request.processId(), OnboardingStatus.VERIFICATION_IN_PROGRESS);
+
+        identityVerificationService.verifyProviderSession(request, ownerId);
+        stateMachineService.processStateMachineEvent(ownerId, request.processId(), OnboardingEvent.DOCUMENT_UPLOADED);
+    }
+
+    /**
      * Check status of document verification related to identity.
      * @param request Document status request.
      * @param apiAuthentication PowerAuth authentication.
@@ -383,7 +415,7 @@ public class IdentityVerificationRestService {
         onboardingService.verifyProcessId(ownerId, processId, OnboardingStatus.VERIFICATION_IN_PROGRESS);
 
         final Map<String, String> attributes = request.getAttributes();
-        final VerificationSdkInfo sdkVerificationInfo = identityVerificationService.initVerificationSdk(ownerId, attributes);
+        final VerificationSdkInfo sdkVerificationInfo = identityVerificationService.initVerificationSdk(ownerId, processId, attributes);
 
         final DocumentVerificationSdkInitResponse response = new DocumentVerificationSdkInitResponse();
         response.setAttributes(sdkVerificationInfo.getAttributes());
