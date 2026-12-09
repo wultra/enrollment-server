@@ -32,6 +32,7 @@ MODULES = (
     "enrollment-server-onboarding-provider-innovatrics",
     "enrollment-server-onboarding-provider-iproov",
     "enrollment-server-onboarding-provider-microblink",
+    "enrollment-server-onboarding-provider-readid",
     "enrollment-server-onboarding-provider-zenid",
 )
 COUNTERS = ("LINE", "BRANCH")

@@ -8,6 +8,7 @@ The document verification process is currently supported for following providers
 - [ZenID](https://zenid.trask.cz/) - use value `zenid` in configuration
 - [Innovatrics](https://www.innovatrics.com/) - use value `innovatrics` in configuration
 - [Microblink](https://microblink.com/) - use value `microblink` in configuration
+- [ReadID](https://www.signicat.com/) - NFC document verification, use value `readid` in configuration
 - Mock - useful for simple testing and local runs - use value `mock` in configuration
 
 ### ZenID
@@ -128,6 +129,33 @@ By default, `useCase.manualReviewStrategy` is set to `Never`, so that `verificat
 See the [manual review strategy](https://docs.microblink.com/verify/configuration#manual-review-strategy) for details.
 
 See [options model](https://docs.microblink.com/verify/api/ref/v2#model/DocumentVerificationProcessingOptions) and [useCase model](https://docs.microblink.com/verify/api/ref/v2#model/DocumentVerificationUseCaseOptions) for the full list of properties and their values.
+
+
+### ReadID
+
+ReadID (Signicat) is used for NFC document verification. Configure two ReadID applications in OAuth mode:
+
+- **Server application** with the `VIEWER` and `MANAGER` roles, its access key in `serverAccessKey`.
+- **SDK application** with the `SUBMITTER` role only, its access key in `sdkAccessKey`.
+
+The access keys are never sent to the mobile app. They are only exchanged for OAuth access tokens (about 7 days of validity):
+
+| Token  | Used by                                   | Handling                                                                                               |
+|:-------|:------------------------------------------|:-------------------------------------------------------------------------------------------------------|
+| Server | Backend (read and delete ReadID sessions) | Cached and renewed one day before its expiry, never returned to clients.                               |
+| SDK    | Mobile app (`init-sdk`), session finish   | Cached and renewed one day before its expiry. The same token is returned to all clients in `init-sdk`. |
+
+The `init-sdk` response contains `readid-access-token`, `readid-access-token-expires-in` (remaining lifetime in seconds),
+`readid-base-url` (`sdkBaseUrl`, derived from `restClientConfig.baseUrl` when not set) and `readid-opaque-id` (the process ID).
+
+<!-- begin box warning -->
+The server does not verify the roles of the ReadID applications. If the SDK application has the `VIEWER` or `MANAGER` role,
+every mobile app receives a token that can read or delete ReadID sessions. Verify the roles in the ReadID configuration of each environment.
+<!-- end -->
+
+The application fails to start when either access key is missing or both are equal, when `restClientConfig.baseUrl`
+or `sdkBaseUrl` is not an `https` URL with a host, or when `restClientConfig.acceptInvalidSslCertificate` or
+`restClientConfig.followRedirectEnabled` is enabled.
 
 
 ## Presence Check

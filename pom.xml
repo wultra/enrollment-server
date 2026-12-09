@@ -85,6 +85,7 @@
         <module>enrollment-server-onboarding-provider-innovatrics</module>
         <module>enrollment-server-onboarding-provider-iproov</module>
         <module>enrollment-server-onboarding-provider-microblink</module>
+        <module>enrollment-server-onboarding-provider-readid</module>
         <module>enrollment-server-onboarding-provider-zenid</module>
     </modules>
 
@@ -143,6 +144,12 @@
             <dependency>
                 <groupId>com.wultra.security</groupId>
                 <artifactId>enrollment-server-onboarding-provider-microblink</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.wultra.security</groupId>
+                <artifactId>enrollment-server-onboarding-provider-readid</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
