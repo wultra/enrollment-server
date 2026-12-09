@@ -176,7 +176,7 @@ Providers with `DocumentVerificationProvider.supportsProviderSession()` verify d
 | Attribute           | Type     | Description                                                          |
 |:--------------------|:---------|:---------------------------------------------------------------------|
 | `processId`         | `String` | Onboarding process ID, required.                                     |
-| `type`              | `String` | `ID_CARD` or `PASSPORT`, required.                                   |
+| `type`              | `String` | `ID_CARD` or `PASSPORT`, required (`DRIVING_LICENSE` is not supported, it has no NFC chip). |
 | `providerSessionId` | `String` | SDK upload session, required, max. 128 characters `[A-Za-z0-9-]`.    |
 | `country`           | `String` | ISO 3166-1 alpha-3 country code, optional.                           |
 

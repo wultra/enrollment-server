@@ -25,7 +25,10 @@ See [Onboarding API](./Onboarding-API.md#document-verification-by-provider-sdk) 
 ### Database
 
 The table `es_document_verification` has a new nullable column `provider_session_id VARCHAR(128)` and `filename` is now nullable.
-Use the Liquibase changelog or `docs/sql/{postgresql,oracle}/onboarding/migration_2.2.0_2.4.0.sql`.
+For manual changes use SQL scripts:
+
+- [PostgreSQL script](../sql/postgresql/onboarding/migration_2.3.0_2.4.0.sql)
+- [Oracle script](../sql/oracle/onboarding/migration_2.3.0_2.4.0.sql)
 
 Downgrade to `2.3.x` is not supported once documents uploaded by a provider SDK exist, because the automatic rollback of the `filename` change fails.
 

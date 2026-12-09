@@ -334,7 +334,6 @@ public class IdentityVerificationRestService {
      * @param request Document verify request.
      * @param encryptionContext Encryption context.
      * @param apiAuthentication PowerAuth authentication.
-     * @return Empty response, the result is available in the document status.
      * @throws PowerAuthTokenInvalidException In case of invalid authentication.
      * @throws PowerAuthEncryptionException In case of invalid encryption context.
      * @throws DocumentSubmitException In case the document submit is not allowed.
@@ -345,7 +344,7 @@ public class IdentityVerificationRestService {
      * @throws OnboardingProcessLimitException In case of onboarding process limit error.
      */
     @Transactional
-    public Response verifyDocument(
+    public void verifyDocument(
             final DocumentVerifyRequest request,
             final EncryptionContext encryptionContext,
             final PowerAuthApiAuthentication apiAuthentication
@@ -360,8 +359,6 @@ public class IdentityVerificationRestService {
 
         identityVerificationService.verifyProviderSession(request, ownerId);
         stateMachineService.processStateMachineEvent(ownerId, request.processId(), OnboardingEvent.DOCUMENT_UPLOADED);
-
-        return new Response();
     }
 
     /**

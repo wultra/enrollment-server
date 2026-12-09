@@ -67,9 +67,8 @@ class IdentityVerificationRestServiceVerifyDocumentIntTest {
 
     @Test
     void testVerifyDocument_accepted_presenceCheckNotInitialized() throws Exception {
-        final var response = tested.verifyDocument(request("vp1", DocumentType.ID_CARD, "session-1"), context("va1"), authentication());
+        tested.verifyDocument(request("vp1", DocumentType.ID_CARD, "session-1"), context("va1"), authentication());
 
-        assertThat(response.getStatus()).isEqualTo("OK");
         assertThat(jdbcTemplate.queryForMap("select phase, status from es_identity_verification where id = 've1'"))
                 .containsEntry("PHASE", "PRESENCE_CHECK")
                 .containsEntry("STATUS", "NOT_INITIALIZED");

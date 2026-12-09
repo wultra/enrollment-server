@@ -102,6 +102,9 @@ public class DocumentProcessingService {
 
     /**
      * Submits a document uploaded by a provider SDK, identified by its provider session.
+     * <p>
+     * Runs in a new transaction, the document and the provider result are committed independently
+     * of the outer process-lock transaction, same as {@link #submitDocuments}.
      * @return Document verification entity.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)

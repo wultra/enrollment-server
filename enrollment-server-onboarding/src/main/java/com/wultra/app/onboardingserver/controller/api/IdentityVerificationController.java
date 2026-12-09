@@ -258,9 +258,9 @@ public class IdentityVerificationController {
 
         final DocumentVerifyRequest requestObject = request.getRequestObject();
         logger.info("Verify document initiated", action("verifyDocument"), stateInitiated(), kv("processId", requestObject.processId()));
-        final Response response = identityVerificationRestService.verifyDocument(requestObject, encryptionContext, apiAuthentication);
+        identityVerificationRestService.verifyDocument(requestObject, encryptionContext, apiAuthentication);
         logger.info("Verify document succeeded", action("verifyDocument"), stateSucceeded());
-        return response;
+        return new Response();
     }
 
     /**
