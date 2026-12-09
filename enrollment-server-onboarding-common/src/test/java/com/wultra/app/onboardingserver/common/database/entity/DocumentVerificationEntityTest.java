@@ -17,9 +17,11 @@
  */
 package com.wultra.app.onboardingserver.common.database.entity;
 
+import com.wultra.app.enrollmentserver.model.enumeration.CardSide;
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import org.junit.jupiter.api.Test;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -55,6 +57,27 @@ class DocumentVerificationEntityTest {
         final Optional<DocumentVerificationEntity> result = DocumentVerificationEntity.filterPreferredDocumentWithPhoto(input);
 
         assertFalse(result.isPresent());
+    }
+
+    @Test
+    void testEquals_sessionDocumentsWithoutFilename() {
+        final Date created = new Date(1_000_000L);
+        final DocumentVerificationEntity first = createSessionDocument(created);
+        final DocumentVerificationEntity sameCreated = createSessionDocument(created);
+        final DocumentVerificationEntity laterCreated = createSessionDocument(new Date(created.getTime() + 1000));
+
+        assertEquals(first, sameCreated);
+        assertEquals(first.hashCode(), sameCreated.hashCode());
+        assertNotEquals(first, laterCreated);
+    }
+
+    private static DocumentVerificationEntity createSessionDocument(final Date timestampCreated) {
+        final DocumentVerificationEntity documentVerification = createDocumentVerification(DocumentType.ID_CARD);
+        documentVerification.setSide(CardSide.FRONT);
+        documentVerification.setFilename(null);
+        documentVerification.setProviderSessionId("session-1");
+        documentVerification.setTimestampCreated(timestampCreated);
+        return documentVerification;
     }
 
     private static DocumentVerificationEntity createDocumentVerification(final DocumentType documentType) {

@@ -13,3 +13,23 @@ see [ReadID](./Configuration-Verification-Providers.md#readid). It requires the 
 `serverAccessKey` and `sdkAccessKey`, the property `sdkBaseUrl` is optional. Switch the provider only when no onboarding process is
 in the `VERIFICATION_IN_PROGRESS` state. When using the ReadID provider, the operator must configure the onboarding process
 with `sideCount: 1` and without `DRIVING_LICENSE`, this is not enforced by the server.
+
+
+## Provider Sessions for SDK Based Document Verification
+
+Providers whose mobile SDK uploads documents directly to the provider (e.g. ReadID NFC) are supported through provider sessions,
+see [Onboarding API](./Onboarding-API.md#document-verification-by-provider-sdk) for the new `POST /api/identity/document/verify` endpoint and the SPI.
+
+
+### Database
+
+The table `es_document_verification` has a new nullable column `provider_session_id VARCHAR(128)` and `filename` is now nullable.
+Use the Liquibase changelog or `docs/sql/{postgresql,oracle}/onboarding/migration_2.2.0_2.4.0.sql`.
+
+Downgrade to `2.3.x` is not supported once documents uploaded by a provider SDK exist, because the automatic rollback of the `filename` change fails.
+
+
+### Behavior Change
+
+`/api/identity/document/init-sdk` no longer calls the provider when the identity verification does not exist. For providers with provider session support
+(including the mock provider), it is allowed only in the document upload phase of the given process, otherwise `400`.

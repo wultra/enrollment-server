@@ -106,7 +106,7 @@ public class WultraMockDocumentVerificationProvider implements DocumentVerificat
 
     @Override
     public DocumentsSubmitResult submitDocuments(OwnerId id, List<SubmittedDocument> documents) throws DocumentVerificationException {
-        if (documents.stream().anyMatch(doc -> "throw.exception".equals(doc.getPhoto().getFilename()))) {
+        if (documents.stream().anyMatch(doc -> doc.getProviderSessionId() == null && "throw.exception".equals(doc.getPhoto().getFilename()))) {
             throw new DocumentVerificationException("Filename to throw an exception is present in documents.");
         }
 
@@ -125,6 +125,11 @@ public class WultraMockDocumentVerificationProvider implements DocumentVerificat
 
         logger.info("Mock - submitted documents, asyncProcessingEnabled={}, {}", asyncProcessingEnabled, id);
         return result;
+    }
+
+    @Override
+    public boolean supportsProviderSession() {
+        return true;
     }
 
     @Override
@@ -243,7 +248,13 @@ public class WultraMockDocumentVerificationProvider implements DocumentVerificat
         submitResult.setUploadId(uploadedDocId);
         submitResult.setValidationResult("{\"validationResult\": { \"data\": \"" + docId + "\" } }");
 
-        if (!asyncProcessingEnabled) {
+        if (document.getProviderSessionId() != null) {
+            if (document.getProviderSessionId().contains("reject")) {
+                submitResult.setRejectReason("Rejected by mock provider session");
+            } else {
+                submitResult.setExtractedData("{\"extracted\": \"data-" + uploadedDocId + "\"}");
+            }
+        } else if (!asyncProcessingEnabled) {
             final String filename = document.getPhoto().getFilename();
             if (document.getSide() != null && !filename.contains(document.getSide().name().toLowerCase())) {
                 submitResult.setRejectReason("Different document side than expected");

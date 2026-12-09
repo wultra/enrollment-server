@@ -28,6 +28,7 @@ import com.wultra.app.onboardingserver.errorhandling.DocumentSubmitException;
 import com.wultra.app.onboardingserver.impl.service.IdentityVerificationRestService;
 import com.wultra.app.onboardingserver.impl.service.IdentityVerificationTargetActivationService;
 import com.wultra.core.rest.model.base.request.ObjectRequest;
+import com.wultra.core.rest.model.base.response.ErrorResponse;
 import com.wultra.core.rest.model.base.response.ObjectResponse;
 import com.wultra.core.rest.model.base.response.Response;
 import com.wultra.security.powerauth.crypto.lib.enums.PowerAuthCodeType;
@@ -43,6 +44,9 @@ import com.wultra.security.powerauth.rest.api.spring.exception.PowerAuthEncrypti
 import com.wultra.security.powerauth.rest.api.spring.exception.authentication.PowerAuthTokenInvalidException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -222,6 +226,40 @@ public class IdentityVerificationController {
         logger.info("Init verification sdk initiated", action("initVerificationSdk"), stateInitiated(), kv("processId", requestObject.getProcessId()));
         final var response = identityVerificationRestService.initVerificationSdk(requestObject, encryptionContext, apiAuthentication);
         logger.info("Init verification sdk succeeded", action("initVerificationSdk"), stateSucceeded());
+        return response;
+    }
+
+    /**
+     * Verify a document uploaded by a provider SDK.
+     *
+     * @param request Document verify request.
+     * @param encryptionContext Encryption context.
+     * @param apiAuthentication PowerAuth authentication.
+     * @return Empty response, the result is available in the document status.
+     */
+    @Operation(
+            summary = "Verify a document uploaded by a provider SDK",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Document successfully submitted for verification"),
+                    @ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+                    @ApiResponse(responseCode = "429", description = "Reached limit for document uploads", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            }
+    )
+    @PostMapping("document/verify")
+    @PowerAuthEncryption(scope = EncryptionScope.ACTIVATION_SCOPE)
+    @PowerAuthToken(authenticationCodeType = {
+            PowerAuthCodeType.POSSESSION
+    })
+    public Response verifyDocument(
+            @NotNull @EncryptedRequestBody @Valid final ObjectRequest<DocumentVerifyRequest> request,
+            @Parameter(hidden = true) final EncryptionContext encryptionContext,
+            @Parameter(hidden = true) final PowerAuthApiAuthentication apiAuthentication)
+            throws PowerAuthAuthenticationException, PowerAuthEncryptionException, DocumentSubmitException, OnboardingProcessException, IdentityVerificationLimitException, RemoteCommunicationException, IdentityVerificationException, OnboardingProcessLimitException {
+
+        final DocumentVerifyRequest requestObject = request.getRequestObject();
+        logger.info("Verify document initiated", action("verifyDocument"), stateInitiated(), kv("processId", requestObject.processId()));
+        final Response response = identityVerificationRestService.verifyDocument(requestObject, encryptionContext, apiAuthentication);
+        logger.info("Verify document succeeded", action("verifyDocument"), stateSucceeded());
         return response;
     }
 
