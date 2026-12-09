@@ -17,8 +17,9 @@ with `sideCount: 1` and without `DRIVING_LICENSE`, this is not enforced by the s
 
 ## Provider Sessions for SDK Based Document Verification
 
-Providers whose mobile SDK uploads documents directly to the provider (e.g. ReadID NFC) are supported through provider sessions,
-see [Onboarding API](./Onboarding-API.md#document-verification-by-provider-sdk) for the new `POST /api/identity/document/verify` endpoint and the SPI.
+Providers whose mobile SDK uploads documents directly to the provider are supported through provider sessions.
+Currently only the mock provider implements it, ReadID NFC support is not implemented yet and `/api/identity/document/verify` returns `400` for ReadID.
+See [Onboarding API](./Onboarding-API.md#document-verification-by-provider-sdk) for the new `POST /api/identity/document/verify` endpoint and the SPI.
 
 
 ### Database

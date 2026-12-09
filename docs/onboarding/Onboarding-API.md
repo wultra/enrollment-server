@@ -158,7 +158,7 @@ If configured, the system waits for the event from an external system to continu
 
 ### Document Verification by Provider SDK
 
-Providers with `DocumentVerificationProvider.supportsProviderSession()` (ReadID NFC, mock) verify documents uploaded by the mobile SDK directly to the provider.
+Providers with `DocumentVerificationProvider.supportsProviderSession()` verify documents uploaded by the mobile SDK directly to the provider. Currently only the mock provider supports it, the ReadID NFC support is not implemented yet and `/api/identity/document/verify` returns `400` for ReadID.
 
 - `POST` `/api/identity/document/verify` - encrypted in the activation scope and signed with the possession factor, same as `/api/v2/identity/document/submit`
 
@@ -186,7 +186,7 @@ Errors: `400` for an invalid request, wrong process or phase, unsupported type o
 Mobile application flow:
 
 1. Call `/api/identity/init`, then `/api/identity/document/init-sdk` (document upload phase only, once per identity verification) and configure the SDK.
-2. Run the SDK flow (ReadID: MRZ and NFC), call `/api/identity/document/verify`, then `/api/identity/document/status`; the last document of the type is the result:
+2. Run the SDK flow (e.g. MRZ and NFC reading), call `/api/identity/document/verify`, then `/api/identity/document/status`; the last document of the type is the result:
    - `ACCEPTED` - continue with the presence check,
    - `FAILED` - call verify again with the same session ID (at most twice), then repeat the SDK flow,
    - `REJECTED` - repeat the SDK flow.
