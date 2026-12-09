@@ -18,10 +18,12 @@
  */
 package com.wultra.app.onboardingserver.provider.model.request;
 
-import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.core.annotations.PublicApi;
 import lombok.Builder;
 import lombok.NonNull;
+
+import java.util.List;
 
 /**
  * {@link EventData} for {@link EventType#PRESENCE_CHECK_FINISHED}.
@@ -36,7 +38,7 @@ public record PresenceCheckFinishedEventData(
         @NonNull EventStatus status,
         String rejectReason,
         String errorDetail,
-        PresenceCheckDetails details,
+        List<PresenceCheckDetail> details,
         @NonNull String provider,
         @NonNull Integer score,
         PresenceCheckResult presenceCheckResult

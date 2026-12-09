@@ -220,17 +220,10 @@ class ProcessEventRequestDtoSerializationTest {
                         .status("REJECTED")
                         .rejectReason("Rejected by provider")
                         .provider("iProov")
-                        .details(PresenceCheckFinishedEventDataDto.Details.builder()
-                                .failCategories(List.of("user_related_issue"))
-                                .feedbackCodes(List.of("user_obscured_face"))
-                                .signals(PresenceCheckFinishedEventDataDto.Signals.builder()
-                                        .antiSpoofing(true)
-                                        .frameQuality(PresenceCheckFinishedEventDataDto.FrameQuality.builder()
-                                                .blur("not_available")
-                                                .lighting("Poor")
-                                                .build())
-                                        .build())
-                                .build())
+                        .details(List.of(
+                                new PresenceCheckFinishedEventDataDto.Detail("fail_categories", "user_related_issue", null),
+                                new PresenceCheckFinishedEventDataDto.Detail("feedback_codes", "user_obscured_face", null),
+                                new PresenceCheckFinishedEventDataDto.Detail("signals", "matching", "Fail")))
                         .build())
                 .build());
 
@@ -238,14 +231,13 @@ class ProcessEventRequestDtoSerializationTest {
                 .path("eventData").path("presenceCheck");
         assertEquals("Rejected by provider", node.path("rejectReason").asString());
         final var details = node.path("details");
-        assertEquals("user_related_issue", details.path("failCategories").path(0).asString());
-        assertEquals("user_obscured_face", details.path("feedbackCodes").path(0).asString());
-        final var signals = details.path("signals");
-        assertTrue(signals.path("antiSpoofing").asBoolean());
-        assertTrue(signals.path("matching").isMissingNode());
-        assertEquals("not_available", signals.path("frameQuality").path("blur").asString());
-        assertEquals("Poor", signals.path("frameQuality").path("lighting").asString());
-        assertTrue(signals.path("frameQuality").path("pose").isMissingNode());
+        assertEquals(3, details.size());
+        assertEquals("fail_categories", details.path(0).path("type").asString());
+        assertEquals("user_related_issue", details.path(0).path("code").asString());
+        assertTrue(details.path(0).path("message").isMissingNode());
+        assertEquals("signals", details.path(2).path("type").asString());
+        assertEquals("matching", details.path(2).path("code").asString());
+        assertEquals("Fail", details.path(2).path("message").asString());
     }
 
     @Test
@@ -255,21 +247,14 @@ class ProcessEventRequestDtoSerializationTest {
         dto.setEventData(PresenceCheckFinishedEventDataDto.builder()
                 .presenceCheck(PresenceCheckFinishedEventDataDto.PresenceCheck.builder()
                         .status("REJECTED")
-                        .details(PresenceCheckFinishedEventDataDto.Details.builder()
-                                .failCategories(List.of())
-                                .feedbackCodes(List.of())
-                                .signals(PresenceCheckFinishedEventDataDto.Signals.builder().build())
-                                .build())
+                        .details(List.of())
                         .build())
                 .build());
 
         final var details = objectMapper.readTree(objectMapper.writeValueAsString(dto))
                 .path("eventData").path("presenceCheck").path("details");
-        assertTrue(details.path("failCategories").isArray());
-        assertEquals(0, details.path("failCategories").size());
-        assertTrue(details.path("feedbackCodes").isArray());
-        assertTrue(details.path("signals").isObject());
-        assertEquals(0, details.path("signals").size());
+        assertTrue(details.isArray());
+        assertEquals(0, details.size());
     }
 
     private void assertJsonEquals(final String expected, final String actual) {

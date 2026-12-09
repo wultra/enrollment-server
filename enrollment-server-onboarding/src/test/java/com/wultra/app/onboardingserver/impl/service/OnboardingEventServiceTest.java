@@ -24,7 +24,7 @@ import com.wultra.app.enrollmentserver.model.enumeration.OnboardingStatus;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
 import com.wultra.app.enrollmentserver.model.integration.Image;
-import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
 import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
@@ -618,9 +618,7 @@ class OnboardingEventServiceTest {
         when(onboardingProvider.processEvent(any())).thenReturn(ProcessEventResponse.builder().build());
         when(commonOnboardingService.findProcess("p1")).thenReturn(createProcess(OnboardingStatus.FINISHED));
 
-        final PresenceCheckDetails details = PresenceCheckDetails.builder()
-                .signals(PresenceCheckDetails.Signals.builder().antiSpoofing(true).build())
-                .build();
+        final List<PresenceCheckDetail> details = List.of(PresenceCheckDetail.failedSignal("matching"));
         final PresenceCheckResult result = new PresenceCheckResult();
         result.setStatus(PresenceCheckStatus.REJECTED);
         result.setRejectReason("Rejected by provider");

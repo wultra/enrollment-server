@@ -16,7 +16,7 @@
  */
 package com.wultra.app.onboardingserver.impl.service;
 
-import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,79 +32,35 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PresenceCheckServiceAuditDetailsTest {
 
     @Test
-    void testCreateAuditDetails_onlyFailedSignals() {
-        final var details = PresenceCheckDetails.builder()
-                .signals(PresenceCheckDetails.Signals.builder()
-                        .antiSpoofing(true)
-                        .matching(false)
-                        .singleFaceFound(null)
-                        .faceConsistent(false)
-                        .build())
-                .build();
+    void testCreateAuditDetails_allKinds() {
+        final var details = List.of(
+                PresenceCheckDetail.failCategory("user_related_issue"),
+                PresenceCheckDetail.feedbackCode("user_glasses"),
+                PresenceCheckDetail.failedSignal("matching"));
 
-        final Map<String, Object> result = PresenceCheckService.createAuditDetails(details);
+        final var result = PresenceCheckService.createAuditDetails(details);
 
-        assertEquals(Map.of("matching", false, "faceConsistent", false), result.get("signals"));
+        assertEquals(
+                List.of(
+                        mapOf("fail_categories", "user_related_issue", null),
+                        mapOf("feedback_codes", "user_glasses", null),
+                        mapOf("signals", "matching", "Fail")),
+                result);
     }
 
     @Test
-    void testCreateAuditDetails_codesIncluded() {
-        final var details = PresenceCheckDetails.builder()
-                .failCategories(List.of("user_related_issue"))
-                .feedbackCodes(List.of("user_glasses"))
-                .signals(PresenceCheckDetails.Signals.builder().build())
-                .build();
-
-        final Map<String, Object> result = PresenceCheckService.createAuditDetails(details);
-
-        assertEquals(List.of("user_related_issue"), result.get("failCategories"));
-        assertEquals(List.of("user_glasses"), result.get("feedbackCodes"));
+    void testCreateAuditDetails_empty() {
+        assertEquals(List.of(), PresenceCheckService.createAuditDetails(List.of()));
     }
 
     @Test
-    void testCreateAuditDetails_missingCodes_emptyLists() {
-        final var details = PresenceCheckDetails.builder()
-                .signals(PresenceCheckDetails.Signals.builder().build())
-                .build();
-
-        final Map<String, Object> result = PresenceCheckService.createAuditDetails(details);
-
-        assertEquals(List.of(), result.get("failCategories"));
-        assertEquals(List.of(), result.get("feedbackCodes"));
+    void testCreateAuditDetails_null_empty() {
+        assertEquals(List.of(), PresenceCheckService.createAuditDetails(null));
     }
 
-    @Test
-    void testCreateAuditDetails_frameQuality_onlyPoorIsFailure() {
-        final var details = PresenceCheckDetails.builder()
-                .signals(PresenceCheckDetails.Signals.builder()
-                        .frameQuality(PresenceCheckDetails.FrameQuality.builder()
-                                .blur("not_available")
-                                .pose("Acceptable")
-                                .lighting("Poor")
-                                .build())
-                        .build())
-                .build();
-
-        final Map<String, Object> result = PresenceCheckService.createAuditDetails(details);
-
-        assertEquals(Map.of("frameQuality", Map.of("lighting", "Poor")), result.get("signals"));
-    }
-
-    @Test
-    void testCreateAuditDetails_nothingFailed_emptySignals() {
-        final var details = PresenceCheckDetails.builder()
-                .signals(PresenceCheckDetails.Signals.builder()
-                        .antiSpoofing(true)
-                        .frameQuality(PresenceCheckDetails.FrameQuality.builder()
-                                .blur("Good")
-                                .pose(null)
-                                .lighting("not_available")
-                                .build())
-                        .build())
-                .build();
-
-        final Map<String, Object> result = PresenceCheckService.createAuditDetails(details);
-
-        assertEquals(Map.of(), result.get("signals"));
+    private static Map<String, String> mapOf(final String type, final String code, final String message) {
+        return message == null
+                ? Map.of("type", type, "code", code)
+                : Map.of("type", type, "code", code, "message", message);
     }
 }

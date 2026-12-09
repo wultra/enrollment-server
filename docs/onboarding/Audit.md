@@ -519,21 +519,15 @@ Liveness data was uploaded to the presence check provider by calling the `POST /
 
 The server received the result of the presence check verification.
 
-When the presence check is rejected by iProov, the audit contains the `details` parameter with `failCategories`, `feedbackCodes` and `signals`.
-Unlike the `PRESENCE_CHECK_FINISHED` event, `signals` contains only the failed ones: an explicit `false` and frame quality items with value `Poor`.
-Signals that are missing, `not_available`, `Good` or `Acceptable` are not listed, so `signals` can be an empty object.
+When the presence check is rejected by iProov, the audit contains the `details` parameter with the same list of items as the `PRESENCE_CHECK_FINISHED` event,
+see [Events](./Events.md#details-of-presence-check-rejection). Only the failed signals are listed.
 
 ```json
-{
-    "failCategories": ["user_related_issue"],
-    "feedbackCodes": ["user_obscured_face"],
-    "signals": {
-        "matching": false,
-        "frameQuality": {
-            "lighting": "Poor"
-        }
-    }
-}
+[
+    {"type": "fail_categories", "code": "user_related_issue"},
+    {"type": "feedback_codes", "code": "user_obscured_face"},
+    {"type": "signals", "code": "matching", "message": "Fail"}
+]
 ```
 
 

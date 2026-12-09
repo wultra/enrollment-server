@@ -23,7 +23,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
-import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.PresenceCheckException;
@@ -107,17 +107,12 @@ class IProovPresenceCheckProviderTest {
         assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
         assertEquals("Rejected by provider", result.getRejectReason());
         assertNull(result.getErrorDetail());
-        final PresenceCheckDetails details = result.getDetails();
-        assertNotNull(details);
-        assertEquals(List.of("user_related_issue"), details.failCategories());
-        assertEquals(List.of("user_obscured_face"), details.feedbackCodes());
-        final PresenceCheckDetails.Signals signals = details.signals();
-        assertEquals(Boolean.TRUE, signals.antiSpoofing());
-        assertEquals(Boolean.TRUE, signals.matching());
-        assertEquals(Boolean.TRUE, signals.singleFaceFound());
-        assertEquals(Boolean.TRUE, signals.faceConsistent());
-        assertEquals("not_available", signals.frameQuality().blur());
-        assertEquals("Poor", signals.frameQuality().lighting());
+        assertEquals(
+                List.of(
+                        PresenceCheckDetail.failCategory("user_related_issue"),
+                        PresenceCheckDetail.feedbackCode("user_obscured_face"),
+                        PresenceCheckDetail.failedSignal("multiple_faces-single_face")),
+                result.getDetails());
     }
 
     @Test
@@ -129,12 +124,7 @@ class IProovPresenceCheckProviderTest {
         final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
 
         assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
-        final PresenceCheckDetails details = result.getDetails();
-        assertNotNull(details);
-        assertEquals(List.of(), details.failCategories());
-        assertEquals(List.of(), details.feedbackCodes());
-        assertNull(details.signals().antiSpoofing());
-        assertNull(details.signals().frameQuality());
+        assertEquals(List.of(), result.getDetails());
     }
 
     @Test
@@ -157,23 +147,28 @@ class IProovPresenceCheckProviderTest {
         final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
 
         assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
-        assertEquals(List.of(), result.getDetails().failCategories());
-        assertEquals(List.of("user_glasses"), result.getDetails().feedbackCodes());
+        assertEquals(List.of(PresenceCheckDetail.feedbackCode("user_glasses")), result.getDetails());
     }
 
     @Test
-    void testGetResult_rejectedWithUnknownFrameQuality_valueIsNull() throws Exception {
+    void testGetResult_rejectedWithAllSignalsFailed_allListed() throws Exception {
         stubBody("""
-                {"passed": false, "signals": {"return_frame_quality": {"blur": "unknown_value", "pose": "Poor", "lighting": "Good"}}}
+                {"passed": false, "signals": {
+                    "anti_spoofing": {"passed": false},
+                    "matching": {"passed": false},
+                    "multiple_faces": {"single_face": {"found": false}, "face_consistent": {"passed": false}},
+                    "return_frame_quality": {"blur": "Poor"}}}
                 """);
 
         final PresenceCheckResult result = tested.getResult(ownerId, sessionInfo);
 
-        assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
-        final PresenceCheckDetails.FrameQuality quality = result.getDetails().signals().frameQuality();
-        assertNull(quality.blur());
-        assertEquals("Poor", quality.pose());
-        assertEquals("Good", quality.lighting());
+        assertEquals(
+                List.of(
+                        PresenceCheckDetail.failedSignal("anti_spoofing"),
+                        PresenceCheckDetail.failedSignal("matching"),
+                        PresenceCheckDetail.failedSignal("multiple_faces-single_face"),
+                        PresenceCheckDetail.failedSignal("multiple_faces-face_consistent")),
+                result.getDetails());
     }
 
     @Test

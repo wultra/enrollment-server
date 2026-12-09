@@ -28,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -192,13 +193,13 @@ public class AuditService {
      * Audit the presence check provider result with diagnostic details at info level.
      *
      * @param identityVerification identity verification
-     * @param details diagnostic details of the result, e.g. failed signals and feedback codes
+     * @param details diagnostic details of the result, list of items with {@code type}, {@code code} and {@code message}
      * @param message message, arguments may be put to via template {@code {}}
      * @param args message arguments
      */
     public void auditPresenceCheckProvider(
             final IdentityVerificationEntity identityVerification,
-            final Map<String, Object> details,
+            final List<Map<String, String>> details,
             final String message,
             final Object... args) {
 

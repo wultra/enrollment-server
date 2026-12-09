@@ -132,7 +132,7 @@ public class PresenceCheckService {
         final SessionInfo sessionInfo = updateSessionInfo(ownerId, idVerification, Map.of(SessionInfo.ATTRIBUTE_TIMESTAMP_LAST_USED, ownerId.getTimestamp()));
         final PresenceCheckResult result = presenceCheckProvider.getResult(ownerId, sessionInfo);
         final String auditMessage = "Got presence check result: {}, rejectReason: {} for user: {}";
-        final Map<String, Object> auditDetails = createAuditDetails(result.getDetails());
+        final List<Map<String, String>> auditDetails = createAuditDetails(result.getDetails());
         auditService.auditPresenceCheckProvider(idVerification, auditDetails, auditMessage, result.getStatus(), result.getRejectReason(), ownerId.getUserId());
 
         // Evaluate the result
@@ -359,48 +359,24 @@ public class PresenceCheckService {
     }
 
     /**
-     * Creates audit details containing only the failed signals;
-     * {@code null}, {@code not_available}, {@code Good} and {@code Acceptable} are not failures.
+     * Creates audit details, a list of the fail categories, feedback codes and failed signals.
      */
-    static Map<String, Object> createAuditDetails(final PresenceCheckDetails details) {
+    static List<Map<String, String>> createAuditDetails(final List<PresenceCheckDetail> details) {
         if (details == null) {
-            return Collections.emptyMap();
+            return Collections.emptyList();
         }
 
-        final PresenceCheckDetails.Signals signals = details.signals();
-        final Map<String, Object> failedSignals = new LinkedHashMap<>();
-        putIfFailed(failedSignals, "antiSpoofing", signals.antiSpoofing());
-        putIfFailed(failedSignals, "matching", signals.matching());
-        putIfFailed(failedSignals, "singleFaceFound", signals.singleFaceFound());
-        putIfFailed(failedSignals, "faceConsistent", signals.faceConsistent());
-
-        final PresenceCheckDetails.FrameQuality quality = signals.frameQuality();
-        if (quality != null) {
-            final Map<String, Object> poorQuality = new LinkedHashMap<>();
-            putIfPoor(poorQuality, "blur", quality.blur());
-            putIfPoor(poorQuality, "pose", quality.pose());
-            putIfPoor(poorQuality, "lighting", quality.lighting());
-            if (!poorQuality.isEmpty()) {
-                failedSignals.put("frameQuality", poorQuality);
-            }
-        }
-
-        return Map.of(
-                "failCategories", details.failCategories(),
-                "feedbackCodes", details.feedbackCodes(),
-                "signals", failedSignals);
-    }
-
-    private static void putIfFailed(final Map<String, Object> target, final String name, final Boolean value) {
-        if (Boolean.FALSE.equals(value)) {
-            target.put(name, false);
-        }
-    }
-
-    private static void putIfPoor(final Map<String, Object> target, final String name, final String value) {
-        if (PresenceCheckDetails.FrameQuality.POOR.equals(value)) {
-            target.put(name, value);
-        }
+        return details.stream()
+                .map(it -> {
+                    final Map<String, String> item = new LinkedHashMap<>();
+                    item.put("type", it.type().getValue());
+                    item.put("code", it.code());
+                    if (it.message() != null) {
+                        item.put("message", it.message());
+                    }
+                    return item;
+                })
+                .toList();
     }
 
     private void evaluatePresenceCheckResult(OwnerId ownerId,

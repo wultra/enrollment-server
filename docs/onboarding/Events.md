@@ -199,7 +199,7 @@ This contains the results of the verification provider.
 | `status`                    | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                     |
 | `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `details`. |
 | `errorDetail`               | String | Error detail in case of `status` is `FAILED`. Otherwise is `null`.                                                                                                                                        |
-| `details`                   | Object | Diagnostics of the rejection, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`.                       |
+| `details`                   | Array  | Diagnostics of the rejection, a list of items, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`.                       |
 | `provider`                  | String | Name of the configured external biometry/presence-check provider. For example, `iProov`.                                                                                                                  |
 | `score`                     | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                               |
 | `presenceCheckResult.frame` | String | Photo/image from the biometry session, encoded in base64.                                                                                                                                                 |
@@ -209,43 +209,36 @@ This contains the results of the verification provider.
 
 The `details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
 It is `null` for `ACCEPTED`, `FAILED` and for providers that do not support diagnostics (for example Innovatrics).
-For an iProov rejection it is always present; when iProov returns no codes and no signals, it is `{"failCategories": [], "feedbackCodes": [], "signals": {}}`.
+For an iProov rejection it is always present; when iProov returns no codes and no failed signals, it is an empty array.
+
+The structure is a flat list, analogous to `details` of the document verification.
 
 ```json
 {
-    "details": {
-        "failCategories": ["user_related_issue"],
-        "feedbackCodes": ["user_obscured_face"],
-        "signals": {
-            "antiSpoofing": true,
-            "matching": true,
-            "singleFaceFound": true,
-            "faceConsistent": true,
-            "frameQuality": {
-                "blur": "not_available",
-                "pose": "not_available",
-                "lighting": "Poor"
-            }
-        }
-    }
+    "details": [
+        {"type": "fail_categories", "code": "user_related_issue"},
+        {"type": "feedback_codes", "code": "user_obscured_face"},
+        {"type": "signals", "code": "multiple_faces-single_face", "message": "Fail"}
+    ]
 }
 ```
 
-| Attribute                 | Type            | Description                                                                                                                                                                                                                 |
-|:--------------------------|:----------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `failCategories`          | Array of String | iProov `fail_categories`, a high-level category of the failure: `error`, `network_timeout`, `suspected_attack` or `user_related_issue`. Empty array when iProov did not return any.                                         |
-| `feedbackCodes`           | Array of String | iProov `feedback_codes`, a specific reason of the failure, for example `user_glasses`, `user_obscured_face`, `env_too_dark`, `suspected_presentation_attack` or `user_blocked`. Empty array when iProov did not return any. |
-| `signals`                 | Object          | iProov `signals`. Always present for a rejection; the attributes below are omitted when iProov did not return them, so it can be an empty object.                                                                           |
-| `signals.antiSpoofing`    | Boolean         | `anti_spoofing.passed`                                                                                                                                                                                                      |
-| `signals.matching`        | Boolean         | `matching.passed`                                                                                                                                                                                                           |
-| `signals.singleFaceFound` | Boolean         | `multiple_faces.single_face.found`                                                                                                                                                                                          |
-| `signals.faceConsistent`  | Boolean         | `multiple_faces.face_consistent.passed`                                                                                                                                                                                     |
-| `signals.frameQuality`    | Object          | `return_frame_quality` with `blur`, `pose` and `lighting`; the values are strings from iProov, for example `Good`, `Acceptable`, `Poor`, `not_available`.                                                                   |
+| Attribute | Type   | Description                                                                                                                                                       |
+|:----------|:-------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `type`    | String | Kind of the item: `fail_categories`, `feedback_codes` or `signals`.                                                                                               |
+| `code`    | String | Value of the item, see below.                                                                                                                                     |
+| `message` | String | `Fail` for `signals`, otherwise the attribute is omitted.                                                                                                           |
+
+| `type`            | `code`                                                                                                                                                                                                                             |
+|:------------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `fail_categories` | iProov `fail_categories`, a high-level category of the failure: `error`, `network_timeout`, `suspected_attack` or `user_related_issue`. One item per category.                                                                      |
+| `feedback_codes`  | iProov `feedback_codes`, a specific reason of the failure, for example `user_glasses`, `user_obscured_face`, `env_too_dark`, `suspected_presentation_attack` or `user_blocked`. One item per code.                                   |
+| `signals`         | A failed iProov signal (explicit `false`): `anti_spoofing`, `matching`, `multiple_faces-single_face` or `multiple_faces-face_consistent`. Signals that passed or were not returned by iProov are not listed.                       |
 
 The codes are intended for the integrator only. Values such as `suspected_*` and `user_blocked` must not be shown to the end user.
 A value unknown to the Onboarding Server (for example a code newly added by iProov) is skipped.
 
-The legacy iProov `reason` and the end-user `user_feedback_codes` (meant for the mobile SDK) are not used.
+The legacy iProov `reason`, the end-user `user_feedback_codes` (meant for the mobile SDK) and `return_frame_quality` are not used.
 
 
 ### Event data for PROCESS_FINISHED

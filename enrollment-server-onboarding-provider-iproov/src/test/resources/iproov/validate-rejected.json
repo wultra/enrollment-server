@@ -12,7 +12,7 @@
         },
         "multiple_faces": {
             "single_face": {
-                "found": true
+                "found": false
             },
             "face_consistent": {
                 "passed": true

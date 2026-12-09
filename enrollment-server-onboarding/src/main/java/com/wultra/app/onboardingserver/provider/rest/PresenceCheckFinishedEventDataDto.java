@@ -36,7 +36,7 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
             String status,
             String rejectReason,
             String errorDetail,
-            Details details,
+            List<Detail> details,
             String provider,
             Integer score,
             PresenceCheckResult presenceCheckResult
@@ -48,50 +48,17 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
     ) {}
 
     /**
-     * Diagnostic details of a rejected presence check.
+     * Diagnostic detail of a rejected presence check.
      *
-     * @param failCategories high-level categories of the failure, empty when not reported
-     * @param feedbackCodes  specific reasons of the failure, empty when not reported
-     * @param signals        detailed checks
-     */
-    @Builder
-    public record Details(
-            List<String> failCategories,
-            List<String> feedbackCodes,
-            Signals signals
-    ) {}
-
-    /**
-     * Detailed checks, values not reported by the provider are omitted.
-     *
-     * @param antiSpoofing    whether the anti-spoofing checks passed
-     * @param matching        whether the face matched the enrolled image
-     * @param singleFaceFound whether exactly one face was found
-     * @param faceConsistent  whether the same face was present during the whole transaction
-     * @param frameQuality    quality of the returned frame
+     * @param type    kind of the detail: {@code fail_categories}, {@code feedback_codes} or {@code signals}
+     * @param code    detail code
+     * @param message detail message, e.g. {@code Fail}, omitted when there is none
      */
     @Builder
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Signals(
-            Boolean antiSpoofing,
-            Boolean matching,
-            Boolean singleFaceFound,
-            Boolean faceConsistent,
-            FrameQuality frameQuality
-    ) {}
-
-    /**
-     * Quality of the returned frame.
-     *
-     * @param blur     quality of blur
-     * @param pose     quality of pose
-     * @param lighting quality of lighting
-     */
-    @Builder
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record FrameQuality(
-            String blur,
-            String pose,
-            String lighting
+    public record Detail(
+            String type,
+            String code,
+            String message
     ) {}
 }

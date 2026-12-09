@@ -21,8 +21,8 @@ Following system variables need to be defined:
 #### Manual test of a rejected presence check
 
 A rejection can be reliably triggered by taking the selfie with a hand covering one eye. The `PRESENCE_CHECK_FINISHED` event
-should then contain `status=REJECTED`, `rejectReason=Rejected by provider` and `details` with `failCategories`, `feedbackCodes` and `signals`.
-The audit message `Got presence check result` should contain the `details` parameter with the failed signals only.
+should then contain `status=REJECTED`, `rejectReason=Rejected by provider` and `details` with items of the types `fail_categories` and `feedback_codes`, possibly `signals`.
+The audit message `Got presence check result` should contain the `details` parameter with the same items.
 The mobile status API must still return only the generic `presenceCheckRejected`.
 
 

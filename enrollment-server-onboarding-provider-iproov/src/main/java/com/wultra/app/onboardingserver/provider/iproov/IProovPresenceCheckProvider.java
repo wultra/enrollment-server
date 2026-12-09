@@ -20,7 +20,7 @@ package com.wultra.app.onboardingserver.provider.iproov;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
-import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetails;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.PresenceCheckException;
@@ -43,7 +43,9 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Implementation of the {@link PresenceCheckProvider} with <a href="https://www.iproov.com/">iProov</a>.
@@ -255,41 +257,36 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         }
     }
 
-    // A missing signal means "not evaluated" and is therefore represented as null in the target object.
-    private static PresenceCheckDetails convertDetails(final ClaimValidateResponse source) {
+    // signals not reported by iProov are not failures, only the explicitly failed ones are listed
+    private static List<PresenceCheckDetail> convertDetails(final ClaimValidateResponse source) {
         final var signals = source.getSignals();
-        final var antiSpoofing = value(signals, ClaimValidateResponseSignals::getAntiSpoofing);
-        final var matching = value(signals, ClaimValidateResponseSignals::getMatching);
         final var multipleFaces = value(signals, ClaimValidateResponseSignals::getMultipleFaces);
-        final var singleFace = value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getSingleFace);
-        final var faceConsistent = value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getFaceConsistent);
-        final var quality = value(signals, ClaimValidateResponseSignals::getReturnFrameQuality);
 
-        final PresenceCheckDetails.Signals target = PresenceCheckDetails.Signals.builder()
-                .antiSpoofing(value(antiSpoofing, ClaimValidateResponseSignalsAntiSpoofing::getPassed))
-                .matching(value(matching, ClaimValidateResponseSignalsMatching::getPassed))
-                .singleFaceFound(value(singleFace, ClaimValidateResponseSignalsMultipleFacesSingleFace::getFound))
-                .faceConsistent(value(faceConsistent, ClaimValidateResponseSignalsMultipleFacesFaceConsistent::getPassed))
-                .frameQuality(convert(quality))
-                .build();
+        final Stream<PresenceCheckDetail> failedSignals = Stream.of(
+                        failedSignal(
+                                "anti_spoofing",
+                                value(value(signals, ClaimValidateResponseSignals::getAntiSpoofing), ClaimValidateResponseSignalsAntiSpoofing::getPassed)),
+                        failedSignal(
+                                "matching",
+                                value(value(signals, ClaimValidateResponseSignals::getMatching), ClaimValidateResponseSignalsMatching::getPassed)),
+                        failedSignal(
+                                "multiple_faces-single_face",
+                                value(value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getSingleFace), ClaimValidateResponseSignalsMultipleFacesSingleFace::getFound)),
+                        failedSignal(
+                                "multiple_faces-face_consistent",
+                                value(value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getFaceConsistent), ClaimValidateResponseSignalsMultipleFacesFaceConsistent::getPassed)))
+                .flatMap(Optional::stream);
 
-        return PresenceCheckDetails.builder()
-                .failCategories(values(source.getFailCategories(), ClaimValidateResponse.FailCategoriesEnum::getValue))
-                .feedbackCodes(values(source.getFeedbackCodes(), ClaimValidateResponse.FeedbackCodesEnum::getValue))
-                .signals(target)
-                .build();
+        return Stream.of(
+                        values(source.getFailCategories(), ClaimValidateResponse.FailCategoriesEnum::getValue).stream().map(PresenceCheckDetail::failCategory),
+                        values(source.getFeedbackCodes(), ClaimValidateResponse.FeedbackCodesEnum::getValue).stream().map(PresenceCheckDetail::feedbackCode),
+                        failedSignals)
+                .flatMap(Function.identity())
+                .toList();
     }
 
-    private static PresenceCheckDetails.FrameQuality convert(final ClaimValidateResponseSignalsReturnFrameQuality source) {
-        if (source == null) {
-            return null;
-        }
-
-        return PresenceCheckDetails.FrameQuality.builder()
-                .blur(value(source.getBlur(), ClaimValidateResponseSignalsReturnFrameQuality.BlurEnum::getValue))
-                .pose(value(source.getPose(), ClaimValidateResponseSignalsReturnFrameQuality.PoseEnum::getValue))
-                .lighting(value(source.getLighting(), ClaimValidateResponseSignalsReturnFrameQuality.LightingEnum::getValue))
-                .build();
+    private static Optional<PresenceCheckDetail> failedSignal(final String name, final Boolean passed) {
+        return Boolean.FALSE.equals(passed) ? Optional.of(PresenceCheckDetail.failedSignal(name)) : Optional.empty();
     }
 
     // null items mean a processing fault (or an unknown value mapped to null), they are skipped
