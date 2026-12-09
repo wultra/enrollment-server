@@ -28,12 +28,22 @@ import lombok.ToString;
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 @Data
-@ToString(of = {"documentId", "side", "type"})
+@ToString(of = {"documentId", "side", "type", "providerSessionId"})
 public class SubmittedDocument {
 
     private String documentId;
     private DocumentType type;
     private CardSide side;
     private Image photo;
+
+    /**
+     * Identifier of the provider session in which the provider SDK uploaded the document, {@code null} for photo-based documents.
+     */
+    private String providerSessionId;
+
+    /**
+     * Identifier of the onboarding process, set for documents with {@link #providerSessionId}.
+     */
+    private String processId;
 
 }

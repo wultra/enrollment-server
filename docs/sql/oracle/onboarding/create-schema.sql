@@ -392,3 +392,11 @@ ALTER TABLE es_onboarding_process ADD external_user_id VARCHAR2(256);
 
 -- Changeset enrollment-server-onboarding/2.2.x/20261119-add-identity-verification-process-id-index.xml::1::Lubos Racansky
 CREATE INDEX es_identity_verification_process_id_idx ON es_identity_verification(process_id);
+
+-- Changeset enrollment-server-onboarding/2.4.x/20261209-add-document-provider-session-id.xml::1::Roman Štrobl
+-- Add provider_session_id column to es_document_verification table
+ALTER TABLE es_document_verification ADD provider_session_id VARCHAR2(128);
+
+-- Changeset enrollment-server-onboarding/2.4.x/20261209-add-document-provider-session-id.xml::2::Roman Štrobl
+-- Make filename of es_document_verification nullable, documents uploaded by a provider SDK have no filename
+ALTER TABLE es_document_verification MODIFY filename NULL;

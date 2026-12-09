@@ -19,6 +19,7 @@
 package com.wultra.app.onboardingserver.impl.service;
 
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentSubmitV2Request;
+import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentVerifyRequest;
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.IdentityVerificationCleanupRequest;
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.IdentityVerificationStatusRequest;
 import com.wultra.app.enrollmentserver.api.model.onboarding.response.IdentityVerificationStatusResponse;
@@ -32,6 +33,7 @@ import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.EnrollmentServerTestApplication;
 import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.api.provider.PresenceCheckProvider;
+import com.wultra.app.onboardingserver.errorhandling.DocumentSubmitException;
 import com.wultra.security.powerauth.client.model.request.ListActivationFlagsRequest;
 import com.wultra.security.powerauth.client.model.response.ListActivationFlagsResponse;
 import com.wultra.security.powerauth.client.v4.PowerAuthClient;
@@ -54,8 +56,10 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -120,6 +124,24 @@ class IdentityVerificationRestServiceIntTest {
 
         // then
         assertEquals("OK", response.getStatus());
+    }
+
+    @Test
+    void testVerifyDocument_providerWithoutSessionSupport_documentSubmitException() throws Exception {
+        // given
+        final var request = DocumentVerifyRequest.builder()
+                .processId("b9d4cf32-3e3c-4bb1-8f66-5a3c91fe2f8b")
+                .type(DocumentType.ID_CARD)
+                .providerSessionId("session-1")
+                .build();
+        final var encryptionContext = new EncryptionContext(null, "b7717831-4ed3-4597-88c1-b4646b91a76f", null, null, null);
+        final var apiAuthentication = new PowerAuthApiAuthenticationImpl();
+
+        when(documentVerificationProvider.supportsProviderSession()).thenReturn(false);
+
+        // when & then
+        assertThrows(DocumentSubmitException.class, () -> tested.verifyDocument(request, encryptionContext, apiAuthentication));
+        verify(documentVerificationProvider, never()).submitDocuments(any(OwnerId.class), anyList());
     }
 
     @Test
