@@ -17,6 +17,7 @@
  */
 package com.wultra.app.enrollmentserver.model.integration;
 
+import lombok.Builder;
 import lombok.NonNull;
 
 /**
@@ -27,6 +28,7 @@ import lombok.NonNull;
  * @param message detail message, e.g. {@code Fail}
  * @author Lubos Racansky, lubos.racansky@wultra.com
  */
+@Builder
 public record DocumentVerificationDetail(
         @NonNull Type type,
         @NonNull String code,
@@ -62,6 +64,10 @@ public record DocumentVerificationDetail(
      * @return new detail
      */
     public static DocumentVerificationDetail failedCheck(final Type type, final String checkName) {
-        return new DocumentVerificationDetail(type, checkName, MESSAGE_FAIL);
+        return DocumentVerificationDetail.builder()
+                .type(type)
+                .code(checkName)
+                .message(MESSAGE_FAIL)
+                .build();
     }
 }

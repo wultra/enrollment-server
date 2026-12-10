@@ -772,7 +772,7 @@ class MicroblinkDocumentVerificationProviderTest {
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck"),
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "DataIntegrityCheck"),
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "DataIntegrityCheck"),
-                        new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, "MRZCheck", "NotPerformed")
+                        internalDetail("MRZCheck", "NotPerformed")
                 ),
                 details
         );
@@ -797,12 +797,20 @@ class MicroblinkDocumentVerificationProviderTest {
         // then
         assertEquals(
                 List.of(
-                        new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, "UnknownCheck", "Unknown"),
-                        new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, "NoResultCheck", "Unknown"),
-                        new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, "MissingCheck", "Unknown")
+                        internalDetail("UnknownCheck", "Unknown"),
+                        internalDetail("NoResultCheck", "Unknown"),
+                        internalDetail("MissingCheck", "Unknown")
                 ),
                 details
         );
+    }
+
+    private static DocumentVerificationDetail internalDetail(final String code, final String message) {
+        return DocumentVerificationDetail.builder()
+                .type(DocumentVerificationDetail.Type.INTERNAL)
+                .code(code)
+                .message(message)
+                .build();
     }
 
     @Test

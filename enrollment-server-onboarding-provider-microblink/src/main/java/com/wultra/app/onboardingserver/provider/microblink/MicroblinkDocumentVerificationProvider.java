@@ -227,7 +227,11 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
             final Map.Entry<String, DocumentVerificationResponse.CheckResult> entry) {
 
         final String checkResultValue = objectMapper.convertValue(entry.getValue(), String.class);
-        return new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, entry.getKey(), checkResultValue);
+        return DocumentVerificationDetail.builder()
+                .type(DocumentVerificationDetail.Type.INTERNAL)
+                .code(entry.getKey())
+                .message(checkResultValue)
+                .build();
     }
 
     @Override
