@@ -772,7 +772,34 @@ class MicroblinkDocumentVerificationProviderTest {
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck"),
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "DataIntegrityCheck"),
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "DataIntegrityCheck"),
-                        DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "MRZCheck")
+                        new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, "MRZCheck", "NotPerformed")
+                ),
+                details
+        );
+    }
+
+    @Test
+    void testEvaluateDetails_requiredCheckUnknownOrMissing_realStatus() {
+        // given
+        final var checksJson = """
+                [{"name": "Group", "result": "Pass", "type": "DetailedCheck",
+                  "checks": [
+                      {"name": "UnknownCheck", "result": "Unknown", "type": "Check"},
+                      {"name": "NoResultCheck", "type": "Check"}
+                  ]}]
+                """;
+        final var responseJson = buildMicroblinkResponseJson(RecommendedOutcome.ACCEPT, CheckResult.PASS, Type.ID, "[]", "[]", "[]", null, checksJson);
+        when(microblinkConfigProperties.getRequiredChecks()).thenReturn(List.of("UnknownCheck", "NoResultCheck", "MissingCheck"));
+
+        // when
+        final var details = provider.evaluateDetails(responseJson);
+
+        // then
+        assertEquals(
+                List.of(
+                        new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, "UnknownCheck", "Unknown"),
+                        new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, "NoResultCheck", "Unknown"),
+                        new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, "MissingCheck", "Unknown")
                 ),
                 details
         );

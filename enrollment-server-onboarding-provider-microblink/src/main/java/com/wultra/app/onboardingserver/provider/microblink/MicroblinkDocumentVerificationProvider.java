@@ -216,8 +216,8 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
                 .map(Map.Entry::getKey)
                 .map(name -> DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, name));
 
-        final var internalDetails = findFailedRequiredChecks(responseBody).stream()
-                .map(name -> DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, name));
+        final var internalDetails = findFailedRequiredChecks(responseBody).entrySet().stream()
+                .map(entry -> new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, entry.getKey(), objectMapper.convertValue(entry.getValue(), String.class)));
 
         return Stream.concat(providerDetails, internalDetails).toList();
     }
@@ -450,12 +450,13 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
      * among the 2nd level of the Microblink response {@code checks} tree.
      *
      * @param responseBody Microblink response body, may be {@code null}.
-     * @return names of failed required checks, empty when no {@code requiredChecks} are configured.
+     * @return names of failed required checks with their actual result ({@code UNKNOWN} for a missing check),
+     * empty when no {@code requiredChecks} are configured.
      */
-    private List<String> findFailedRequiredChecks(final DocumentVerificationResponse responseBody) {
+    private Map<String, DocumentVerificationResponse.CheckResult> findFailedRequiredChecks(final DocumentVerificationResponse responseBody) {
         final var requiredChecks = properties.getRequiredChecks();
         if (CollectionUtils.isEmpty(requiredChecks)) {
-            return List.of();
+            return Map.of();
         }
 
         final var checks = Optional.ofNullable(responseBody)
@@ -464,8 +465,19 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
         final var secondLevelCheckResults = flattenSecondLevelChecks(checks);
 
         return requiredChecks.stream()
-                .filter(name -> secondLevelCheckResults.get(name) != DocumentVerificationResponse.CheckResult.PASS)
-                .toList();
+                .distinct()
+                .collect(Collectors.toMap(
+                        name -> name,
+                        name -> secondLevelCheckResults.getOrDefault(name, DocumentVerificationResponse.CheckResult.UNKNOWN),
+                        (first, second) -> first,
+                        LinkedHashMap::new))
+                .entrySet().stream()
+                .filter(entry -> entry.getValue() != DocumentVerificationResponse.CheckResult.PASS)
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (first, second) -> first,
+                        LinkedHashMap::new));
     }
 
     /**
