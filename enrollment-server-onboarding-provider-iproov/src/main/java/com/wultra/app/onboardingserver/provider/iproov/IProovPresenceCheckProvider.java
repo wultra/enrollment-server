@@ -70,6 +70,11 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
 
     private static final String ALREADY_ENROLLED = ClientErrorResponse.ErrorEnum.ALREADY_ENROLLED.getValue();
 
+    private static final String SIGNAL_ANTI_SPOOFING = "anti_spoofing";
+    private static final String SIGNAL_MATCHING = "matching";
+    private static final String SIGNAL_MULTIPLE_FACES_SINGLE_FACE = "multiple_faces-single_face";
+    private static final String SIGNAL_MULTIPLE_FACES_FACE_CONSISTENT = "multiple_faces-face_consistent";
+
     private final ObjectMapper objectMapper;
 
     private final IProovRestApiService iProovRestApiService;
@@ -264,16 +269,16 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
 
         final Stream<PresenceCheckDetail> failedSignals = Stream.of(
                         failedSignal(
-                                "anti_spoofing",
+                                SIGNAL_ANTI_SPOOFING,
                                 value(value(signals, ClaimValidateResponseSignals::getAntiSpoofing), ClaimValidateResponseSignalsAntiSpoofing::getPassed)),
                         failedSignal(
-                                "matching",
+                                SIGNAL_MATCHING,
                                 value(value(signals, ClaimValidateResponseSignals::getMatching), ClaimValidateResponseSignalsMatching::getPassed)),
                         failedSignal(
-                                "multiple_faces-single_face",
+                                SIGNAL_MULTIPLE_FACES_SINGLE_FACE,
                                 value(value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getSingleFace), ClaimValidateResponseSignalsMultipleFacesSingleFace::getFound)),
                         failedSignal(
-                                "multiple_faces-face_consistent",
+                                SIGNAL_MULTIPLE_FACES_FACE_CONSISTENT,
                                 value(value(multipleFaces, ClaimValidateResponseSignalsMultipleFaces::getFaceConsistent), ClaimValidateResponseSignalsMultipleFacesFaceConsistent::getPassed)))
                 .flatMap(Optional::stream);
 
