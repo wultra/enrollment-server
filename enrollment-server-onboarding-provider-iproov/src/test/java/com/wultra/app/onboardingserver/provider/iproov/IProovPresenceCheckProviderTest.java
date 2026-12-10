@@ -22,11 +22,13 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
+import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.PresenceCheckException;
+import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
 import com.wultra.core.rest.client.base.RestClientException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +57,8 @@ class IProovPresenceCheckProviderTest {
 
     private static final String DUMMY_SENSITIVE_DATA = "top secret";
 
+    private static final String ENROL_TOKEN_RESPONSE = "{\"token\":\"enrolToken\",\"user_id\":\"user\"}";
+
     @Mock
     private IProovRestApiService restApiService;
 
@@ -63,6 +67,8 @@ class IProovPresenceCheckProviderTest {
     private final OwnerId ownerId = new OwnerId();
 
     private final SessionInfo sessionInfo = new SessionInfo();
+
+    private final Image photo = Image.builder().filename("FaceImage.jpg").data(new byte[]{1}).build();
 
     private final Logger providerLogger = (Logger) LoggerFactory.getLogger(IProovPresenceCheckProvider.class);
 
@@ -253,6 +259,32 @@ class IProovPresenceCheckProviderTest {
 
         assertFalse(e.getMessage().contains(DUMMY_SENSITIVE_DATA));
         assertNoLeakInLogs();
+    }
+
+    @Test
+    void testInitPresenceCheck_imageRejected_presenceCheckException() throws Exception {
+        stubEnrolFailure(HttpStatus.BAD_REQUEST, "{\"error\":\"no_face_found\"}");
+
+        final PresenceCheckException result = assertThrows(PresenceCheckException.class, () -> tested.initPresenceCheck(ownerId, photo));
+
+        assertTrue(result.getMessage().contains("no_face_found"), result.getMessage());
+        assertTrue(result.getMessage().contains("400"), result.getMessage());
+    }
+
+    @Test
+    void testInitPresenceCheck_enrolServerError_remoteCommunicationException() throws Exception {
+        stubEnrolFailure(HttpStatus.BAD_GATEWAY, "bad gateway");
+
+        final RemoteCommunicationException result = assertThrows(RemoteCommunicationException.class, () -> tested.initPresenceCheck(ownerId, photo));
+
+        assertTrue(result.getMessage().contains("bad gateway"), result.getMessage());
+        assertTrue(result.getMessage().contains("502"), result.getMessage());
+    }
+
+    private void stubEnrolFailure(final HttpStatus status, final String responseBody) throws Exception {
+        when(restApiService.generateEnrolToken(ownerId)).thenReturn(ResponseEntity.ok(ENROL_TOKEN_RESPONSE));
+        when(restApiService.enrolUserImageForToken("enrolToken", photo, ownerId))
+                .thenThrow(new RestClientException("Error", status, responseBody, null));
     }
 
     private void stubBody(final String body) throws Exception {
