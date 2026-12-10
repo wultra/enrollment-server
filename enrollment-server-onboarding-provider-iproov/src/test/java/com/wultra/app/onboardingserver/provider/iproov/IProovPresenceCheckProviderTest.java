@@ -57,7 +57,8 @@ class IProovPresenceCheckProviderTest {
 
     private static final String DUMMY_SENSITIVE_DATA = "top secret";
 
-    private static final String ENROL_TOKEN_RESPONSE = "{\"token\":\"enrolToken\",\"user_id\":\"user\"}";
+    private static final String ENROL_TOKEN_RESPONSE = """
+            {"token":"enrolToken","user_id":"user"}""";
 
     @Mock
     private IProovRestApiService restApiService;
@@ -263,7 +264,8 @@ class IProovPresenceCheckProviderTest {
 
     @Test
     void testInitPresenceCheck_imageRejected_presenceCheckException() throws Exception {
-        stubEnrolFailure(HttpStatus.BAD_REQUEST, "{\"error\":\"no_face_found\"}");
+        stubEnrolFailure(HttpStatus.BAD_REQUEST, """
+                {"error":"no_face_found"}""");
 
         final PresenceCheckException result = assertThrows(PresenceCheckException.class, () -> tested.initPresenceCheck(ownerId, photo));
 

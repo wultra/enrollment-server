@@ -190,7 +190,8 @@ class PresenceCheckServiceTest {
         final IdentityVerificationEntity identityVerification = new IdentityVerificationEntity();
         identityVerification.setPhase(PRESENCE_CHECK);
         identityVerification.setStatus(IN_PROGRESS);
-        identityVerification.setSessionInfo("{\"sessionAttributes\":{\"imageUploaded\":true}}");
+        identityVerification.setSessionInfo("""
+                {"sessionAttributes":{"imageUploaded":true}}""");
 
         when(identityVerificationService.findByOptional(ownerId)).thenReturn(Optional.of(identityVerification));
         when(presenceCheckProvider.startPresenceCheck(ownerId)).thenReturn(new SessionInfo());
