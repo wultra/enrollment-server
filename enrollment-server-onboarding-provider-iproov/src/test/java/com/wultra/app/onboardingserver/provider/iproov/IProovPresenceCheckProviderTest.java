@@ -283,6 +283,15 @@ class IProovPresenceCheckProviderTest {
         assertTrue(result.getMessage().contains("502"), result.getMessage());
     }
 
+    @Test
+    void testInitPresenceCheck_enrolRateLimited_remoteCommunicationException() throws Exception {
+        stubEnrolFailure(HttpStatus.TOO_MANY_REQUESTS, "too many requests");
+
+        final RemoteCommunicationException result = assertThrows(RemoteCommunicationException.class, () -> tested.initPresenceCheck(ownerId, photo));
+
+        assertTrue(result.getMessage().contains("429"), result.getMessage());
+    }
+
     private void stubEnrolFailure(final HttpStatus status, final String responseBody) throws Exception {
         when(restApiService.generateEnrolToken(ownerId)).thenReturn(ResponseEntity.ok(ENROL_TOKEN_RESPONSE));
         when(restApiService.enrolUserImageForToken("enrolToken", photo, ownerId))

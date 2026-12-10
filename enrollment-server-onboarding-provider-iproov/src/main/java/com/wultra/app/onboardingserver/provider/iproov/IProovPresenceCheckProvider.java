@@ -124,8 +124,8 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         } catch (RestClientException e) {
             final String message = String.format("Failed to enrol a user image to iProov, statusCode=%s, responseBody='%s', %s",
                     e.getStatusCode(), e.getResponse(), id);
-            // iProov rejected the request (e.g. no_face_found), a retry with the same image cannot succeed
-            if (e.getStatusCode().is4xxClientError()) {
+            // iProov rejected the request (e.g. no_face_found), a retry with the same image cannot succeed; rate limiting is transient
+            if (e.getStatusCode().is4xxClientError() && !HttpStatus.TOO_MANY_REQUESTS.equals(e.getStatusCode())) {
                 throw new PresenceCheckException(message, e);
             }
             throw new RemoteCommunicationException(message, e);
