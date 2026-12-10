@@ -43,6 +43,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -131,7 +132,9 @@ public class PresenceCheckService {
 
         final SessionInfo sessionInfo = updateSessionInfo(ownerId, idVerification, Map.of(SessionInfo.ATTRIBUTE_TIMESTAMP_LAST_USED, ownerId.getTimestamp()));
         final PresenceCheckResult result = presenceCheckProvider.getResult(ownerId, sessionInfo);
-        auditService.auditPresenceCheckProvider(idVerification, "Got presence check result: {}, rejectReason: {} for user: {}", result.getStatus(), result.getRejectReason(), ownerId.getUserId());
+        final String auditMessage = "Got presence check result: {}, rejectReason: {} for user: {}";
+        final List<Map<String, String>> auditDetails = createAuditDetails(result.getDetails());
+        auditService.auditPresenceCheckProvider(idVerification, auditDetails, auditMessage, result.getStatus(), result.getRejectReason(), ownerId.getUserId());
 
         // Evaluate the result
         if (result.getStatus() != PresenceCheckStatus.ACCEPTED) {
@@ -354,6 +357,29 @@ public class PresenceCheckService {
                     logger.warn("Unable to select a preferred source of person photo, selecting the first one, {}", ownerId);
                     return docsWithPhoto.get(0);
                 });
+    }
+
+    /**
+     * Creates audit details, a list of the fail categories, feedback codes and failed signals.
+     */
+    static List<Map<String, String>> createAuditDetails(final List<PresenceCheckDetail> details) {
+        if (details == null) {
+            return Collections.emptyList();
+        }
+
+        return details.stream()
+                .map(PresenceCheckService::convert)
+                .toList();
+    }
+
+    private static @NonNull Map<String, String> convert(final PresenceCheckDetail source) {
+        final Map<String, String> target = new LinkedHashMap<>();
+        target.put("type", source.type().getValue());
+        target.put("code", source.code());
+        if (source.message() != null) {
+            target.put("message", source.message());
+        }
+        return target;
     }
 
     private void evaluatePresenceCheckResult(OwnerId ownerId,

@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.presencecheck.mock.provider;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.provider.PresenceCheckProvider;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -92,6 +94,9 @@ public class WultraMockPresenceCheckProvider implements PresenceCheckProvider {
             final PresenceCheckResult result = new PresenceCheckResult();
             result.setStatus(PresenceCheckStatus.REJECTED);
             result.setRejectReason("User ID ends with " + USER_ID_SUFFIX_REJECTED);
+            result.setDetails(List.of(
+                    PresenceCheckDetail.failCategory("user_related_issue"),
+                    PresenceCheckDetail.feedbackCode("user_obscured_face")));
             return result;
         } else if (userId != null && userId.endsWith(USER_ID_SUFFIX_FAILED)) {
             logger.info("Mock - provided failed result, {}", id);

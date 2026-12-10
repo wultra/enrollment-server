@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests verifying that {@link ProcessEventRequestDto} serializes
@@ -56,7 +57,7 @@ class ProcessEventRequestDtoSerializationTest {
     }
 
     @Test
-    void testSerializeProcessFinished() throws Exception {
+    void testSerializeProcessFinished() {
         final var dto = new ProcessEventRequestDto();
         dto.setId("790c5d2d-0a30-4850-9fc8-b3889563d833");
         dto.setTimestamp(OffsetDateTime.parse("2026-06-17T10:46:15Z").toInstant());
@@ -108,7 +109,7 @@ class ProcessEventRequestDtoSerializationTest {
     }
 
     @Test
-    void testSerializeDocumentVerificationFinished() throws Exception {
+    void testSerializeDocumentVerificationFinished() {
         final var dto = new ProcessEventRequestDto();
         dto.setProcessId("p1");
         dto.setProcessType("onboarding");
@@ -147,20 +148,20 @@ class ProcessEventRequestDtoSerializationTest {
 
         // verify event data shape only (other generic fields covered by previous test)
         final var node = objectMapper.readTree(json).path("eventData").path("documentVerification");
-        assertEquals("dv-1", node.path("documentVerificationId").asText());
-        assertEquals("d-1", node.path("documentId").asText());
-        assertEquals("ACCEPTED", node.path("status").asText());
-        assertEquals("Microblink", node.path("provider").asText());
+        assertEquals("dv-1", node.path("documentVerificationId").asString());
+        assertEquals("d-1", node.path("documentId").asString());
+        assertEquals("ACCEPTED", node.path("status").asString());
+        assertEquals("Microblink", node.path("provider").asString());
         assertEquals(9, node.path("score").asInt());
-        assertEquals("ID_CARD", node.path("documentVerificationResult").path("type").asText());
-        assertEquals("CZ", node.path("documentVerificationResult").path("country").asText());
-        assertEquals("Doe", node.path("documentVerificationResult").path("data").path("surname").asText());
-        assertEquals("FACE", node.path("documentVerificationResult").path("images").path(0).path("type").asText());
-        assertEquals("bar", node.path("documentVerificationResult").path("rawData").path("foo").asText());
+        assertEquals("ID_CARD", node.path("documentVerificationResult").path("type").asString());
+        assertEquals("CZ", node.path("documentVerificationResult").path("country").asString());
+        assertEquals("Doe", node.path("documentVerificationResult").path("data").path("surname").asString());
+        assertEquals("FACE", node.path("documentVerificationResult").path("images").path(0).path("type").asString());
+        assertEquals("bar", node.path("documentVerificationResult").path("rawData").path("foo").asString());
     }
 
     @Test
-    void testSerializeFinalDocumentVerificationFinished() throws Exception {
+    void testSerializeFinalDocumentVerificationFinished() {
         final var dto = new ProcessEventRequestDto();
         dto.setType(EventTypeDto.FINAL_DOCUMENT_VERIFICATION_FINISHED);
         dto.setEventData(FinalDocumentVerificationFinishedEventDataDto.builder()
@@ -176,17 +177,17 @@ class ProcessEventRequestDtoSerializationTest {
 
         final var node = objectMapper.readTree(objectMapper.writeValueAsString(dto))
                 .path("eventData").path("finalDocumentVerification");
-        assertEquals("dv-final-1", node.path("documentVerificationId").asText());
-        assertEquals("REJECTED", node.path("status").asText());
-        assertEquals("crosscheck failed", node.path("rejectReason").asText());
-        assertEquals("Microblink", node.path("provider").asText());
+        assertEquals("dv-final-1", node.path("documentVerificationId").asString());
+        assertEquals("REJECTED", node.path("status").asString());
+        assertEquals("crosscheck failed", node.path("rejectReason").asString());
+        assertEquals("Microblink", node.path("provider").asString());
         assertEquals(2, node.path("documentIds").size());
-        assertEquals("d-1", node.path("documentIds").path(0).asText());
-        assertEquals("d-2", node.path("documentIds").path(1).asText());
+        assertEquals("d-1", node.path("documentIds").path(0).asString());
+        assertEquals("d-2", node.path("documentIds").path(1).asString());
     }
 
     @Test
-    void testSerializePresenceCheckFinished() throws Exception {
+    void testSerializePresenceCheckFinished() {
         final var dto = new ProcessEventRequestDto();
         dto.setType(EventTypeDto.PRESENCE_CHECK_FINISHED);
         dto.setEventData(PresenceCheckFinishedEventDataDto.builder()
@@ -204,13 +205,59 @@ class ProcessEventRequestDtoSerializationTest {
 
         final var node = objectMapper.readTree(objectMapper.writeValueAsString(dto))
                 .path("eventData").path("presenceCheck");
-        assertEquals("ACCEPTED", node.path("status").asText());
-        assertEquals("iProov", node.path("provider").asText());
+        assertEquals("ACCEPTED", node.path("status").asString());
+        assertEquals("iProov", node.path("provider").asString());
         assertEquals(8, node.path("score").asInt());
-        assertEquals("base64frame", node.path("presenceCheckResult").path("frame").asText());
+        assertEquals("base64frame", node.path("presenceCheckResult").path("frame").asString());
     }
 
-    private void assertJsonEquals(final String expected, final String actual) throws Exception {
+    @Test
+    void testSerializePresenceCheckFinished_rejectedWithDetails() {
+        final var dto = new ProcessEventRequestDto();
+        dto.setType(EventTypeDto.PRESENCE_CHECK_FINISHED);
+        dto.setEventData(PresenceCheckFinishedEventDataDto.builder()
+                .presenceCheck(PresenceCheckFinishedEventDataDto.PresenceCheck.builder()
+                        .status("REJECTED")
+                        .rejectReason("Rejected by provider")
+                        .provider("iProov")
+                        .details(List.of(
+                                PresenceCheckFinishedEventDataDto.Detail.builder().type("fail_categories").code("user_related_issue").build(),
+                                PresenceCheckFinishedEventDataDto.Detail.builder().type("feedback_codes").code("user_obscured_face").build(),
+                                PresenceCheckFinishedEventDataDto.Detail.builder().type("signals").code("matching").message("Fail").build()))
+                        .build())
+                .build());
+
+        final var node = objectMapper.readTree(objectMapper.writeValueAsString(dto))
+                .path("eventData").path("presenceCheck");
+        assertEquals("Rejected by provider", node.path("rejectReason").asString());
+        final var details = node.path("details");
+        assertEquals(3, details.size());
+        assertEquals("fail_categories", details.path(0).path("type").asString());
+        assertEquals("user_related_issue", details.path(0).path("code").asString());
+        assertTrue(details.path(0).path("message").isMissingNode());
+        assertEquals("signals", details.path(2).path("type").asString());
+        assertEquals("matching", details.path(2).path("code").asString());
+        assertEquals("Fail", details.path(2).path("message").asString());
+    }
+
+    @Test
+    void testSerializePresenceCheckFinished_emptyDetails() {
+        final var dto = new ProcessEventRequestDto();
+        dto.setType(EventTypeDto.PRESENCE_CHECK_FINISHED);
+        dto.setEventData(PresenceCheckFinishedEventDataDto.builder()
+                .presenceCheck(PresenceCheckFinishedEventDataDto.PresenceCheck.builder()
+                        .status("REJECTED")
+                        .details(List.of())
+                        .build())
+                .build());
+
+        final var details = objectMapper.readTree(objectMapper.writeValueAsString(dto))
+                .path("eventData").path("presenceCheck").path("details");
+        assertTrue(details.isArray());
+        assertEquals(0, details.size());
+    }
+
+    private void assertJsonEquals(final String expected, final String actual) {
         assertEquals(objectMapper.readTree(expected), objectMapper.readTree(actual));
     }
 }

@@ -184,6 +184,7 @@ This contains the results of the verification provider.
         "status": "ACCEPTED",
         "rejectReason": null,
         "errorDetail": null,
+        "details": null,
         "provider": "iProov",
         "score": Number,
         "presenceCheckResult": {
@@ -196,11 +197,72 @@ This contains the results of the verification provider.
 | Attribute                   | Type   | Description                                                                                                                                                                                               |
 |:----------------------------|:-------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `status`                    | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                     |
-| `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. The value is taken from the provider's response, messages are described in [Reject Reasons for iProov](#reject-reasons-for-iproov). |
+| `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `details`. |
 | `errorDetail`               | String | Error detail in case of `status` is `FAILED`. Otherwise is `null`.                                                                                                                                        |
+| `details`                   | Array  | Diagnostics of the rejection, a list of items, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`.                       |
 | `provider`                  | String | Name of the configured external biometry/presence-check provider. For example, `iProov`.                                                                                                                  |
 | `score`                     | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                               |
 | `presenceCheckResult.frame` | String | Photo/image from the biometry session, encoded in base64.                                                                                                                                                 |
+
+
+#### Details of presence check rejection
+
+The `details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
+It is `null` for `ACCEPTED`, `FAILED` and for providers that do not support diagnostics (for example Innovatrics).
+For an iProov rejection it is always present; when iProov returns no codes and no failed signals, it is an empty array.
+
+The structure is a flat list, analogous to `details` of the document verification.
+
+```json
+{
+    "details": [
+        {"type": "fail_categories", "code": "user_related_issue"},
+        {"type": "feedback_codes", "code": "user_obscured_face"},
+        {"type": "signals", "code": "multiple_faces-single_face", "message": "Fail"}
+    ]
+}
+```
+
+| Attribute | Type   | Description                                                         |
+|:----------|:-------|:--------------------------------------------------------------------|
+| `type`    | String | Kind of the item: `fail_categories`, `feedback_codes` or `signals`. |
+| `code`    | String | Value of the item, see below.                                       |
+| `message` | String | `Fail` for `signals`, otherwise the attribute is omitted.           |
+
+| `type`            | `code`                                                                                                                                                                                                       |
+|:------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `fail_categories` | iProov `fail_categories`, a high-level category of the failure: `error`, `network_timeout`, `suspected_attack` or `user_related_issue`. One item per category.                                               |
+| `feedback_codes`  | iProov `feedback_codes`, a specific reason of the failure, see [Feedback codes](#feedback-codes). One item per code.                                                                                         |
+| `signals`         | A failed iProov signal (explicit `false`): `anti_spoofing`, `matching`, `multiple_faces-single_face` or `multiple_faces-face_consistent`. Signals that passed or were not returned by iProov are not listed. |
+
+
+#### Feedback codes
+
+Possible values of `code` for the `feedback_codes` type, taken from the iProov API definition:
+
+| Code                              | Description                                                                |
+|:----------------------------------|:---------------------------------------------------------------------------|
+| `error`                           | Generic processing or system error.                                        |
+| `timeout`                         | A processing step exceeded its time limit.                                 |
+| `network_timeout`                 | Connectivity or latency prevented timely completion.                       |
+| `frames_blurry`                   | Captured frames were too blurry to assess.                                 |
+| `suspected_impersonation_attack`  | Possible impersonation (face did not match).                               |
+| `suspected_injection_attack`      | Possible digital injection of imagery.                                     |
+| `suspected_presentation_attack`   | Possible presentation attack (e.g. printed photo or screen).               |
+| `user_information_inconclusive`   | Not enough information to reach a confident decision.                      |
+| `user_blocked`                    | The user is blocked.                                                       |
+| `env_too_bright`                  | The capture environment was too bright.                                    |
+| `env_too_dark`                    | The capture environment was too dark.                                      |
+| `user_cancelled`                  | The user cancelled the session.                                            |
+| `user_eyes_closed`                | The user's eyes were closed.                                               |
+| `user_glasses`                    | Glasses or eyewear affected the capture.                                   |
+| `user_multiple_faces`             | More than one face was detected.                                           |
+| `user_not_found`                  | The user could not be found or identified (not yet released, Verify only). |
+| `user_obscured_face`              | The face was partially obscured.                                           |
+| `user_sunglasses`                 | Sunglasses were detected.                                                  |
+
+The codes are intended for the integrator only. Values such as `suspected_*` and `user_blocked` must not be shown to the end user.
+A value unknown to the Onboarding Server (for example a code newly added by iProov) is skipped.
 
 
 ### Event data for PROCESS_FINISHED
@@ -252,19 +314,3 @@ The table below shows all possible values for the `code` and `message` attribute
 | I001  | We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.                                                                            |
 | Other | Microblink did not provide a reject reason.                                                                                                                                                |
 
-
-### Reject Reasons for iProov
-
-The table below shows all possible values in the `rejectReason` field.
-
-| Message                                                        |
-|:---------------------------------------------------------------|
-| Please keep still                                              |
-| Strong light source detected behind you. Try turning around    |
-| Your environment appears too dark. Try turning the lights on   |
-| Too much light detected on your face                           |
-| Ambient light too strong or screen brightness too low          |
-| Please do not talk while iProoving                             |
-| Sorry, ambiguous outcome                                       |
-| Sorry, your session has timed out                              |
-| Sorry, your device is not supported at the moment              |

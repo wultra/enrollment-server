@@ -28,6 +28,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * Service implementing audit functionality.
  *
@@ -45,6 +48,7 @@ public class AuditService {
     private static final String DOCUMENT_ID = "documentId";
     private static final String DOCUMENT_VERIFICATION_ID = "documentVerificationId";
     private static final String DOCUMENT_RESPONSE_JSON = "documentResponseJson";
+    private static final String DETAILS = "details";
 
     private final Audit audit;
 
@@ -181,6 +185,27 @@ public class AuditService {
     public void auditPresenceCheckProvider(final IdentityVerificationEntity identityVerification, final String message, final Object... args) {
         final AuditDetail auditDetail = createAuditDetailBuilder(AuditType.PRESENCE_CHECK_PROVIDER, identityVerification)
                 .subjectId(identityVerification.getId())
+                .build();
+        audit.info(message, auditDetail, args);
+    }
+
+    /**
+     * Audit the presence check provider result with diagnostic details at info level.
+     *
+     * @param identityVerification identity verification
+     * @param details diagnostic details of the result, list of items with {@code type}, {@code code} and {@code message}
+     * @param message message, arguments may be put to via template {@code {}}
+     * @param args message arguments
+     */
+    public void auditPresenceCheckProvider(
+            final IdentityVerificationEntity identityVerification,
+            final List<Map<String, String>> details,
+            final String message,
+            final Object... args) {
+
+        final AuditDetail auditDetail = createAuditDetailBuilder(AuditType.PRESENCE_CHECK_PROVIDER, identityVerification)
+                .subjectId(identityVerification.getId())
+                .param(DETAILS, details)
                 .build();
         audit.info(message, auditDetail, args);
     }

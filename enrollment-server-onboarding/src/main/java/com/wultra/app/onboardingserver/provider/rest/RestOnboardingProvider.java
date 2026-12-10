@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.provider.rest;
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
 import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.app.onboardingserver.errorhandling.OnboardingProviderException;
 import com.wultra.app.onboardingserver.provider.OnboardingProvider;
 import com.wultra.app.onboardingserver.provider.model.request.*;
@@ -401,10 +402,28 @@ public class RestOnboardingProvider implements OnboardingProvider {
                         .status(source.status().name())
                         .rejectReason(source.rejectReason())
                         .errorDetail(source.errorDetail())
+                        .details(convertPresenceCheckDetails(source.details()))
                         .provider(source.provider())
                         .score(source.score())
                         .presenceCheckResult(result)
                         .build())
+                .build();
+    }
+
+    private static List<PresenceCheckFinishedEventDataDto.Detail> convertPresenceCheckDetails(final List<PresenceCheckDetail> source) {
+        if (source == null) {
+            return null;
+        }
+        return source.stream()
+                .map(RestOnboardingProvider::convert)
+                .toList();
+    }
+
+    private static PresenceCheckFinishedEventDataDto.Detail convert(final PresenceCheckDetail source) {
+        return PresenceCheckFinishedEventDataDto.Detail.builder()
+                .type(source.type().getValue())
+                .code(source.code())
+                .message(source.message())
                 .build();
     }
 
