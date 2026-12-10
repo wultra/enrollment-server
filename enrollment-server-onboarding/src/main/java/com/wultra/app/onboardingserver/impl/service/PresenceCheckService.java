@@ -43,6 +43,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -367,16 +368,18 @@ public class PresenceCheckService {
         }
 
         return details.stream()
-                .map(it -> {
-                    final Map<String, String> item = new LinkedHashMap<>();
-                    item.put("type", it.type().getValue());
-                    item.put("code", it.code());
-                    if (it.message() != null) {
-                        item.put("message", it.message());
-                    }
-                    return item;
-                })
+                .map(PresenceCheckService::convert)
                 .toList();
+    }
+
+    private static @NonNull Map<String, String> convert(final PresenceCheckDetail source) {
+        final Map<String, String> target = new LinkedHashMap<>();
+        target.put("type", source.type().getValue());
+        target.put("code", source.code());
+        if (source.message() != null) {
+            target.put("message", source.message());
+        }
+        return target;
     }
 
     private void evaluatePresenceCheckResult(OwnerId ownerId,

@@ -419,11 +419,11 @@ public class RestOnboardingProvider implements OnboardingProvider {
                 .toList();
     }
 
-    private static PresenceCheckFinishedEventDataDto.Detail convert(final PresenceCheckDetail it) {
+    private static PresenceCheckFinishedEventDataDto.Detail convert(final PresenceCheckDetail source) {
         return PresenceCheckFinishedEventDataDto.Detail.builder()
-                .type(it.type().getValue())
-                .code(it.code())
-                .message(it.message())
+                .type(source.type().getValue())
+                .code(source.code())
+                .message(source.message())
                 .build();
     }
 
