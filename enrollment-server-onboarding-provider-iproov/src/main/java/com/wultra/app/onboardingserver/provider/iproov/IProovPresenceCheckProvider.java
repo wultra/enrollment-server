@@ -122,10 +122,13 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         try {
             responseEntityEnrol = iProovRestApiService.enrolUserImageForToken(token, photo, id);
         } catch (RestClientException e) {
-            throw new RemoteCommunicationException(
-                    String.format("Failed to enrol a user image to iProov, statusCode=%s, responseBody='%s', %s",
-                            responseEntityToken.getStatusCode(), body, id),
-                    e);
+            final String message = String.format("Failed to enrol a user image to iProov, statusCode=%s, responseBody='%s', %s",
+                    e.getStatusCode(), e.getResponse(), id);
+            // iProov rejected the image itself (e.g. no_face_found), a retry with the same image cannot succeed
+            if (HttpStatus.BAD_REQUEST.equals(e.getStatusCode())) {
+                throw new PresenceCheckException(message, e);
+            }
+            throw new RemoteCommunicationException(message, e);
         } catch (Exception e) {
             throw new RemoteCommunicationException("Unexpected error when enrolling a user image to iProov, " + id, e);
         }

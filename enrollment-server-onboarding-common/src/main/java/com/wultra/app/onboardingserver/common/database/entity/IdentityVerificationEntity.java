@@ -120,21 +120,4 @@ public class IdentityVerificationEntity {
         return Objects.hash(activationId, timestampCreated);
     }
 
-    /**
-     * Checks if the presence check was initialized or not
-     * <p>
-     *     Any of the statuses [{@link IdentityVerificationStatus#FAILED},
-     *     {@link IdentityVerificationStatus#IN_PROGRESS}, {@link IdentityVerificationStatus#REJECTED}]
-     *     means an already initialized presence check.
-     * </p>
-     * @return true when the presence check is already initialized
-     */
-    @Transient
-    public boolean isPresenceCheckInitialized() {
-        return IdentityVerificationPhase.PRESENCE_CHECK.equals(phase) &&
-                List.of(IdentityVerificationStatus.FAILED,
-                        IdentityVerificationStatus.IN_PROGRESS,
-                        IdentityVerificationStatus.REJECTED).contains(status);
-    }
-
 }

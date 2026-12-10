@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the iProov `riskProfile` configuration property, the iProov API no longer supports it [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 
 
+### Fixed
+
+- Fixed presence check initialization retry that skipped the iProov image enrol after a failed initialization and then failed with `invalid_user_id` [(#2014)](https://github.com/wultra/enrollment-server/issues/2014)
+- Fixed iProov enrol error message to contain the real enrol response; an image rejected by iProov (HTTP 400) is now reported as a presence check failure instead of a remote communication error [(#2014)](https://github.com/wultra/enrollment-server/issues/2014)
+
+
 ## [2.2.7] - 2026-11-19
 
 
