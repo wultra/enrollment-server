@@ -238,8 +238,6 @@ The structure is a flat list, analogous to `details` of the document verificatio
 The codes are intended for the integrator only. Values such as `suspected_*` and `user_blocked` must not be shown to the end user.
 A value unknown to the Onboarding Server (for example a code newly added by iProov) is skipped.
 
-The legacy iProov `reason`, the end-user `user_feedback_codes` (meant for the mobile SDK) and `return_frame_quality` are not used.
-
 
 ### Event data for PROCESS_FINISHED
 
