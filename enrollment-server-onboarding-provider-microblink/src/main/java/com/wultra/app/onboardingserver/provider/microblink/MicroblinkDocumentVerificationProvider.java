@@ -38,6 +38,7 @@ import com.wultra.core.rest.client.base.RestClientException;
 import lombok.Builder;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.util.CollectionUtils;
@@ -217,9 +218,16 @@ public class MicroblinkDocumentVerificationProvider implements DocumentVerificat
                 .map(name -> DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, name));
 
         final var internalDetails = findFailedRequiredChecks(responseBody).entrySet().stream()
-                .map(entry -> new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, entry.getKey(), objectMapper.convertValue(entry.getValue(), String.class)));
+                .map(this::createDocumentVerificationDetail);
 
         return Stream.concat(providerDetails, internalDetails).toList();
+    }
+
+    private @NonNull DocumentVerificationDetail createDocumentVerificationDetail(
+            final Map.Entry<String, DocumentVerificationResponse.CheckResult> entry) {
+
+        final String checkResultValue = objectMapper.convertValue(entry.getValue(), String.class);
+        return new DocumentVerificationDetail(DocumentVerificationDetail.Type.INTERNAL, entry.getKey(), checkResultValue);
     }
 
     @Override
