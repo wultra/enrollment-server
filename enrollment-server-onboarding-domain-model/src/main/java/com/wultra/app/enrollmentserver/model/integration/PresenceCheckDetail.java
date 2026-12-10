@@ -17,6 +17,7 @@
  */
 package com.wultra.app.enrollmentserver.model.integration;
 
+import lombok.Getter;
 import lombok.NonNull;
 
 /**
@@ -39,8 +40,9 @@ public record PresenceCheckDetail(
     public static final String MESSAGE_FAIL = "Fail";
 
     /**
-     * Kind of the detail.
+     * Type of the detail.
      */
+    @Getter
     public enum Type {
 
         /**
@@ -58,19 +60,13 @@ public record PresenceCheckDetail(
          */
         SIGNALS("signals");
 
+        /**
+         * The lower case value used in events and audit.
+         */
         private final String value;
 
         Type(final String value) {
             this.value = value;
-        }
-
-        /**
-         * Returns the value used in events and audit.
-         *
-         * @return lower case value
-         */
-        public String getValue() {
-            return value;
         }
     }
 
