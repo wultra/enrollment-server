@@ -244,7 +244,6 @@ public class PresenceCheckService {
     private void initPresentCheckWithImage(final OwnerId ownerId, final IdentityVerificationEntity idVerification)
             throws PresenceCheckException, DocumentVerificationException, RemoteCommunicationException {
 
-        // The status alone is not reliable, it may switch to IN_PROGRESS even when the initialization failed.
         if (imageAlreadyUploaded(idVerification)) {
             logger.info("Image already uploaded, {}", ownerId);
             auditService.auditPresenceCheckProvider(idVerification, "Presence check initialization skipped for user: {}, image already uploaded", ownerId.getUserId());
