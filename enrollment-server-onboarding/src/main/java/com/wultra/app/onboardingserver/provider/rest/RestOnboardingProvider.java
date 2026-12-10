@@ -415,8 +415,16 @@ public class RestOnboardingProvider implements OnboardingProvider {
             return null;
         }
         return source.stream()
-                .map(it -> new PresenceCheckFinishedEventDataDto.Detail(it.type().getValue(), it.code(), it.message()))
+                .map(RestOnboardingProvider::convert)
                 .toList();
+    }
+
+    private static PresenceCheckFinishedEventDataDto.Detail convert(final PresenceCheckDetail it) {
+        return PresenceCheckFinishedEventDataDto.Detail.builder()
+                .type(it.type().getValue())
+                .code(it.code())
+                .message(it.message())
+                .build();
     }
 
     private MultiValueMap<String, String> createHeaders() {

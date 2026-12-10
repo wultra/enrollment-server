@@ -221,9 +221,9 @@ class ProcessEventRequestDtoSerializationTest {
                         .rejectReason("Rejected by provider")
                         .provider("iProov")
                         .details(List.of(
-                                new PresenceCheckFinishedEventDataDto.Detail("fail_categories", "user_related_issue", null),
-                                new PresenceCheckFinishedEventDataDto.Detail("feedback_codes", "user_obscured_face", null),
-                                new PresenceCheckFinishedEventDataDto.Detail("signals", "matching", "Fail")))
+                                PresenceCheckFinishedEventDataDto.Detail.builder().type("fail_categories").code("user_related_issue").build(),
+                                PresenceCheckFinishedEventDataDto.Detail.builder().type("feedback_codes").code("user_obscured_face").build(),
+                                PresenceCheckFinishedEventDataDto.Detail.builder().type("signals").code("matching").message("Fail").build()))
                         .build())
                 .build());
 
