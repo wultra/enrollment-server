@@ -8,7 +8,8 @@ This guide contains instructions for migration from PowerAuth Enrollment Onboard
 
 ### Microblink Required Checks
 
-A new property `enrollment-server-onboarding.document-verification.microblink.requiredChecks` has been added to the configuration.
+A new property `enrollment-server-onboarding.document-verification.microblink.requiredChecks` has been added to the configuration
+(environment variable `ENROLLMENT_SERVER_ONBOARDING_MICROBLINK_REQUIRED_CHECKS`).
 When set, it lists the 2nd level check names (from the Microblink response `checks` tree) that must all have `result=Pass`,
 in addition to `verification.recommendedOutcome=Accept`, for the document to be considered accepted.
 
