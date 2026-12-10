@@ -17,7 +17,6 @@
  */
 package com.wultra.app.onboardingserver.provider.iproov;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
 import com.wultra.app.onboardingserver.api.errorhandling.PresenceCheckException;
@@ -30,6 +29,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -44,7 +44,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class IProovPresenceCheckProviderEnrolTest {
 
-    private static final String ENROL_TOKEN_RESPONSE = "{\"token\":\"enrolToken\",\"user_id\":\"user\"}";
+    private static final String ENROL_TOKEN_RESPONSE = """
+            {"token":"enrolToken","user_id":"user"}""";
 
     @Mock
     private IProovRestApiService iProovRestApiService;
