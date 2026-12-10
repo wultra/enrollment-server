@@ -223,17 +223,43 @@ The structure is a flat list, analogous to `details` of the document verificatio
 }
 ```
 
-| Attribute | Type   | Description                                                                                                                                                       |
-|:----------|:-------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `type`    | String | Kind of the item: `fail_categories`, `feedback_codes` or `signals`.                                                                                               |
-| `code`    | String | Value of the item, see below.                                                                                                                                     |
-| `message` | String | `Fail` for `signals`, otherwise the attribute is omitted.                                                                                                           |
+| Attribute | Type   | Description                                                         |
+|:----------|:-------|:--------------------------------------------------------------------|
+| `type`    | String | Kind of the item: `fail_categories`, `feedback_codes` or `signals`. |
+| `code`    | String | Value of the item, see below.                                       |
+| `message` | String | `Fail` for `signals`, otherwise the attribute is omitted.           |
 
-| `type`            | `code`                                                                                                                                                                                                                             |
-|:------------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `fail_categories` | iProov `fail_categories`, a high-level category of the failure: `error`, `network_timeout`, `suspected_attack` or `user_related_issue`. One item per category.                                                                      |
-| `feedback_codes`  | iProov `feedback_codes`, a specific reason of the failure, for example `user_glasses`, `user_obscured_face`, `env_too_dark`, `suspected_presentation_attack` or `user_blocked`. One item per code.                                   |
-| `signals`         | A failed iProov signal (explicit `false`): `anti_spoofing`, `matching`, `multiple_faces-single_face` or `multiple_faces-face_consistent`. Signals that passed or were not returned by iProov are not listed.                       |
+| `type`            | `code`                                                                                                                                                                                                       |
+|:------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `fail_categories` | iProov `fail_categories`, a high-level category of the failure: `error`, `network_timeout`, `suspected_attack` or `user_related_issue`. One item per category.                                               |
+| `feedback_codes`  | iProov `feedback_codes`, a specific reason of the failure, see [Feedback codes](#feedback-codes). One item per code.                                                                                         |
+| `signals`         | A failed iProov signal (explicit `false`): `anti_spoofing`, `matching`, `multiple_faces-single_face` or `multiple_faces-face_consistent`. Signals that passed or were not returned by iProov are not listed. |
+
+
+#### Feedback codes
+
+Possible values of `code` for the `feedback_codes` type, taken from the iProov API definition:
+
+| Code                              | Description                                                                |
+|:----------------------------------|:---------------------------------------------------------------------------|
+| `error`                           | Generic processing or system error.                                        |
+| `timeout`                         | A processing step exceeded its time limit.                                 |
+| `network_timeout`                 | Connectivity or latency prevented timely completion.                       |
+| `frames_blurry`                   | Captured frames were too blurry to assess.                                 |
+| `suspected_impersonation_attack`  | Possible impersonation (face did not match).                               |
+| `suspected_injection_attack`      | Possible digital injection of imagery.                                     |
+| `suspected_presentation_attack`   | Possible presentation attack (e.g. printed photo or screen).               |
+| `user_information_inconclusive`   | Not enough information to reach a confident decision.                      |
+| `user_blocked`                    | The user is blocked.                                                       |
+| `env_too_bright`                  | The capture environment was too bright.                                    |
+| `env_too_dark`                    | The capture environment was too dark.                                      |
+| `user_cancelled`                  | The user cancelled the session.                                            |
+| `user_eyes_closed`                | The user's eyes were closed.                                               |
+| `user_glasses`                    | Glasses or eyewear affected the capture.                                   |
+| `user_multiple_faces`             | More than one face was detected.                                           |
+| `user_not_found`                  | The user could not be found or identified (not yet released, Verify only). |
+| `user_obscured_face`              | The face was partially obscured.                                           |
+| `user_sunglasses`                 | Sunglasses were detected.                                                  |
 
 The codes are intended for the integrator only. Values such as `suspected_*` and `user_blocked` must not be shown to the end user.
 A value unknown to the Onboarding Server (for example a code newly added by iProov) is skipped.
