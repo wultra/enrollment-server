@@ -226,6 +226,7 @@ class ReadIdNfcEndToEndIntTest {
         });
         assertThat(app.phase()).isEqualTo(PRESENCE_CHECK);
         assertThat(READID_BACKEND.calls()).extracting(call -> call.replaceFirst("-\\d+$", "")).containsExactly(
+                "GET Sessions('" + SESSION_ID + "') server-token",
                 "POST /api/v1/sessions/" + SESSION_ID + "/finish sdk-token",
                 "GET Sessions('" + SESSION_ID + "') server-token",
                 "GET /odata/v1/Streams/" + SESSION_ID + "/faceImage/0 server-token",
@@ -362,13 +363,13 @@ class ReadIdNfcEndToEndIntTest {
     void testBusySession_rereadOnce_accepted() throws Exception {
         final MobileApp app = new MobileApp(ONE_DOCUMENT);
         final ObjectNode session = session(SESSION_ID, app.processId);
-        READID_BACKEND.serveSession(session.deepCopy().put("finish", "BUSY"), session);
+        READID_BACKEND.serveSession(session, session.deepCopy().put("finish", "BUSY"), session);
 
         app.initIdentityVerification();
         app.verify(DocumentType.ID_CARD, SESSION_ID);
 
         assertThat(app.documents()).extracting(DocumentMetadataResponseDto::getStatus).containsExactly(ACCEPTED);
-        assertThat(READID_BACKEND.calls()).filteredOn(call -> call.startsWith("GET Sessions(")).hasSize(2);
+        assertThat(READID_BACKEND.calls()).filteredOn(call -> call.startsWith("GET Sessions(")).hasSize(3);
     }
 
     /**
@@ -417,7 +418,7 @@ class ReadIdNfcEndToEndIntTest {
                 .filter(call -> call.startsWith("GET Sessions("))
                 .map(call -> call.substring(call.lastIndexOf(' ') + 1))
                 .toList();
-        assertThat(tokens).hasSize(2);
+        assertThat(tokens).hasSize(3);
         if (httpStatus == 401) {
             assertThat(tokens.get(1)).as("rejected server token renewed").isNotEqualTo(tokens.get(0));
         }
@@ -440,7 +441,7 @@ class ReadIdNfcEndToEndIntTest {
     @Test
     void testUnknownOrDeletedSession_rejectedAsSessionNotFound() throws Exception {
         final MobileApp app = new MobileApp(ONE_DOCUMENT);
-        READID_BACKEND.respond("POST /finish", status(404).setBody("{\"code\":404}"));
+        READID_BACKEND.respond("GET Sessions(", status(404).setBody("{\"code\":404}"));
 
         app.initIdentityVerification();
         app.verify(DocumentType.ID_CARD, SESSION_ID);
@@ -449,7 +450,7 @@ class ReadIdNfcEndToEndIntTest {
         assertThat(app.documents()).extracting(DocumentMetadataResponseDto::getStatus).containsExactly(REJECTED, REJECTED);
         assertThat(documentResultColumns("verification_result", app.processId))
                 .hasSize(2).allSatisfy(result -> assertThat(result).contains("SESSION_NOT_FOUND"));
-        assertThat(READID_BACKEND.calls()).singleElement().asString().startsWith("POST /api/v1/sessions/" + SESSION_ID + "/finish");
+        assertThat(READID_BACKEND.calls()).singleElement().asString().startsWith("GET Sessions('" + SESSION_ID + "')");
     }
 
     @Test
@@ -461,7 +462,7 @@ class ReadIdNfcEndToEndIntTest {
         app.verify(DocumentType.ID_CARD, SESSION_ID);
 
         READID_BACKEND.reset();
-        READID_BACKEND.respond("POST /finish", status(404).setBody("{\"code\":404}"));
+        READID_BACKEND.respond("GET Sessions(", status(404).setBody("{\"code\":404}"));
         app.verify(DocumentType.ID_CARD, SESSION_ID);
 
         assertThat(app.documents()).extracting(DocumentMetadataResponseDto::getStatus).containsExactlyInAnyOrder(ACCEPTED, REJECTED);
