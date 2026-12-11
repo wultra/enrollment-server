@@ -89,14 +89,8 @@ class ReadIdExtractedDataTest {
         final DocumentExtractedDataValue result = parse(session);
 
         assertEquals("Eriksen", result.surname());
-        assertEquals(parse(removeHolder()).givenNames(), result.givenNames());
+        assertEquals("TIMO RENE HA", result.givenNames());
         assertEquals("F", result.sex());
-    }
-
-    private static ObjectNode removeHolder() {
-        final ObjectNode session = ok();
-        set(session, DC + "nameOfHolder", "");
-        return session;
     }
 
     @Test

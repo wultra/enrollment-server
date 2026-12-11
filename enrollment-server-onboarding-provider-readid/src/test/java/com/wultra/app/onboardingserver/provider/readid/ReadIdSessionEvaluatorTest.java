@@ -31,6 +31,7 @@ import java.time.ZoneId;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -174,7 +175,7 @@ class ReadIdSessionEvaluatorTest {
 
     @Test
     void settingsNormalizeCountriesAndIgnoreNulls() {
-        final Set<String> denied = new java.util.HashSet<>(Set.of("D", "gbd"));
+        final Set<String> denied = new HashSet<>(Set.of("D", "gbd"));
         denied.add(null);
 
         assertEquals(Set.of("DEU", "GBR"), new ReadIdEvaluationSettings(null, denied, false, null).deniedIssuingCountries());
