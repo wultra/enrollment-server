@@ -63,7 +63,7 @@ public class ReadIdSessionEvaluator {
     private static final String CHIP = "CHIP";
     private static final String PRESENT_SUCCEEDED = "PRESENT_SUCCEEDED";
     private static final String PRESENT_FAILED = "PRESENT_FAILED";
-    private static final Set<String> KNOWN_STATUSES = Set.of("NOT_PRESENT", "PRESENT_NOT_CHECKED", PRESENT_SUCCEEDED, PRESENT_FAILED);
+    private static final Set<String> KNOWN_STATUSES = Set.of("NOT_PRESENT", "PRESENT_NOT_CHECKED", PRESENT_SUCCEEDED, PRESENT_FAILED, "UNKNOWN");
     private static final String VERIFICATION = "/nfcSession/verificationStatus/";
     private static final String CONSOLIDATED = "/consolidatedIdentityData/";
     private static final Duration MAX_FUTURE_SKEW = Duration.ofMinutes(2);

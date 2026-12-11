@@ -156,7 +156,7 @@ class ReadIdSessionEvaluatorTest {
     @Test
     void unfinishedForeignSessionIsNotRetryable() {
         final ObjectNode session = ok();
-        set(session, "/finish", "ONGOING");
+        set(session, "/finish", "BUSY");
         set(session, "/opaqueId", "other");
 
         final ReadIdEvaluation result = evaluate(session, DocumentType.ID_CARD, SETTINGS);
@@ -189,7 +189,7 @@ class ReadIdSessionEvaluatorTest {
     @Test
     void unfinishedSessionIsRetryableOnly() {
         final ObjectNode session = ok();
-        set(session, "/finish", "ONGOING");
+        set(session, "/finish", "BUSY");
 
         final ReadIdEvaluation result = evaluate(session, DocumentType.ID_CARD, SETTINGS);
 
@@ -255,6 +255,17 @@ class ReadIdSessionEvaluatorTest {
 
         remove(session, VS + "CAResult/keyId");
         assertEquals(List.of("INVALID_SESSION_DATA"),
+                evaluate(session, DocumentType.ID_CARD, settings(true, Set.of())).failedChecks().stream().map(ReadIdEvaluation.FailedCheck::code).toList());
+    }
+
+    @Test
+    void unknownVerdictOfUnusedCloneDetectionIsAccepted() {
+        final ObjectNode session = ok();
+        set(session, VS + "EACCA", "UNKNOWN");
+        assertTrue(evaluate(session, DocumentType.ID_CARD, SETTINGS).accepted());
+
+        set(session, VS + "AA", "UNKNOWN");
+        assertEquals(List.of("CLONE_DETECTION_FAILED"),
                 evaluate(session, DocumentType.ID_CARD, settings(true, Set.of())).failedChecks().stream().map(ReadIdEvaluation.FailedCheck::code).toList());
     }
 
