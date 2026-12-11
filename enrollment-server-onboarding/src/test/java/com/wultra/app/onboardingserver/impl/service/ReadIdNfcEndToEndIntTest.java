@@ -275,7 +275,7 @@ class ReadIdNfcEndToEndIntTest {
                 }, "PASSIVE_AUTHENTICATION_FAILED", "FACE_IMAGE_MISSING"),
                 new SessionCase("wrong access key, nothing read", DocumentType.ID_CARD, session -> {
                     session.remove(List.of("documentContent", "consolidatedIdentityData"));
-                    accessControl(session).put("BAC", "PRESENT_FAILED").put("BACReason", "FAILED");
+                    accessControl(session).put("BAC", "PRESENT_FAILED").put("BACReason", "INSUFFICIENT_CREDENTIALS");
                     nfc(session).putArray("data");
                     verification(session).putArray("hashResults");
                 }, "UNSUPPORTED_SESSION", "PASSIVE_AUTHENTICATION_FAILED", "CLONE_DETECTION_FAILED", "FACE_IMAGE_MISSING"),
@@ -321,13 +321,14 @@ class ReadIdNfcEndToEndIntTest {
                 }, "CLONE_DETECTION_FAILED"),
                 new SessionCase("chip authentication only, not accepted", DocumentType.ID_CARD, session -> {
                     withoutDatagroup(session, 15);
-                    verification(session).put("AA", "NOT_PRESENT").put("AAReason", "NOT_CHECKED").remove("AAResult");
+                    verification(session).put("AA", "NOT_PRESENT").put("AAReason", "NOT_SUPPORTED").remove("AAResult");
                 }, "CLONE_DETECTION_FAILED"),
                 new SessionCase("neither active nor chip authentication", DocumentType.ID_CARD, session -> {
                     withoutDatagroup(session, 14);
                     withoutDatagroup(session, 15);
-                    verification(session).put("AA", "NOT_PRESENT").put("EACCA", "NOT_PRESENT").remove("AAResult");
-                    consolidated(session).put("chipCloneDetection", "NOT_CHECKED");
+                    verification(session).put("AA", "NOT_PRESENT").put("AAReason", "NOT_SUPPORTED")
+                            .put("EACCA", "NOT_PRESENT").put("EACCAReason", "NOT_SUPPORTED").remove("AAResult");
+                    consolidated(session).put("chipCloneDetection", "NOT_AVAILABLE");
                 }, "CLONE_DETECTION_FAILED"),
                 new SessionCase("active authentication result without challenge", DocumentType.ID_CARD,
                         session -> ((ObjectNode) verification(session).get("AAResult")).remove("challenge"), "INVALID_SESSION_DATA"));
@@ -466,7 +467,7 @@ class ReadIdNfcEndToEndIntTest {
     @Test
     void testUnknownOrDeletedSession_rejectedAsSessionNotFound() throws Exception {
         final MobileApp app = new MobileApp(ONE_DOCUMENT);
-        READID_BACKEND.respond("POST /finish", status(404));
+        READID_BACKEND.respond("POST /finish", status(404).setBody("{\"code\":404}"));
 
         app.initIdentityVerification();
         app.verify(DocumentType.ID_CARD, SESSION_ID);
@@ -487,7 +488,7 @@ class ReadIdNfcEndToEndIntTest {
         app.verify(DocumentType.ID_CARD, SESSION_ID);
 
         READID_BACKEND.reset();
-        READID_BACKEND.respond("POST /finish", status(404));
+        READID_BACKEND.respond("POST /finish", status(404).setBody("{\"code\":404}"));
         app.verify(DocumentType.ID_CARD, SESSION_ID);
 
         assertThat(app.documents()).extracting(DocumentMetadataResponseDto::getStatus).containsExactlyInAnyOrder(ACCEPTED, REJECTED);
@@ -783,10 +784,10 @@ class ReadIdNfcEndToEndIntTest {
         }
 
         void serveSession(final ObjectNode... sessions) {
-            respond("POST /finish", json("{}"));
+            respond("POST /finish", status(200));
             respond("GET Sessions(", Arrays.stream(sessions).map(it -> json(it.toString())).toArray(MockResponse[]::new));
             respond("GET /faceImage/0", status(200).setHeader("Content-Type", "image/jpeg").setBody(new Buffer().write(FACE_IMAGE)));
-            respond("DELETE Sessions(", status(204));
+            respond("DELETE Sessions(", status(200));
         }
 
         synchronized List<String> calls() {
@@ -799,7 +800,7 @@ class ReadIdNfcEndToEndIntTest {
             if (accessKey != null) {
                 final String token = (SERVER_ACCESS_KEY.equals(accessKey) ? "server-token-" : "sdk-token-") + ++tokenCount;
                 return json("""
-                        {"access_token":"%s","expires_in":604800}""".formatted(token));
+                        {"access_token":"%s","token_type":"bearer","expires_in":604800}""".formatted(token));
             }
             final String path = URLDecoder.decode(String.valueOf(request.getPath()), StandardCharsets.UTF_8).replaceFirst("\\?.*", "");
             final String token = String.valueOf(request.getHeader("Authorization")).replaceFirst("^Bearer ", "");
