@@ -1,0 +1,117 @@
+{
+  "sessionId": "e5eb13ff-babd-428d-a9fb-ac537f5165c3",
+  "opaqueId": "6946",
+  "creationDate": "2026-12-04T11:38:28.715Z",
+  "finish": "DONE",
+  "sessionType": "STANDARD",
+  "serverVersion": "1.132.0",
+  "consolidatedIdentityData": {
+    "chipVerification": "SUCCEEDED",
+    "chipVerificationSource": "CHIP",
+    "chipCloneDetection": "SUCCEEDED",
+    "chipCloneDetectionSource": "CHIP"
+  },
+  "documentContent": {
+    "@odata.type": "#nl.innovalor.mrtd.model.ICAODocumentContent",
+    "datagroupNumbers": [
+      1,
+      2,
+      11,
+      14,
+      15
+    ],
+    "dateOfBirthWithCentury": "19950816",
+    "interpretedDateOfBirth": "16.08.1995",
+    "interpretedDateOfExpiry": "13.07.2030",
+    "interpretedDateOfIssue": null,
+    "documentNumber": "AX66K69P2",
+    "personalNumber": "",
+    "issuingCountry": "D",
+    "issuingAuthority": null,
+    "nameOfHolder": "D\u00e9rriksen J\u00e4nsen, Timo-Ren\u00e9 H\u00c6rmanus",
+    "primaryIdentifier": "DERRIKSEN JANSEN",
+    "secondaryIdentifier": "TIMO RENE HA",
+    "documentCode": "I",
+    "gender": "MALE",
+    "nationality": "D",
+    "placeOfBirth": "Enschede",
+    "faceImages": [
+      {
+        "mimeType": "image/jpeg",
+        "width": 300,
+        "height": 400,
+        "sha256Sum": "8GxgpWhSDj1/ibSqvTKwnd+C+J2qJJ97Jfxqnkz+wco="
+      }
+    ]
+  },
+  "nfcSession": {
+    "documentType": "ICAO_MRTD",
+    "data": [
+      {
+        "datagroup": "EF_DG1"
+      },
+      {
+        "datagroup": "EF_DG2"
+      },
+      {
+        "datagroup": "EF_DG11"
+      },
+      {
+        "datagroup": "EF_DG14"
+      },
+      {
+        "datagroup": "EF_COM"
+      },
+      {
+        "datagroup": "EF_DG15"
+      }
+    ],
+    "verificationStatus": {
+      "HT": "PRESENT_SUCCEEDED",
+      "HTReason": "ALL_HASHES_MATCH",
+      "DS": "PRESENT_SUCCEEDED",
+      "DSReason": "SIGNATURE_CHECKED",
+      "CS": "PRESENT_SUCCEEDED",
+      "CSReason": "FOUND_A_CHAIN_SUCCEEDED",
+      "AA": "PRESENT_SUCCEEDED",
+      "AAReason": "SIGNATURE_CHECKED",
+      "EACCA": "PRESENT_SUCCEEDED",
+      "EACCAReason": "SUCCEEDED",
+      "AAResult": {
+        "challenge": "3z4p95elovs=",
+        "response": "My4jPYcbAqUx7G/tn5M8kNbhB+tpl3FAWayzJ08HsZlvh5aY4Jc1IzZWlRlLB9zAEixbbUqbCaQeHjGow0ehp2F6wyPh6d7lhkkyOwBuE6I="
+      },
+      "CAResult": {
+        "keyId": null,
+        "encryptedResponseBytes": null
+      },
+      "hashResults": [
+        {
+          "computedHash": "OhkYNu4IXFtq8I/g1NOpaJGiAEQI3JGUSlNYrvRZ9YE=",
+          "dataGroup": 1,
+          "storedHash": "OhkYNu4IXFtq8I/g1NOpaJGiAEQI3JGUSlNYrvRZ9YE="
+        },
+        {
+          "computedHash": "FCyr5oTGL3SM810GGSTdEIm9mnVJD2A847A3+kyGhvc=",
+          "dataGroup": 2,
+          "storedHash": "FCyr5oTGL3SM810GGSTdEIm9mnVJD2A847A3+kyGhvc="
+        },
+        {
+          "computedHash": "4H1FhbyrinVM6TZYQj8Yrj+0LOa7kqfVls9WxVQ3mkw=",
+          "dataGroup": 11,
+          "storedHash": "4H1FhbyrinVM6TZYQj8Yrj+0LOa7kqfVls9WxVQ3mkw="
+        },
+        {
+          "computedHash": "H6QKEbD+kVqj9wqhm/+/LL0gIPLyb6U3/SVcg0FiY8E=",
+          "dataGroup": 14,
+          "storedHash": "H6QKEbD+kVqj9wqhm/+/LL0gIPLyb6U3/SVcg0FiY8E="
+        },
+        {
+          "computedHash": "MSPgNEdVJ8LUvuL4NFwVrSXC8EUP64jtpwrchbjSD8g=",
+          "dataGroup": 15,
+          "storedHash": "MSPgNEdVJ8LUvuL4NFwVrSXC8EUP64jtpwrchbjSD8g="
+        }
+      ]
+    }
+  }
+}
