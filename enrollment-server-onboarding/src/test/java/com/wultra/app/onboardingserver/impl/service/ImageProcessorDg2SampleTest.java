@@ -20,31 +20,34 @@ package com.wultra.app.onboardingserver.impl.service;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 
 import javax.imageio.ImageIO;
-import java.awt.Color;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Test of {@link ImageProcessor} with a face image of the size and format read from the chip data group 2.
+ * Test of {@link ImageProcessor} with a real face image read from the chip data group 2.
+ * <p>
+ * The sample is a ReadID preproduction specimen document (Utopia), a 299x400 JFIF image, not personal data.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 class ImageProcessorDg2SampleTest {
 
+    private static final String DG2_FACE_SAMPLE = "readid/dg2-face-sample.jpg";
     private static final int MINIMAL_WIDTH = 400;
 
     private final ImageProcessor tested = new ImageProcessor();
 
     @Test
     void upscalesChipFaceImageToMinimalWidth() throws Exception {
+        final byte[] sample = new ClassPathResource(DG2_FACE_SAMPLE).getContentAsByteArray();
+        assertThat(ImageIO.read(new ByteArrayInputStream(sample)).getWidth()).isLessThan(MINIMAL_WIDTH);
         final Image image = Image.builder()
-                .data(chipFaceImage())
+                .data(sample)
                 .filename("FaceImage.jpg")
                 .build();
 
@@ -54,18 +57,5 @@ class ImageProcessorDg2SampleTest {
         assertThat(upscaled).isNotNull();
         assertThat(upscaled.getWidth()).isGreaterThanOrEqualTo(MINIMAL_WIDTH);
         assertThat(result.getFilename()).isEqualTo("FaceImage.png");
-    }
-
-    private static byte[] chipFaceImage() throws Exception {
-        final BufferedImage image = new BufferedImage(299, 400, BufferedImage.TYPE_INT_RGB);
-        final Graphics2D graphics = image.createGraphics();
-        graphics.setColor(Color.LIGHT_GRAY);
-        graphics.fillRect(0, 0, 299, 400);
-        graphics.setColor(Color.DARK_GRAY);
-        graphics.fillOval(70, 80, 160, 220);
-        graphics.dispose();
-        final ByteArrayOutputStream out = new ByteArrayOutputStream();
-        assertThat(ImageIO.write(image, "jpg", out)).isTrue();
-        return out.toByteArray();
     }
 }
