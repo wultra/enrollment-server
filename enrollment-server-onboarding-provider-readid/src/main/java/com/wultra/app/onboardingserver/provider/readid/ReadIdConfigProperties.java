@@ -101,6 +101,11 @@ public class ReadIdConfigProperties {
     private Set<String> additionalIdCardCodes = Set.of();
 
     /**
+     * Whether the ReadID session is deleted after the submit transaction commits, except failed and foreign sessions.
+     */
+    private boolean deleteSessionEnabled = true;
+
+    /**
      * Startup check: the server and SDK access keys differ.
      *
      * @return {@code true} if valid.

@@ -23,6 +23,9 @@ New optional ReadID properties with the prefix `enrollment-server-onboarding.doc
 | `deniedIssuingCountries`       | `UTO`   | Denied issuing countries, the default denies specimen documents.                   |
 | `acceptChipAuthenticationOnly` | `false` | Whether chip authentication (EAC-CA) is accepted instead of active authentication. |
 | `additionalIdCardCodes`        |         | Additional document codes (`A`, `C`) accepted as ID cards.                         |
+| `deleteSessionEnabled`         | `true`  | Whether the evaluated ReadID session is deleted after the document submit.         |
+
+The ReadID server application needs the `VIEWER` and `MANAGER` roles, `MANAGER` is used to delete the evaluated sessions.
 
 See [ReadID Configuration](./Configuration-Properties.md#readid-configuration).
 

@@ -196,6 +196,9 @@ The mobile app submits exactly one document with the ReadID session ID (`provide
 2. Evaluates the session (see above). Only an accepted session continues.
 3. Downloads the chip face image (DG2) as JPEG.
 4. Stores the pseudonymous result, the extracted data and the face image for the presence check.
+5. After the submit is committed, deletes the evaluated session (accepted or rejected) in ReadID with the server token, unless `deleteSessionEnabled` is `false`.
+   The deletion is best effort: a failure is logged and does not change the result. Sessions with the `FAILED` outcome are kept, so that they can be submitted again,
+   and sessions of another onboarding process (`OPAQUE_ID_MISMATCH`, `SESSION_ID_MISMATCH`) are never deleted.
 
 | Outcome    | Code                                                                                                                                                |
 |:-----------|:----------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -213,7 +216,8 @@ A name filling the whole MRZ name field may be truncated, so its last component 
 - Require one document only, or keep the extracted data cross-check enabled for more documents.
 - Use iProov as the presence check provider, it compares the selfie with the chip face image. Enable `enrollment-server-onboarding.presence-check.cleanupEnabled`.
 - The stored data are deleted together with other personal data, see `enrollment-server-onboarding.identity-verification.data-retention`.
-  ReadID sessions are not deleted by the server (the document cleanup is skipped), configure the session retention in ReadID.
+  ReadID sessions are deleted after the document submit (see above), the document cleanup does not call ReadID. Sessions not deleted by the server
+  (failed submits, sessions never submitted, deletion failures or disabled deletion) remain in ReadID until its session retention expires, keep it short.
 - For re-KYC, set `enrollment-server-onboarding.client-evaluation.include-extracted-data=true` to send the chip data to the client evaluation.
 
 <!-- begin box warning -->

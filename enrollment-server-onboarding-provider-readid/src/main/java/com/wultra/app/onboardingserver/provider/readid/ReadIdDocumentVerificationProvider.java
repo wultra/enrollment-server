@@ -36,6 +36,8 @@ import com.wultra.app.onboardingserver.provider.readid.ReadIdEvaluation.FailedCh
 import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.UnsupportedImageException;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -94,6 +96,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     private final ObjectMapper objectMapper;
     private final ReadIdEvaluationSettings evaluationSettings;
     private final boolean extractedDataCheckEnabled;
+    private final boolean deleteSessionEnabled;
     private final Duration busyRetryDelay;
     private final Clock clock;
 
@@ -134,6 +137,9 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     /**
      * Verifies the ReadID session of the single submitted document. Rejects documents without a provider session,
      * failures of ReadID end as {@code FAILED} with a fixed error code. Photo storage errors propagate.
+     * <p>
+     * An accepted or rejected session bound to the process is deleted in ReadID after the submit transaction commits,
+     * see {@link #deleteSessionAfterCommit(String, String)}.
      *
      * @param id owner identification
      * @param documents submitted documents, exactly one with a provider session ID is expected
@@ -198,7 +204,49 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
         logger.info("Submit documents finished", action("submitDocuments"), stateSucceeded(), kv("provider", PROVIDER), kv("documentId", document.getDocumentId()), kv("sessionId", sessionId),
                 kv("accepted", evaluation.accepted()), kv("codes", failedCheckCodes(evaluation)), kv("errorDetail", result.getErrorDetail()));
+        if (!evaluation.retryable() && !evaluation.foreign()) {
+            deleteSessionAfterCommit(document.getDocumentId(), sessionId);
+        }
         return submitResult;
+    }
+
+    /**
+     * Deletes the ReadID session after the current transaction commits, so that the stored data never refer to a session
+     * deleted before the commit. Best effort: a failure is only logged, an exception after the commit would fail the
+     * already committed submit. Nothing is deleted on rollback, when deletion is disabled or without an active
+     * transaction synchronization. Failed sessions stay for a retry and foreign sessions belong to another process,
+     * so the caller does not schedule them.
+     *
+     * @param documentId document verification ID
+     * @param sessionId canonical ReadID session ID
+     */
+    private void deleteSessionAfterCommit(final String documentId, final String sessionId) {
+        if (!deleteSessionEnabled) {
+            logger.debug("Delete session skipped, disabled", action("deleteSession"), kv("provider", PROVIDER), kv("documentId", documentId), kv("sessionId", sessionId));
+            return;
+        }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            logger.warn("Delete session skipped, no active transaction", action("deleteSession"), stateFailed(), kv("provider", PROVIDER), kv("documentId", documentId), kv("sessionId", sessionId));
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteSession(documentId, sessionId);
+            }
+        });
+    }
+
+    private void deleteSession(final String documentId, final String sessionId) {
+        logger.info("Delete session initiated", action("deleteSession"), stateInitiated(), kv("provider", PROVIDER), kv("documentId", documentId), kv("sessionId", sessionId));
+        try {
+            restApiService.deleteSession(sessionId);
+            logger.info("Delete session succeeded", action("deleteSession"), stateSucceeded(), kv("provider", PROVIDER), kv("documentId", documentId), kv("sessionId", sessionId));
+        } catch (Exception e) {
+            // best effort, the session expires in ReadID; the exception is not logged as it may carry the response body
+            logger.warn("Delete session failed", action("deleteSession"), stateFailed(), kv("provider", PROVIDER), kv("documentId", documentId), kv("sessionId", sessionId),
+                    kv("exception", e.getClass().getSimpleName()));
+        }
     }
 
     /**
@@ -447,7 +495,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
     /**
      * No-op, the ReadID session is not deleted by upload ID, a submit of the same session ID by another process could otherwise delete the session of
-     * the genuine process.
+     * the genuine process. Sessions bound to the process are deleted after the submit commits instead.
      */
     @Override
     public void cleanupDocuments(final OwnerId id, final List<String> uploadIds) {

@@ -203,12 +203,86 @@ class ReadIdDocumentVerificationProviderIntTest {
         assertThat(photo.getDocumentVerificationId()).isEqualTo(documentId);
         assertThat(photo.getData()).isEqualTo(FACE_IMAGE);
 
-        assertThat(apiRequest("/finish").getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SDK_ACCESS_KEY, 1));
-        assertThat(apiRequest("Sessions(").getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SERVER_ACCESS_KEY, 1));
-        final RecordedRequest faceImageRequest = apiRequest("/faceImage/0");
+        assertThat(apiRequest("POST", "/finish").getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SDK_ACCESS_KEY, 1));
+        assertThat(apiRequest("GET", "Sessions(").getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SERVER_ACCESS_KEY, 1));
+        final RecordedRequest faceImageRequest = apiRequest("GET", "/faceImage/0");
         assertThat(faceImageRequest.getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SERVER_ACCESS_KEY, 1));
         assertThat(faceImageRequest.getHeader("Accept")).isEqualTo("image/jpeg");
         assertThat(faceImageRequest.getPath()).contains(SESSION_ID);
+    }
+
+    @Test
+    void acceptedSessionIsDeletedAfterCommit() {
+        respondWithSession(ReadIdTestSessions.ok());
+
+        final DocumentsSubmitResult submitResult = new TransactionTemplate(transactionManager).execute(status -> {
+            final DocumentsSubmitResult inTransaction = provider.submitDocuments(new OwnerId(), List.of(processDocument(SESSION_ID)));
+            assertThat(deleteRequests()).isEmpty();
+            return inTransaction;
+        });
+
+        assertThat(submitResult.getExtractedPhotoId()).isNotNull();
+        assertThat(deleteRequests()).singleElement().satisfies(it -> {
+            assertThat(it.getPath()).isEqualTo("/odata/v1/ODataServlet/Sessions('" + SESSION_ID + "')");
+            assertThat(it.getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SERVER_ACCESS_KEY, 1));
+        });
+    }
+
+    @Test
+    void rejectedSessionOfTheProcessIsDeletedAfterCommit() {
+        respondWithSession(ReadIdTestSessions.ok());
+        SERVER.respond("GET", "/faceImage/", status(422));
+
+        final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
+
+        assertRejected(singleResult(submitResult), FACE_IMAGE_UNSUPPORTED_FORMAT);
+        assertThat(deleteRequests()).hasSize(1);
+    }
+
+    @Test
+    void sessionIsNotDeletedOnRollback() {
+        respondWithSession(ReadIdTestSessions.ok());
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            provider.submitDocuments(new OwnerId(), List.of(processDocument(SESSION_ID)));
+            status.setRollbackOnly();
+        });
+
+        assertThat(processedDocumentDataRepository.count()).isZero();
+        assertThat(deleteRequests()).isEmpty();
+    }
+
+    @Test
+    void sessionIsNotDeletedWithoutTransaction() {
+        respondWithSession(ReadIdTestSessions.ok());
+
+        final DocumentsSubmitResult submitResult = provider.submitDocuments(new OwnerId(), List.of(processDocument(SESSION_ID)));
+
+        assertThat(submitResult.getExtractedPhotoId()).isNotNull();
+        assertThat(deleteRequests()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @MethodSource("deleteFailures")
+    void failedDeletionDoesNotAffectTheCommittedResult(final MockResponse deleteResponse) {
+        respondWithSession(ReadIdTestSessions.ok());
+        SERVER.respond("DELETE", "Sessions(", deleteResponse);
+
+        final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
+
+        final DocumentSubmitResult result = singleResult(submitResult);
+        assertThat(result.getErrorDetail()).isNull();
+        assertThat(result.getRejectReason()).isNull();
+        assertThat(processedDocumentDataRepository.findById(submitResult.getExtractedPhotoId())).isPresent();
+        assertThat(deleteRequests()).hasSize(1);
+    }
+
+    static Stream<MockResponse> deleteFailures() {
+        return Stream.of(
+                status(500),
+                status(404),
+                status(401),
+                new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
     }
 
     @Test
@@ -222,6 +296,7 @@ class ReadIdDocumentVerificationProviderIntTest {
         assertThat(submitResult.getExtractedPhotoId()).isNull();
         assertThat(processedDocumentDataRepository.count()).isZero();
         assertThat(SERVER.apiRequests()).noneMatch(it -> String.valueOf(it.getPath()).contains("/faceImage/"));
+        assertThat(deleteRequests()).isEmpty();
     }
 
     @ParameterizedTest
@@ -234,6 +309,7 @@ class ReadIdDocumentVerificationProviderIntTest {
 
         assertRejected(result, SESSION_NOT_FOUND);
         assertThat(processedDocumentDataRepository.count()).isZero();
+        assertThat(deleteRequests()).isEmpty();
     }
 
     static Stream<Arguments> unknownSessionResponses() {
@@ -254,7 +330,7 @@ class ReadIdDocumentVerificationProviderIntTest {
 
         assertThat(singleResult(submitResult).getErrorDetail()).isNull();
         assertThat(submitResult.getExtractedPhotoId()).isNotNull();
-        assertThat(apiRequests("Sessions(")).hasSize(2);
+        assertThat(apiRequests("GET", "Sessions(")).hasSize(2);
     }
 
     @Test
@@ -266,9 +342,10 @@ class ReadIdDocumentVerificationProviderIntTest {
         final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
 
         assertFailed(singleResult(submitResult), READID_SESSION_BUSY);
-        assertThat(apiRequests("Sessions(")).hasSize(2);
-        assertThat(apiRequests("/faceImage/")).isEmpty();
+        assertThat(apiRequests("GET", "Sessions(")).hasSize(2);
+        assertThat(apiRequests("GET", "/faceImage/")).isEmpty();
         assertThat(processedDocumentDataRepository.count()).isZero();
+        assertThat(deleteRequests()).isEmpty();
     }
 
     @ParameterizedTest
@@ -281,6 +358,7 @@ class ReadIdDocumentVerificationProviderIntTest {
 
         assertFailed(singleResult(submitResult), READID_UNAVAILABLE);
         assertThat(processedDocumentDataRepository.count()).isZero();
+        assertThat(deleteRequests()).isEmpty();
     }
 
     static Stream<Arguments> unavailableResponses() {
@@ -441,6 +519,25 @@ class ReadIdDocumentVerificationProviderIntTest {
     }
 
     @Nested
+    @TestPropertySource(properties = PREFIX + "deleteSessionEnabled=false")
+    class DeleteSessionDisabled {
+
+        @Autowired
+        private ReadIdDocumentVerificationProvider providerWithoutDeletion;
+
+        @Test
+        void acceptedSessionIsNotDeleted() {
+            respondWithSession(ReadIdTestSessions.ok());
+
+            final DocumentsSubmitResult submitResult = new TransactionTemplate(transactionManager)
+                    .execute(status -> providerWithoutDeletion.submitDocuments(new OwnerId(), List.of(processDocument(SESSION_ID))));
+
+            assertThat(submitResult.getExtractedPhotoId()).isNotNull();
+            assertThat(deleteRequests()).isEmpty();
+        }
+    }
+
+    @Nested
     @TestPropertySource(properties = PREFIX + "extractedDataCheckEnabled=false")
     class ExtractedDataCheckDisabled {
 
@@ -591,6 +688,7 @@ class ReadIdDocumentVerificationProviderIntTest {
         SERVER.respond("POST", "/finish", json(200, "{}"));
         SERVER.respond("GET", "Sessions(", Stream.of(sessions).map(it -> json(200, it.toString())).toArray(MockResponse[]::new));
         SERVER.respond("GET", "/faceImage/", status(200).setHeader("Content-Type", "image/jpeg").setBody(new Buffer().write(FACE_IMAGE)));
+        SERVER.respond("DELETE", "Sessions(", status(204));
     }
 
     private DocumentsSubmitResult submit(final SubmittedDocument document) {
@@ -604,6 +702,12 @@ class ReadIdDocumentVerificationProviderIntTest {
     private DocumentsSubmitResult submit(final List<SubmittedDocument> documents, final String processId) {
         documents.forEach(it -> it.setProcessId(processId));
         return new TransactionTemplate(transactionManager).execute(status -> provider.submitDocuments(new OwnerId(), documents));
+    }
+
+    private static SubmittedDocument processDocument(final String providerSessionId) {
+        final SubmittedDocument document = document(UUID.randomUUID().toString(), DocumentType.ID_CARD, providerSessionId);
+        document.setProcessId(PROCESS_ID);
+        return document;
     }
 
     private static SubmittedDocument document(final String documentId, final DocumentType type, final String providerSessionId) {
@@ -638,12 +742,18 @@ class ReadIdDocumentVerificationProviderIntTest {
                 .valueStream().map(it -> it.path("code").asString()).toList();
     }
 
-    private static RecordedRequest apiRequest(final String pathFragment) {
-        return apiRequests(pathFragment).stream().findFirst().orElseThrow();
+    private static RecordedRequest apiRequest(final String method, final String pathFragment) {
+        return apiRequests(method, pathFragment).stream().findFirst().orElseThrow();
     }
 
-    private static List<RecordedRequest> apiRequests(final String pathFragment) {
-        return SERVER.apiRequests().stream().filter(it -> String.valueOf(it.getPath()).contains(pathFragment)).toList();
+    private static List<RecordedRequest> apiRequests(final String method, final String pathFragment) {
+        return SERVER.apiRequests().stream()
+                .filter(it -> method.equals(it.getMethod()) && String.valueOf(it.getPath()).contains(pathFragment))
+                .toList();
+    }
+
+    private static List<RecordedRequest> deleteRequests() {
+        return apiRequests("DELETE", "Sessions(");
     }
 
     private static MockReadIdServer startServer() {

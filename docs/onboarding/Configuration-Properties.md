@@ -191,6 +191,7 @@ for details how the score affects false acceptances (FAR) and false rejections (
 | `enrollment-server-onboarding.document-verification.readid.deniedIssuingCountries`       | `UTO`                              | Comma-separated denied issuing countries (ISO 3166-1 alpha-3 or ICAO 9303 codes). The default denies specimen documents.                                   |
 | `enrollment-server-onboarding.document-verification.readid.acceptChipAuthenticationOnly` | `false`                            | Whether chip authentication (EAC-CA) is accepted instead of active authentication.                                                                         |
 | `enrollment-server-onboarding.document-verification.readid.additionalIdCardCodes`        |                                    | Comma-separated additional document codes (`A`, `C`) accepted as ID cards.                                                                                 |
+| `enrollment-server-onboarding.document-verification.readid.deleteSessionEnabled`         | `true`                             | Whether the evaluated ReadID session is deleted after the document submit. The server application needs the `MANAGER` role.                                |
 
 See [ReadID](./Configuration-Verification-Providers.md#readid) for details.
 

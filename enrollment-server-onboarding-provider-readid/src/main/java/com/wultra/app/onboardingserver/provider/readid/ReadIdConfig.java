@@ -125,6 +125,7 @@ class ReadIdConfig {
                         .additionalIdCardCodes(properties.getAdditionalIdCardCodes())
                         .build())
                 .extractedDataCheckEnabled(properties.isExtractedDataCheckEnabled())
+                .deleteSessionEnabled(properties.isDeleteSessionEnabled())
                 .busyRetryDelay(BUSY_RETRY_DELAY)
                 .clock(clock)
                 .build();

@@ -106,6 +106,19 @@ class ReadIdRestApiService {
     }
 
     /**
+     * Delete the ReadID session with the server token. The response body is ignored.
+     *
+     * @param sessionId ReadID session ID.
+     * @throws DocumentVerificationException In case of invalid or unknown session.
+     * @throws RemoteCommunicationException In case of remote communication error.
+     */
+    void deleteSession(final String sessionId) throws DocumentVerificationException, RemoteCommunicationException {
+        final String id = canonicalSessionId(sessionId);
+        execute("deleteSession", id, serverTokenProvider, headers ->
+                restClient.delete(SESSION_PATH.formatted(id), null, headers, new ParameterizedTypeReference<Void>() {}));
+    }
+
+    /**
      * Validate the ReadID session ID and convert it to lower case.
      *
      * @param sessionId ReadID session ID.
