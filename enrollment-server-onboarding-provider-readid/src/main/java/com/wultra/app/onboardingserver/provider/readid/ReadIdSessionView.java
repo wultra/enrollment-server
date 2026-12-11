@@ -180,7 +180,7 @@ public final class ReadIdSessionView {
         final Map<Integer, Boolean> result = new LinkedHashMap<>();
         for (final JsonNode item : elements("/nfcSession/verificationStatus/hashResults")) {
             final JsonNode group = item.path("dataGroup");
-            if (group.isIntegralNumber()) {
+            if (group.isIntegralNumber() && group.canConvertToInt()) {
                 result.merge(group.intValue(), hashEquals(item), Boolean::logicalAnd);
             }
         }

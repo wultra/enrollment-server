@@ -209,6 +209,30 @@ class ReadIdExtractedDataTest {
     }
 
     @Test
+    void resultJsonOmitsValuesNotMatchingTheFieldFormat() {
+        final ObjectNode session = ok();
+        set(session, "/nfcSession/verificationStatus/HT", "Anna Eriksson");
+        set(session, "/documentContent/documentCode", "Anna Eriksson");
+        final ReadIdSessionView view = new ReadIdSessionView(session);
+
+        final ObjectNode result = ReadIdResultJsonBuilder.toResultJson(view, evaluation(view));
+
+        assertFalse(result.at("/session").has("HT"));
+        assertFalse(result.at("/session").has("documentCode"));
+        assertFalse(result.toString().contains("Anna"));
+    }
+
+    @Test
+    void oversizedDatagroupIdIsNotNarrowed() {
+        final ObjectNode session = ok();
+        set(session, "/nfcSession/verificationStatus/hashResults/0/dataGroup", 4294967297L);
+        final ReadIdSessionView view = new ReadIdSessionView(session);
+
+        assertFalse(view.hashMatches().containsKey(1));
+        assertFalse(view.isCovered(1));
+    }
+
+    @Test
     void emptyHashesDoNotMatch() {
         final ObjectNode session = ok();
         set(session, "/nfcSession/verificationStatus/hashResults/2/computedHash", "");

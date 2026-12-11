@@ -23,26 +23,41 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Builds the pseudonymous JSON stored as the document result and audited. It is a whitelist copy of selected
- * session fields (bounded strings and integers only) and contains no personal data.
+ * session fields (values matching the format of their field) and contains no personal data.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 public final class ReadIdResultJsonBuilder {
 
-    private static final List<String> SESSION_FIELDS = List.of(
-            "/sessionId", "/creationDate", "/finish", "/sessionType", "/serverVersion",
-            "/consolidatedIdentityData/chipVerification", "/consolidatedIdentityData/chipVerificationSource",
-            "/consolidatedIdentityData/chipCloneDetection", "/consolidatedIdentityData/chipCloneDetectionSource",
-            "/nfcSession/documentType",
-            "/nfcSession/verificationStatus/HT", "/nfcSession/verificationStatus/DS", "/nfcSession/verificationStatus/CS",
-            "/nfcSession/verificationStatus/AA", "/nfcSession/verificationStatus/EACCA",
-            "/documentContent/documentCode");
+    private static final Pattern CODE = Pattern.compile("[A-Z][A-Z_]{0,31}");
+    private static final Pattern ID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+    private static final Pattern TIMESTAMP = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{1,20}(Z|[+-][0-9:]{2,5})");
+    private static final Pattern VERSION = Pattern.compile("[0-9]+(\\.[0-9]+){0,3}(-[A-Za-z0-9]{1,16})?");
+    private static final Pattern DOCUMENT_CODE = Pattern.compile("[A-Z][A-Z<]?");
 
-    private static final int MAX_TEXT_LENGTH = 128;
+    /** Copied session fields; a value is stored only when it matches the format of its field. */
+    private static final Map<String, Pattern> SESSION_FIELDS = Map.ofEntries(
+            Map.entry("/sessionId", ID),
+            Map.entry("/creationDate", TIMESTAMP),
+            Map.entry("/finish", CODE),
+            Map.entry("/sessionType", CODE),
+            Map.entry("/serverVersion", VERSION),
+            Map.entry("/consolidatedIdentityData/chipVerification", CODE),
+            Map.entry("/consolidatedIdentityData/chipVerificationSource", CODE),
+            Map.entry("/consolidatedIdentityData/chipCloneDetection", CODE),
+            Map.entry("/consolidatedIdentityData/chipCloneDetectionSource", CODE),
+            Map.entry("/nfcSession/documentType", CODE),
+            Map.entry("/nfcSession/verificationStatus/HT", CODE),
+            Map.entry("/nfcSession/verificationStatus/DS", CODE),
+            Map.entry("/nfcSession/verificationStatus/CS", CODE),
+            Map.entry("/nfcSession/verificationStatus/AA", CODE),
+            Map.entry("/nfcSession/verificationStatus/EACCA", CODE),
+            Map.entry("/documentContent/documentCode", DOCUMENT_CODE));
 
     private ReadIdResultJsonBuilder() {
         throw new IllegalStateException("Utility class");
@@ -83,17 +98,16 @@ public final class ReadIdResultJsonBuilder {
         return result;
     }
 
-    private static void copy(final ReadIdSessionView session, final List<String> pointers, final ObjectNode target) {
-        for (final String pointer : pointers) {
+    private static void copy(final ReadIdSessionView session, final Map<String, Pattern> fields, final ObjectNode target) {
+        for (final var field : fields.entrySet()) {
+            final String pointer = field.getKey();
             final JsonNode value = session.node(pointer);
             if (value == null) {
                 continue;
             }
             final String name = pointer.substring(pointer.lastIndexOf('/') + 1);
-            if (value.isString() && value.asString().length() <= MAX_TEXT_LENGTH) {
+            if (value.isString() && field.getValue().matcher(value.asString()).matches()) {
                 target.put(name, value.asString());
-            } else if (value.isInt()) {
-                target.put(name, value.intValue());
             }
         }
     }

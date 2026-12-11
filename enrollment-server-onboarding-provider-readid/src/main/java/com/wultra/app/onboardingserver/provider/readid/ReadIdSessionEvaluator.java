@@ -167,7 +167,7 @@ public class ReadIdSessionEvaluator {
         final var hashMatches = session.hashMatches();
         for (final int datagroup : read) {
             if (!Boolean.TRUE.equals(hashMatches.get(datagroup))) {
-                fail(failures, PASSIVE_AUTHENTICATION_FAILED, "Hash of data group " + datagroup + " is missing or does not match");
+                fail(failures, PASSIVE_AUTHENTICATION_FAILED, "Hash of a read data group is missing or does not match");
             }
         }
     }
