@@ -34,8 +34,8 @@ public record ReadIdEvaluation(boolean accepted, boolean retryable, boolean fore
     /**
      * Failed check.
      *
-     * @param code stable code without values, safe to store
-     * @param message message that may contain values, for exceptions and tests only, never store or log it
+     * @param code stable code, safe to store
+     * @param message fixed description without values from the session
      */
     public record FailedCheck(String code, String message) {
     }

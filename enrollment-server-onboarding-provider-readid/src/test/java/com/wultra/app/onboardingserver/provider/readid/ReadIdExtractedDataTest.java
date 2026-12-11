@@ -21,6 +21,7 @@ package com.wultra.app.onboardingserver.provider.readid;
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentExtractedDataValue;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -144,8 +145,11 @@ class ReadIdExtractedDataTest {
     void parseExtractedDataReturnsJsonObject() {
         final String json = parser.parseExtractedData(new ReadIdSessionView(ok()));
 
-        assertTrue(json.contains("\"dateOfBirth\":\"1995-08-16\""), json);
-        assertEquals("{}", parser.parseExtractedData(new ReadIdSessionView(ReadIdTestSessions.MAPPER.createObjectNode())).replaceAll("\"[a-zA-Z]+\":null,?", ""));
+        final JsonNode empty = ReadIdTestSessions.MAPPER.readTree(
+                parser.parseExtractedData(new ReadIdSessionView(ReadIdTestSessions.MAPPER.createObjectNode())));
+
+        assertEquals("1995-08-16", ReadIdTestSessions.MAPPER.readTree(json).path("dateOfBirth").asString());
+        assertTrue(empty.valueStream().allMatch(JsonNode::isNull), empty.toString());
     }
 
     @Test
