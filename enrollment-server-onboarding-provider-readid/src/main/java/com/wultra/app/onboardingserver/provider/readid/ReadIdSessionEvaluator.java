@@ -21,6 +21,7 @@ package com.wultra.app.onboardingserver.provider.readid;
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.onboardingserver.provider.readid.ReadIdEvaluation.FailedCheck;
 import lombok.AllArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.StringUtils;
 import tools.jackson.databind.JsonNode;
 
@@ -61,6 +62,9 @@ public class ReadIdSessionEvaluator {
     static final String FACE_IMAGE_MISSING = "FACE_IMAGE_MISSING";
 
     private static final Pattern MRZ_DOCUMENT_CODE = Pattern.compile("[A-Za-z][A-Za-z<]?");
+    private static final String DONE = "DONE";
+    private static final String STANDARD = "STANDARD";
+    private static final String ICAO_MRTD = "ICAO_MRTD";
     private static final String SUCCEEDED = "SUCCEEDED";
     private static final String CHIP = "CHIP";
     private static final String PRESENT_SUCCEEDED = "PRESENT_SUCCEEDED";
@@ -75,15 +79,15 @@ public class ReadIdSessionEvaluator {
     /**
      * Runs all checks and collects the failures.
      *
-     * @param session ReadID session
-     * @param requestedSessionId requested (canonical) session ID
-     * @param processId onboarding process ID, expected as the session opaque ID
-     * @param requestedType requested document type
-     * @param settings evaluation settings
+     * @param request evaluation request
      * @return evaluation
      */
-    public ReadIdEvaluation evaluate(final ReadIdSessionView session, final String requestedSessionId, final String processId,
-                                     final DocumentType requestedType, final ReadIdEvaluationSettings settings) {
+    public ReadIdEvaluation evaluate(final ReadIdEvaluationRequest request) {
+        final ReadIdSessionView session = request.session();
+        final String requestedSessionId = request.requestedSessionId();
+        final String processId = request.processId();
+        final DocumentType requestedType = request.requestedType();
+        final ReadIdEvaluationSettings settings = request.settings();
         final List<FailedCheck> failures = new ArrayList<>();
         final boolean sessionIdMismatch = requestedSessionId == null || !requestedSessionId.equals(session.sessionId());
         final boolean opaqueIdMismatch = processId == null || !processId.equals(session.text("/opaqueId"));
@@ -94,7 +98,7 @@ public class ReadIdSessionEvaluator {
             fail(failures, OPAQUE_ID_MISMATCH, "Opaque ID does not match the process");
         }
         final boolean foreign = sessionIdMismatch || opaqueIdMismatch;
-        if (!"DONE".equals(session.text("/finish"))) {
+        if (!DONE.equals(session.text("/finish"))) {
             if (!foreign) {
                 fail(failures, SESSION_NOT_FINISHED, "Session is not finished");
             }
@@ -136,8 +140,8 @@ public class ReadIdSessionEvaluator {
     }
 
     private static void checkSessionType(final ReadIdSessionView session, final List<FailedCheck> failures) {
-        if (!"STANDARD".equals(session.text("/sessionType"))
-                || !"ICAO_MRTD".equals(session.text("/nfcSession/documentType"))
+        if (!STANDARD.equals(session.text("/sessionType"))
+                || !ICAO_MRTD.equals(session.text("/nfcSession/documentType"))
                 || !"#nl.innovalor.mrtd.model.ICAODocumentContent".equals(session.text("/documentContent/@odata.type"))) {
             fail(failures, UNSUPPORTED_SESSION, "Unsupported session type");
         }
@@ -228,7 +232,7 @@ public class ReadIdSessionEvaluator {
     /**
      * Maps the MRZ document code to the document type.
      */
-    private static DocumentType documentType(final String code, final ReadIdEvaluationSettings settings) {
+    private static @Nullable DocumentType documentType(final @Nullable String code, final ReadIdEvaluationSettings settings) {
         if (code == null || !MRZ_DOCUMENT_CODE.matcher(code).matches()) {
             return null;
         }

@@ -175,7 +175,7 @@ class ReadIdSessionEvaluatorTest {
         final Clock nextDayInPrague = Clock.fixed(Instant.parse("2026-12-04T23:30:00Z"), ZoneId.of("Europe/Prague"));
 
         final ReadIdEvaluation result = new ReadIdSessionEvaluator(nextDayInPrague)
-                .evaluate(new ReadIdSessionView(session), SESSION_ID, PROCESS_ID, DocumentType.ID_CARD, SETTINGS);
+                .evaluate(request(new ReadIdSessionView(session), PROCESS_ID, DocumentType.ID_CARD, SETTINGS));
 
         assertEquals(Set.of("DOCUMENT_EXPIRED"), Set.copyOf(result.failedChecks().stream().map(ReadIdEvaluation.FailedCheck::code).toList()));
     }
@@ -216,15 +216,15 @@ class ReadIdSessionEvaluatorTest {
         set(other, "/sessionId", "other");
 
         assertTrue(evaluate(other, DocumentType.ID_CARD, SETTINGS).foreign());
-        assertTrue(new ReadIdSessionEvaluator(CLOCK).evaluate(new ReadIdSessionView(ok()), SESSION_ID, "other", DocumentType.ID_CARD, SETTINGS).foreign());
+        assertTrue(new ReadIdSessionEvaluator(CLOCK).evaluate(request(new ReadIdSessionView(ok()), "other", DocumentType.ID_CARD, SETTINGS)).foreign());
     }
 
     @Test
     void passportIsAcceptedForPassportRequest() {
         final ReadIdSessionView view = new ReadIdSessionView(ReadIdTestSessions.load("session-passport.json"));
 
-        assertTrue(evaluator.evaluate(view, SESSION_ID, PROCESS_ID, DocumentType.PASSPORT, SETTINGS).accepted());
-        assertFalse(evaluator.evaluate(view, SESSION_ID, PROCESS_ID, DocumentType.ID_CARD, SETTINGS).accepted());
+        assertTrue(evaluator.evaluate(request(view, PROCESS_ID, DocumentType.PASSPORT, SETTINGS)).accepted());
+        assertFalse(evaluator.evaluate(request(view, PROCESS_ID, DocumentType.ID_CARD, SETTINGS)).accepted());
     }
 
     @Test
@@ -323,7 +323,11 @@ class ReadIdSessionEvaluatorTest {
     }
 
     private ReadIdEvaluation evaluate(final ObjectNode session, final DocumentType type, final ReadIdEvaluationSettings settings) {
-        return evaluator.evaluate(new ReadIdSessionView(session), SESSION_ID, PROCESS_ID, type, settings);
+        return evaluator.evaluate(request(new ReadIdSessionView(session), PROCESS_ID, type, settings));
+    }
+
+    private static ReadIdEvaluationRequest request(final ReadIdSessionView view, final String processId, final DocumentType type, final ReadIdEvaluationSettings settings) {
+        return ReadIdEvaluationRequest.builder().session(view).requestedSessionId(SESSION_ID).processId(processId).requestedType(type).settings(settings).build();
     }
 
     private static ReadIdEvaluationSettings settings(final boolean chipAuthenticationOnly, final Set<String> idCardCodes) {

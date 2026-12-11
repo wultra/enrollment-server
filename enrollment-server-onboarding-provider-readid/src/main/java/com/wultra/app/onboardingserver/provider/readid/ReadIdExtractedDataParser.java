@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.provider.readid;
 
 import com.wultra.app.onboardingserver.common.database.entity.DocumentExtractedDataValue;
 import lombok.AllArgsConstructor;
+import org.springframework.util.StringUtils;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
@@ -117,6 +118,6 @@ public class ReadIdExtractedDataParser {
     }
 
     private static String blankToNull(final String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

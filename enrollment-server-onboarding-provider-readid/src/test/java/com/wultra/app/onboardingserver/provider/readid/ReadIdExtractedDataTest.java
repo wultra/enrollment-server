@@ -296,7 +296,8 @@ class ReadIdExtractedDataTest {
 
     private static ReadIdEvaluation evaluation(final ReadIdSessionView view) {
         return new ReadIdSessionEvaluator(Clock.fixed(Instant.parse("2026-12-04T12:00:00Z"), ZoneOffset.UTC))
-                .evaluate(view, "e5eb13ff-babd-428d-a9fb-ac537f5165c3", "6946", DocumentType.ID_CARD,
-                        new ReadIdEvaluationSettings(Duration.ofDays(7), Set.of("UTO"), false, Set.of()));
+                .evaluate(ReadIdEvaluationRequest.builder().session(view)
+                        .requestedSessionId("e5eb13ff-babd-428d-a9fb-ac537f5165c3").processId("6946").requestedType(DocumentType.ID_CARD)
+                        .settings(new ReadIdEvaluationSettings(Duration.ofDays(7), Set.of("UTO"), false, Set.of())).build());
     }
 }
