@@ -107,17 +107,19 @@ An ID card where both the front and back are ACCEPTED produces a single ACCEPTED
 
 **Reject Reason Format - Microblink**
 
-The value of the field `rejectReason` for the Microblink provider has the following format:
+The value of the field `rejectReason` for the Microblink provider is:
 ```
-Rejected by provider [{code} {messages}, {code} {messages}...] # there can be more messages
-```
-
-Example response:
-```
-Rejected by provider [W002 The image quality was insufficient, please try again., I001 We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.]
+Rejected by provider
 ```
 
-All `code` and `message` values are described in the section [Reject Reasons for Microblink](#reject-reasons-for-microblink)
+The `code` and `message` values of the provider response are available in `documentVerificationResult.rawData` and described in the section [Reject Reasons for Microblink](#reject-reasons-for-microblink).
+
+**Reject Reason Format - ReadID**
+
+The value of the field `rejectReason` for the ReadID provider is `Rejected by provider`. The failure codes are available in
+`documentVerificationResult.rawData.evaluation.failedChecks[].code` and as failed checks of type `PROVIDER` in the evaluation details,
+see [ReadID Reject Reasons](#reject-reasons-for-readid). For ReadID, `rawData` is the pseudonymous result, not the full provider response.
+The `errorDetail` values of a `FAILED` ReadID document are listed in [Document Submit](./Configuration-Verification-Providers.md#document-submit).
 
 
 ### Event data for FINAL_DOCUMENT_VERIFICATION_FINISHED
@@ -156,22 +158,22 @@ The document with the worst outcome (`FAILED`, then `REJECTED`, then `ACCEPTED`)
 
 **Reject Reason Format - Microblink**
 
-The value of the field `rejectReason` for the Microblink provider has one of the following formats:
+The value of the field `rejectReason` for the Microblink provider has one of the following formats, ReadID uses only the second one:
 ```
-Rejected by provider [{code} {messages}, {code} {messages}...]
+Some documents in the set were rejected by the provider
 or
 Document data crosscheck failed for fields: [{field}, {field}...]
 ```
 
 Example responses:
 ```
-Rejected by provider [W002 The image quality was insufficient, please try again., I001 We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.]
+Some documents in the set were rejected by the provider
 or
 Document data crosscheck failed for fields: [firstName, lastName, dateOfBirth]
 ```
 
-- All `code` and `message` values are described in the section [Reject Reasons for Microblink](#Reject-reasons-for-microblink)
-- All `field` values are `firstName`, `lastName` and `dateOfBirth`
+- All `field` values are `firstName`, `lastName` and `dateOfBirth`, only the failed fields are listed.
+- For the ReadID name comparison, see [Document Submit](./Configuration-Verification-Providers.md#document-submit).
 
 
 ### Event data for PRESENCE_CHECK_FINISHED
@@ -251,6 +253,18 @@ The table below shows all possible values for the `code` and `message` attribute
 | W008  | Document too close to the edge of the image, verification will proceed but liveness check will not be performed. Supply a non cropped image to improve the outcome.                        |
 | I001  | We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.                                                                            |
 | Other | Microblink did not provide a reject reason.                                                                                                                                                |
+
+
+### Reject Reasons for ReadID
+
+The failure codes of the ReadID session evaluation are listed in [Session Evaluation](./Configuration-Verification-Providers.md#session-evaluation).
+Additional codes reported by the document submit:
+
+| Code                            | Description                                                                                  |
+|:--------------------------------|:---------------------------------------------------------------------------------------------|
+| `PROVIDER_SESSION_REQUIRED`     | The document was submitted without a ReadID session ID or with more than one document.       |
+| `SESSION_NOT_FOUND`             | The ReadID session ID is invalid or the session does not exist.                              |
+| `FACE_IMAGE_UNSUPPORTED_FORMAT` | ReadID cannot provide the chip face image as JPEG.                                           |
 
 
 ### Reject Reasons for iProov

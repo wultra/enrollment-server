@@ -17,6 +17,9 @@
  */
 package com.wultra.app.onboardingserver.provider.readid;
 
+import com.wultra.app.onboardingserver.common.database.DocumentResultRepository;
+import com.wultra.app.onboardingserver.common.database.DocumentVerificationRepository;
+import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepository;
 import com.wultra.core.rest.client.base.DefaultRestClient;
 import com.wultra.core.rest.client.base.RestClient;
 import com.wultra.core.rest.client.base.RestClientException;
@@ -28,8 +31,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.util.StringUtils;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Clock;
+import java.time.Duration;
 
 /**
  * Configuration for ReadID specific beans.
@@ -41,6 +46,13 @@ import java.time.Clock;
 @Configuration
 class ReadIdConfig {
 
+    private static final Duration BUSY_RETRY_DELAY = Duration.ofSeconds(1);
+
+    @Bean("readIdClock")
+    Clock readIdClock() {
+        return Clock.systemUTC();
+    }
+
     @Bean("readIdRestClient")
     RestClient readIdRestClient(final ReadIdConfigProperties properties) throws RestClientException {
         final HttpHeaders httpHeaders = new HttpHeaders();
@@ -51,13 +63,19 @@ class ReadIdConfig {
     }
 
     @Bean("readIdServerTokenProvider")
-    ReadIdTokenProvider readIdServerTokenProvider(@Qualifier("readIdRestClient") final RestClient restClient, final ReadIdConfigProperties properties) {
-        return new ReadIdTokenProvider(restClient, properties.getServerAccessKey(), Clock.systemUTC());
+    ReadIdTokenProvider readIdServerTokenProvider(
+            @Qualifier("readIdRestClient") final RestClient restClient,
+            final ReadIdConfigProperties properties,
+            @Qualifier("readIdClock") final Clock clock) {
+        return new ReadIdTokenProvider(restClient, properties.getServerAccessKey(), clock);
     }
 
     @Bean("readIdSdkTokenProvider")
-    ReadIdTokenProvider readIdSdkTokenProvider(@Qualifier("readIdRestClient") final RestClient restClient, final ReadIdConfigProperties properties) {
-        return new ReadIdTokenProvider(restClient, properties.getSdkAccessKey(), Clock.systemUTC());
+    ReadIdTokenProvider readIdSdkTokenProvider(
+            @Qualifier("readIdRestClient") final RestClient restClient,
+            final ReadIdConfigProperties properties,
+            @Qualifier("readIdClock") final Clock clock) {
+        return new ReadIdTokenProvider(restClient, properties.getSdkAccessKey(), clock);
     }
 
     @Bean
@@ -69,10 +87,47 @@ class ReadIdConfig {
     }
 
     @Bean
+    ReadIdSessionEvaluator readIdSessionEvaluator(@Qualifier("readIdClock") final Clock clock) {
+        return new ReadIdSessionEvaluator(clock);
+    }
+
+    @Bean
+    ReadIdExtractedDataParser readIdExtractedDataParser(final ObjectMapper objectMapper) {
+        return new ReadIdExtractedDataParser(objectMapper);
+    }
+
+    @Bean
     ReadIdDocumentVerificationProvider readIdDocumentVerificationProvider(
             @Qualifier("readIdSdkTokenProvider") final ReadIdTokenProvider sdkTokenProvider,
-            final ReadIdConfigProperties properties) {
-        return new ReadIdDocumentVerificationProvider(sdkTokenProvider, resolveSdkBaseUrl(properties));
+            final ReadIdConfigProperties properties,
+            final ReadIdRestApiService restApiService,
+            final ReadIdSessionEvaluator sessionEvaluator,
+            final ReadIdExtractedDataParser extractedDataParser,
+            final DocumentVerificationRepository documentVerificationRepository,
+            final DocumentResultRepository documentResultRepository,
+            final ProcessedDocumentDataRepository processedDocumentDataRepository,
+            final ObjectMapper objectMapper,
+            @Qualifier("readIdClock") final Clock clock) {
+        return ReadIdDocumentVerificationProvider.builder()
+                .sdkTokenProvider(sdkTokenProvider)
+                .sdkBaseUrl(resolveSdkBaseUrl(properties))
+                .restApiService(restApiService)
+                .sessionEvaluator(sessionEvaluator)
+                .extractedDataParser(extractedDataParser)
+                .documentVerificationRepository(documentVerificationRepository)
+                .documentResultRepository(documentResultRepository)
+                .processedDocumentDataRepository(processedDocumentDataRepository)
+                .objectMapper(objectMapper)
+                .evaluationSettings(ReadIdEvaluationSettings.builder()
+                        .maxSessionAge(properties.getMaxSessionAge())
+                        .deniedIssuingCountries(properties.getDeniedIssuingCountries())
+                        .acceptChipAuthenticationOnly(properties.isAcceptChipAuthenticationOnly())
+                        .additionalIdCardCodes(properties.getAdditionalIdCardCodes())
+                        .build())
+                .extractedDataCheckEnabled(properties.isExtractedDataCheckEnabled())
+                .busyRetryDelay(BUSY_RETRY_DELAY)
+                .clock(clock)
+                .build();
     }
 
     static String resolveSdkBaseUrl(final ReadIdConfigProperties properties) {

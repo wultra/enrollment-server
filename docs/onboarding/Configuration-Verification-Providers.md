@@ -188,6 +188,42 @@ only when the data group is read and its hash matches, otherwise the name comes 
 and the other values are empty. Country codes are normalized from ICAO 9303 to ISO 3166-1 alpha-3 (for example `D` to `DEU`, British `GB*` variants to `GBR`, `RKS` to `XKX`, the erroneous `BAH` to `BHS` and `ZIM` to `ZWE`).
 The stored result contains only pseudonymous values (session ID, verification statuses, hash match flags, document code, issuing country and the failure codes).
 
+#### Document Submit
+
+The mobile app submits exactly one document with the ReadID session ID (`providerSessionId`) instead of document images. The server then:
+
+1. Finishes the session with the SDK token and reads it with the server token. A session still `BUSY` is read once more after 1 second.
+2. Evaluates the session (see above). Only an accepted session continues.
+3. Downloads the chip face image (DG2) as JPEG.
+4. Stores the pseudonymous result, the extracted data and the face image for the presence check.
+
+| Outcome    | Code                                                                                                                                                |
+|:-----------|:----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `REJECTED` | Evaluation codes and `PROVIDER_SESSION_REQUIRED`, `SESSION_NOT_FOUND`, `FACE_IMAGE_UNSUPPORTED_FORMAT`. Reject reason `Rejected by provider`.       |
+| `FAILED`   | `errorDetail` `READID_UNAVAILABLE`, `READID_SESSION_BUSY`, `READID_INVALID_RESPONSE` or `SESSION_NOT_FINISHED`. The session can be submitted again. |
+
+The final document verification does not call ReadID. When `extractedDataCheckEnabled` is set, names and date of birth of all documents must match.
+If more than one document is verified and the extracted data of any of them is missing, the verification is rejected.
+Names are compared in upper case without diacritics or with ICAO 9303 transliteration (for example `Ä` as `AE`), ignoring non-letters.
+A name filling the whole MRZ name field may be truncated, so its last component (given names, or the surname without given names) matches as a prefix.
+
+#### Process Configuration
+
+- Configure documents with a single side (`sideCount` 1) and do not use `DRIVING_LICENSE`, ReadID reads only passports and ID cards.
+- Require one document only, or keep the extracted data cross-check enabled for more documents.
+- Use iProov as the presence check provider, it compares the selfie with the chip face image. Enable `enrollment-server-onboarding.presence-check.cleanupEnabled`.
+- The stored data are deleted together with other personal data, see `enrollment-server-onboarding.identity-verification.data-retention`.
+  ReadID sessions are not deleted by the server (the document cleanup is skipped), configure the session retention in ReadID.
+- For re-KYC, set `enrollment-server-onboarding.client-evaluation.include-extracted-data=true` to send the chip data to the client evaluation.
+
+<!-- begin box warning -->
+The chip face image (DG2) is biometric data (GDPR Art. 9). It is downloaded from ReadID, stored in the onboarding database until the retention cleanup
+and sent to the presence check provider for the face comparison. Depending on the configuration, it is also passed on with the onboarding events,
+to the client evaluation and to the User Data Store. Make sure the processing is covered by a legal basis and set the retention
+(`enrollment-server-onboarding.identity-verification.data-retention` and the ReadID session retention) accordingly.
+Keep `deniedIssuingCountries` empty only in test environments.
+<!-- end -->
+
 
 ## Presence Check
 

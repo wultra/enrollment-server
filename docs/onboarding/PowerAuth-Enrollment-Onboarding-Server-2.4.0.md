@@ -14,11 +14,23 @@ see [ReadID](./Configuration-Verification-Providers.md#readid). It requires the 
 in the `VERIFICATION_IN_PROGRESS` state. When using the ReadID provider, the operator must configure the onboarding process
 with `sideCount: 1` and without `DRIVING_LICENSE`, this is not enforced by the server.
 
+New optional ReadID properties with the prefix `enrollment-server-onboarding.document-verification.readid.`:
+
+| Property                       | Default | Note                                                                               |
+|--------------------------------|---------|------------------------------------------------------------------------------------|
+| `maxSessionAge`                | `30m`   | Maximum age of the ReadID session at document submit, at most `24h`.               |
+| `extractedDataCheckEnabled`    | `true`  | Whether names and date of birth of all documents must match.                       |
+| `deniedIssuingCountries`       | `UTO`   | Denied issuing countries, the default denies specimen documents.                   |
+| `acceptChipAuthenticationOnly` | `false` | Whether chip authentication (EAC-CA) is accepted instead of active authentication. |
+| `additionalIdCardCodes`        |         | Additional document codes (`A`, `C`) accepted as ID cards.                         |
+
+See [ReadID Configuration](./Configuration-Properties.md#readid-configuration).
+
 
 ## Provider Sessions for SDK Based Document Verification
 
 Providers whose mobile SDK uploads documents directly to the provider are supported through provider sessions.
-Currently only the mock provider implements it, ReadID NFC support is not implemented yet and `/api/identity/document/verify` returns `400` for ReadID.
+The mock provider and the ReadID provider implement it.
 See [Onboarding API](./Onboarding-API.md#document-verification-by-provider-sdk) for the new `POST /api/identity/document/verify` endpoint and the SPI.
 
 

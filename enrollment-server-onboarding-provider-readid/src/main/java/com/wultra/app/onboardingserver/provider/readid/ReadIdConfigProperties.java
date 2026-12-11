@@ -25,12 +25,16 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.validator.constraints.time.DurationMax;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.Duration;
+import java.util.Set;
 
 /**
  * Configuration properties for ReadID document verification provider. No {@code @Data}, its {@code toString} would print the keys.
@@ -67,6 +71,34 @@ public class ReadIdConfigProperties {
      * Base URL returned to the mobile SDK, derived from {@code restClientConfig.baseUrl} when blank.
      */
     private String sdkBaseUrl;
+
+    /**
+     * Maximum age of a ReadID session at verification, at most 24 hours.
+     */
+    @NotNull
+    @DurationMin(nanos = 1, message = "maxSessionAge must be positive")
+    @DurationMax(hours = 24, message = "maxSessionAge must be at most 24 hours")
+    private Duration maxSessionAge = Duration.ofMinutes(30);
+
+    /**
+     * Whether names and date of birth extracted from all documents of the process must match.
+     */
+    private boolean extractedDataCheckEnabled = true;
+
+    /**
+     * Denied issuing countries (ISO 3166-1 alpha-3 or ICAO codes), the specimen country {@code UTO} by default.
+     */
+    private Set<String> deniedIssuingCountries = Set.of("UTO");
+
+    /**
+     * Whether EAC chip authentication is accepted for documents without active authentication.
+     */
+    private boolean acceptChipAuthenticationOnly;
+
+    /**
+     * Additional document code prefixes ({@code A}, {@code C}) accepted as ID cards.
+     */
+    private Set<String> additionalIdCardCodes = Set.of();
 
     /**
      * Startup check: the server and SDK access keys differ.

@@ -554,9 +554,12 @@ Event-specific parameters:
 
 | Parameter               | Description                                                                                                            |
 |-------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `providerName`          | Name of the provider, currently only `Microblink` is used                                                              |
+| `providerName`          | Name of the provider, `Microblink` or `ReadID`                                                                         |
 | `documentType`          | Type of document. Possible values: `ID_CARD`, `PASSPORT`, `DRIVING_LICENSE`, `SELFIE_PHOTO`, `SELFIE_VIDEO`, `UNKNOWN` |
 | `documentResponseJson`  | JSON response from the document verification provider without personal data                                            |
+
+For ReadID, `documentResponseJson` is the stored pseudonymous result: `evaluation` (`accepted`, `retryable`, `failedChecks` with codes only)
+and `session` (session ID, verification statuses, hash match flags, document code and issuing country), see [ReadID](./Configuration-Verification-Providers.md#readid).
 
 
 ### Message `Submit documents for user: {userId}, document IDs: {documentUploadIds}`

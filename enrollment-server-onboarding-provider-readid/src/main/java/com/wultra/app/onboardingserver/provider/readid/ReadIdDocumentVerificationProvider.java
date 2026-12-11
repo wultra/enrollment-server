@@ -17,31 +17,52 @@
  */
 package com.wultra.app.onboardingserver.provider.readid;
 
+import com.wultra.app.enrollmentserver.model.enumeration.DocumentProcessingPhase;
+import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
+import com.wultra.app.enrollmentserver.model.enumeration.DocumentVerificationStatus;
+import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
 import com.wultra.app.enrollmentserver.model.integration.*;
 import com.wultra.app.onboardingserver.api.errorhandling.DocumentVerificationException;
 import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
+import com.wultra.app.onboardingserver.common.database.DocumentResultRepository;
+import com.wultra.app.onboardingserver.common.database.DocumentVerificationRepository;
+import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepository;
+import com.wultra.app.onboardingserver.common.database.entity.DocumentExtractedDataValue;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentResultEntity;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentVerificationEntity;
+import com.wultra.app.onboardingserver.common.database.entity.ProcessedDocumentDataEntity;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
-import lombok.RequiredArgsConstructor;
+import com.wultra.app.onboardingserver.provider.readid.ReadIdEvaluation.FailedCheck;
+import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.UnsupportedImageException;
+import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*;
 
 /**
- * {@link DocumentVerificationProvider} for ReadID NFC document verification. Only {@link #initVerificationSdk} is implemented,
- * the other methods are added in later tickets and throw {@link UnsupportedOperationException}, except the no-op
- * {@link #cleanupDocuments} and {@link #shouldStoreSelfie}.
+ * {@link DocumentVerificationProvider} for ReadID NFC document verification.
+ * <p>
+ * The mobile SDK reads the document chip into a ReadID session bound to the onboarding process. On submit, the session
+ * is finished, read and evaluated, and the chip face image (DG2) is stored as the document photo. Only fixed failure
+ * codes are stored and logged, never values of the session.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 @Slf4j
-@RequiredArgsConstructor
+@Builder
 public class ReadIdDocumentVerificationProvider implements DocumentVerificationProvider {
 
     static final String ATTRIBUTE_ACCESS_TOKEN = "readid-access-token";
@@ -49,10 +70,37 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     static final String ATTRIBUTE_BASE_URL = "readid-base-url";
     static final String ATTRIBUTE_OPAQUE_ID = "readid-opaque-id";
 
+    static final String PROVIDER_SESSION_REQUIRED = "PROVIDER_SESSION_REQUIRED";
+    static final String SESSION_NOT_FOUND = "SESSION_NOT_FOUND";
+    static final String FACE_IMAGE_UNSUPPORTED_FORMAT = "FACE_IMAGE_UNSUPPORTED_FORMAT";
+    static final String READID_UNAVAILABLE = "READID_UNAVAILABLE";
+    static final String READID_SESSION_BUSY = "READID_SESSION_BUSY";
+    static final String READID_INVALID_RESPONSE = "READID_INVALID_RESPONSE";
+
     private static final String ATTRIBUTE_PROCESS_ID = "processId";
+    private static final String PROVIDER = "readid";
+    private static final String BUSY = "BUSY";
+    private static final int VERIFICATION_SCORE = 10;
+    static final String EXTRACTED_DATA_MISSING_REASON = "Document data crosscheck failed, extracted data missing";
 
     private final ReadIdTokenProvider sdkTokenProvider;
     private final String sdkBaseUrl;
+    private final ReadIdRestApiService restApiService;
+    private final ReadIdSessionEvaluator sessionEvaluator;
+    private final ReadIdExtractedDataParser extractedDataParser;
+    private final DocumentVerificationRepository documentVerificationRepository;
+    private final DocumentResultRepository documentResultRepository;
+    private final ProcessedDocumentDataRepository processedDocumentDataRepository;
+    private final ObjectMapper objectMapper;
+    private final ReadIdEvaluationSettings evaluationSettings;
+    private final boolean extractedDataCheckEnabled;
+    private final Duration busyRetryDelay;
+    private final Clock clock;
+
+    @Override
+    public boolean supportsProviderSession() {
+        return true;
+    }
 
     @Override
     public VerificationSdkInfo initVerificationSdk(final OwnerId ownerId, final Map<String, String> initAttributes)
@@ -83,9 +131,177 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         throw new UnsupportedOperationException("Method checkDocumentUpload is not supported by ReadID provider.");
     }
 
+    /**
+     * Verifies the ReadID session of the single submitted document. Rejects documents without a provider session,
+     * failures of ReadID end as {@code FAILED} with a fixed error code. Photo storage errors propagate.
+     *
+     * @param id owner identification
+     * @param documents submitted documents, exactly one with a provider session ID is expected
+     * @return submit result, never {@code null}
+     */
     @Override
     public DocumentsSubmitResult submitDocuments(final OwnerId id, final List<SubmittedDocument> documents) {
-        throw new UnsupportedOperationException("Method submitDocuments is not supported by ReadID provider.");
+        final DocumentsSubmitResult submitResult = new DocumentsSubmitResult();
+        if (documents == null || documents.size() != 1 || !StringUtils.hasText(documents.get(0).getProviderSessionId())) {
+            logger.warn("Submit documents rejected, provider session required", action("submitDocuments"), stateFailed(), kv("provider", PROVIDER), kv("ownerId", id), kv("code", PROVIDER_SESSION_REQUIRED));
+            Optional.ofNullable(documents).orElse(List.of())
+                    .forEach(document -> submitResult.getResults().add(rejectedWithoutSession(document, PROVIDER_SESSION_REQUIRED)));
+            return submitResult;
+        }
+
+        final SubmittedDocument document = documents.get(0);
+        final String sessionId;
+        try {
+            sessionId = ReadIdRestApiService.canonicalSessionId(document.getProviderSessionId());
+        } catch (DocumentVerificationException e) {
+            logger.warn("Submit documents rejected, invalid session ID", action("submitDocuments"), stateFailed(), kv("provider", PROVIDER), kv("documentId", document.getDocumentId()), kv("code", SESSION_NOT_FOUND));
+            submitResult.getResults().add(rejectedWithoutSession(document, SESSION_NOT_FOUND));
+            return submitResult;
+        }
+
+        logger.info("Submit documents initiated", action("submitDocuments"), stateInitiated(), kv("provider", PROVIDER), kv("ownerId", id), kv("documentId", document.getDocumentId()), kv("sessionId", sessionId));
+        final VerifiedSession verified;
+        try {
+            verified = verifySession(document, sessionId);
+        } catch (DocumentVerificationException e) {
+            logger.warn("Submit documents rejected, session not found", action("submitDocuments"), stateFailed(), kv("provider", PROVIDER), kv("documentId", document.getDocumentId()), kv("sessionId", sessionId), kv("code", SESSION_NOT_FOUND));
+            submitResult.getResults().add(rejectedWithoutSession(document, SESSION_NOT_FOUND));
+            return submitResult;
+        } catch (RemoteCommunicationException e) {
+            return failed(submitResult, document, sessionId, READID_UNAVAILABLE, e);
+        } catch (RuntimeException e) {
+            return failed(submitResult, document, sessionId, READID_INVALID_RESPONSE, e);
+        }
+        if (verified == null) {
+            return failed(submitResult, document, sessionId, READID_SESSION_BUSY, null);
+        }
+
+        final ReadIdEvaluation evaluation = verified.evaluation();
+
+        final DocumentSubmitResult result = newResult(document);
+        final ObjectNode resultJson = ReadIdResultJsonBuilder.toResultJson(verified.session(), evaluation);
+        result.setValidationResult(resultJson.toString());
+        submitResult.setAuditData(Map.of(document.getType(), resultJson));
+        submitResult.getResults().add(result);
+
+        if (evaluation.retryable()) {
+            result.setErrorDetail(ReadIdSessionEvaluator.SESSION_NOT_FINISHED);
+            result.setExtractedData(DocumentSubmitResult.NO_DATA_EXTRACTED);
+        } else if (!evaluation.accepted()) {
+            result.setRejectReason(DocumentVerificationEntity.REJECT_REASON_BY_PROVIDER);
+            result.setExtractedData(DocumentSubmitResult.NO_DATA_EXTRACTED);
+        } else {
+            result.setExtractedData(verified.extractedData());
+            final ProcessedDocumentDataEntity photo = processedDocumentDataRepository.save(faceImageEntity(document, verified.faceImage()));
+            submitResult.setExtractedPhotoId(photo.getId());
+        }
+
+        logger.info("Submit documents finished", action("submitDocuments"), stateSucceeded(), kv("provider", PROVIDER), kv("documentId", document.getDocumentId()), kv("sessionId", sessionId),
+                kv("accepted", evaluation.accepted()), kv("codes", failedCheckCodes(evaluation)), kv("errorDetail", result.getErrorDetail()));
+        return submitResult;
+    }
+
+    /**
+     * Finishes, reads and evaluates the session and downloads the face image of an accepted session.
+     *
+     * @return verified session, {@code null} when the session is still finishing after the retry
+     */
+    private VerifiedSession verifySession(final SubmittedDocument document, final String sessionId)
+            throws DocumentVerificationException, RemoteCommunicationException {
+        restApiService.finishSession(sessionId);
+        ReadIdSessionView session = readSession(sessionId);
+        if (BUSY.equals(session.text("/finish"))) {
+            if (!sleep(busyRetryDelay)) {
+                return null;
+            }
+            session = readSession(sessionId);
+            if (BUSY.equals(session.text("/finish"))) {
+                return null;
+            }
+        }
+
+        ReadIdEvaluation evaluation = sessionEvaluator.evaluate(session, sessionId, document.getProcessId(), document.getType(), evaluationSettings);
+        if (!evaluation.accepted()) {
+            return new VerifiedSession(session, evaluation, null, null);
+        }
+
+        final byte[] faceImage;
+        try {
+            faceImage = restApiService.getFaceImage(sessionId);
+        } catch (UnsupportedImageException e) {
+            logger.info("Face image format is not supported", action("submitDocuments"), kv("provider", PROVIDER), kv("sessionId", sessionId), kv("code", FACE_IMAGE_UNSUPPORTED_FORMAT));
+            evaluation = withFailedCheck(evaluation, FACE_IMAGE_UNSUPPORTED_FORMAT, "Face image format is not supported");
+            return new VerifiedSession(session, evaluation, null, null);
+        }
+        if (faceImage == null || faceImage.length == 0) {
+            throw new IllegalStateException("Empty face image");
+        }
+
+        return new VerifiedSession(session, evaluation, extractedDataParser.parseExtractedData(session), faceImage);
+    }
+
+    private ReadIdSessionView readSession(final String sessionId) throws DocumentVerificationException, RemoteCommunicationException {
+        final JsonNode root = objectMapper.readTree(restApiService.getSession(sessionId));
+        if (root == null || !root.isObject()) {
+            throw new IllegalStateException("Session response is not a JSON object");
+        }
+        return new ReadIdSessionView(root);
+    }
+
+    private static boolean sleep(final Duration delay) {
+        try {
+            Thread.sleep(delay.toMillis());
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private DocumentsSubmitResult failed(final DocumentsSubmitResult submitResult, final SubmittedDocument document,
+                                         final String sessionId, final String errorDetail, final Exception exception) {
+        logger.warn("Submit documents failed", action("submitDocuments"), stateFailed(), kv("provider", PROVIDER), kv("documentId", document.getDocumentId()), kv("sessionId", sessionId),
+                kv("errorDetail", errorDetail), kv("exception", exception == null ? null : exception.getClass().getSimpleName()));
+        final DocumentSubmitResult result = newResult(document);
+        result.setErrorDetail(errorDetail);
+        submitResult.getResults().add(result);
+        return submitResult;
+    }
+
+    private static DocumentSubmitResult rejectedWithoutSession(final SubmittedDocument document, final String code) {
+        final ReadIdEvaluation evaluation = new ReadIdEvaluation(false, false, true, List.of(new FailedCheck(code, code)));
+        final ObjectNode resultJson = ReadIdResultJsonBuilder.toResultJson(new ReadIdSessionView(JsonNodeFactory.instance.objectNode()), evaluation);
+        final DocumentSubmitResult result = newResult(document);
+        result.setRejectReason(DocumentVerificationEntity.REJECT_REASON_BY_PROVIDER);
+        result.setValidationResult(resultJson.toString());
+        result.setExtractedData(DocumentSubmitResult.NO_DATA_EXTRACTED);
+        return result;
+    }
+
+    private static DocumentSubmitResult newResult(final SubmittedDocument document) {
+        final DocumentSubmitResult result = new DocumentSubmitResult();
+        result.setDocumentId(document.getDocumentId());
+        result.setUploadId(UUID.randomUUID().toString());
+        return result;
+    }
+
+    private static ReadIdEvaluation withFailedCheck(final ReadIdEvaluation evaluation, final String code, final String message) {
+        final List<FailedCheck> failedChecks = Stream.concat(evaluation.failedChecks().stream(), Stream.of(new FailedCheck(code, message))).toList();
+        return new ReadIdEvaluation(false, false, evaluation.foreign(), failedChecks);
+    }
+
+    private static List<String> failedCheckCodes(final ReadIdEvaluation evaluation) {
+        return evaluation.failedChecks().stream().map(FailedCheck::code).toList();
+    }
+
+    private ProcessedDocumentDataEntity faceImageEntity(final SubmittedDocument document, final byte[] faceImage) {
+        final ProcessedDocumentDataEntity entity = new ProcessedDocumentDataEntity();
+        entity.setId(UUID.randomUUID().toString());
+        entity.setDataType(ProcessedDocumentDataType.FACE_IMAGE);
+        entity.setDocumentVerificationId(document.getDocumentId());
+        entity.setData(faceImage);
+        entity.setTimestampCreated(Date.from(clock.instant()));
+        return entity;
     }
 
     @Override
@@ -93,9 +309,124 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         return false;
     }
 
+    /**
+     * Verifies documents accepted at submit without a remote call, checking that names and date of birth of all
+     * documents match when the extracted data check is enabled.
+     *
+     * @param id owner identification
+     * @param uploadIds upload IDs of the documents
+     * @return verification result, {@code FAILED} with a fixed error code on error, never throws
+     */
     @Override
     public DocumentsVerificationResult verifyDocuments(final OwnerId id, final List<String> uploadIds) {
-        throw new UnsupportedOperationException("Method verifyDocuments is not supported by ReadID provider.");
+        final String verificationId = UUID.randomUUID().toString();
+        logger.info("Verify documents initiated", action("verifyDocuments"), stateInitiated(), kv("provider", PROVIDER), kv("ownerId", id), kv("uploadIds", uploadIds), kv("verificationId", verificationId));
+        try {
+            final DocumentsVerificationResult result = verifyDocuments(uploadIds, verificationId);
+            logger.info("Verify documents succeeded", action("verifyDocuments"), stateSucceeded(), kv("provider", PROVIDER), kv("verificationId", verificationId), kv("status", result.getStatus()));
+            return result;
+        } catch (DocumentVerificationException | RuntimeException e) {
+            logger.warn("Verify documents failed", action("verifyDocuments"), stateFailed(), kv("provider", PROVIDER), kv("verificationId", verificationId),
+                    kv("errorDetail", READID_INVALID_RESPONSE), kv("exception", e.getClass().getSimpleName()));
+            return DocumentsVerificationResult.builder()
+                    .status(DocumentVerificationStatus.FAILED)
+                    .verificationId(verificationId)
+                    .results(List.of())
+                    .errorDetail(READID_INVALID_RESPONSE)
+                    .build();
+        }
+    }
+
+    private DocumentsVerificationResult verifyDocuments(final List<String> uploadIds, final String verificationId) throws DocumentVerificationException {
+        final Map<String, DocumentVerificationEntity> documentsByUploadId = documentVerificationRepository.findAllByUploadIds(uploadIds).stream()
+                .collect(Collectors.toMap(DocumentVerificationEntity::getUploadId, Function.identity()));
+
+        final List<DocumentVerificationResult> results = new ArrayList<>();
+        final List<DocumentExtractedDataValue> extractedData = new ArrayList<>();
+        boolean extractedDataMissing = false;
+        for (final String uploadId : uploadIds) {
+            final DocumentVerificationEntity document = documentsByUploadId.get(uploadId);
+            if (document == null) {
+                throw new DocumentVerificationException("Document verification not found");
+            }
+            final DocumentResultEntity documentResult = documentResultRepository.findLatestResults(document.getId(), DocumentProcessingPhase.UPLOAD).stream()
+                    .findFirst()
+                    .orElse(null);
+            final DocumentVerificationResult.DocumentVerificationResultBuilder result = DocumentVerificationResult.builder()
+                    .uploadId(uploadId)
+                    .verificationScore(VERIFICATION_SCORE);
+            if (documentResult != null && documentResult.getExtractedData() != null) {
+                result.verificationResult(documentResult.getVerificationResult())
+                        .extractedData(documentResult.getExtractedData());
+                extractedData.add(objectMapper.readValue(documentResult.getExtractedData(), DocumentExtractedDataValue.class));
+            } else {
+                extractedDataMissing = true;
+            }
+            results.add(result.build());
+        }
+
+        final DocumentsVerificationResult.DocumentsVerificationResultBuilder verificationResult = DocumentsVerificationResult.builder()
+                .verificationId(verificationId)
+                .results(results);
+        if (extractedDataCheckEnabled && uploadIds.size() > 1 && extractedDataMissing) {
+            // Fail closed: the documents cannot be cross-checked, a missing result is not a transient error to retry.
+            logger.info("Document data crosscheck not possible, extracted data missing", action("verifyDocuments"), kv("provider", PROVIDER), kv("verificationId", verificationId));
+            return verificationResult
+                    .status(DocumentVerificationStatus.REJECTED)
+                    .rejectReason(EXTRACTED_DATA_MISSING_REASON)
+                    .build();
+        }
+        final List<String> failedFields = extractedDataCheckEnabled ? crosscheckFailedFields(extractedData) : List.of();
+        if (failedFields.isEmpty()) {
+            return verificationResult.status(DocumentVerificationStatus.ACCEPTED).build();
+        }
+        logger.info("Document data crosscheck failed", action("verifyDocuments"), kv("provider", PROVIDER), kv("verificationId", verificationId), kv("failedFields", failedFields));
+        return verificationResult
+                .status(DocumentVerificationStatus.REJECTED)
+                .rejectReason("Document data crosscheck failed for fields: %s".formatted(failedFields))
+                .build();
+    }
+
+    private static List<String> crosscheckFailedFields(final List<DocumentExtractedDataValue> documents) {
+        if (documents.size() < 2) {
+            return List.of();
+        }
+        final List<String> failedFields = new ArrayList<>();
+        if (!namesMatch(documents, DocumentExtractedDataValue::givenNames, true)) {
+            failedFields.add("firstName");
+        }
+        if (!namesMatch(documents, DocumentExtractedDataValue::surname, false)) {
+            failedFields.add("lastName");
+        }
+        final List<LocalDate> datesOfBirth = documents.stream().map(DocumentExtractedDataValue::dateOfBirth).distinct().toList();
+        if (datesOfBirth.size() != 1 || datesOfBirth.contains(null)) {
+            failedFields.add("dateOfBirth");
+        }
+        return failedFields;
+    }
+
+    /**
+     * Whether the name field matches across all documents. The MRZ truncates the end of the name field, so a prefix
+     * match is allowed for given names, and for the surname only when the document has no given names.
+     */
+    private static boolean namesMatch(final List<DocumentExtractedDataValue> documents,
+                                      final Function<DocumentExtractedDataValue, String> field, final boolean givenNamesField) {
+        for (int i = 0; i < documents.size(); i++) {
+            for (int j = i + 1; j < documents.size(); j++) {
+                final DocumentExtractedDataValue first = documents.get(i);
+                final DocumentExtractedDataValue second = documents.get(j);
+                if (!ReadIdNameMatcher.matches(field.apply(first), mayBeTruncated(first, givenNamesField),
+                        field.apply(second), mayBeTruncated(second, givenNamesField))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean mayBeTruncated(final DocumentExtractedDataValue document, final boolean givenNamesField) {
+        final boolean lastNameComponent = givenNamesField || document.givenNames() == null || document.givenNames().isBlank();
+        return lastNameComponent && ReadIdNameMatcher.isTruncatedMrzName(document.surname(), document.givenNames());
     }
 
     @Override
@@ -104,12 +435,19 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     }
 
     @Override
-    public Image getPhoto(final String photoId) {
-        throw new UnsupportedOperationException("Method getPhoto is not supported by ReadID provider.");
+    public Image getPhoto(final String photoId) throws DocumentVerificationException {
+        final ProcessedDocumentDataEntity photo = processedDocumentDataRepository.findById(photoId)
+                .orElseThrow(() -> new DocumentVerificationException("Photo not found"));
+        logger.info("Get photo succeeded", action("getPhoto"), stateSucceeded(), kv("provider", PROVIDER), kv("photoId", photoId));
+        return Image.builder()
+                .filename("FaceImage.jpg")
+                .data(photo.getData())
+                .build();
     }
 
     /**
-     * No-op, deletion of ReadID sessions is added in a later ticket.
+     * No-op, the ReadID session is not deleted by upload ID, a submit of the same session ID by another process could otherwise delete the session of
+     * the genuine process.
      */
     @Override
     public void cleanupDocuments(final OwnerId id, final List<String> uploadIds) {
@@ -118,12 +456,49 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
     @Override
     public List<String> parseRejectionReasons(final DocumentResultEntity docResult) {
-        throw new UnsupportedOperationException("Method parseRejectionReasons is not supported by ReadID provider.");
+        return docResult == null ? List.of() : failedCheckCodes(docResult.getVerificationResult());
+    }
+
+    /**
+     * Failed check codes of the stored ReadID result.
+     *
+     * @param verificationResult stored verification result
+     * @return failed checks of type {@link DocumentVerificationDetail.Type#PROVIDER}, empty for a missing or foreign result
+     */
+    @Override
+    public List<DocumentVerificationDetail> evaluateDetails(final String verificationResult) {
+        return failedCheckCodes(verificationResult).stream()
+                .map(code -> DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, code))
+                .toList();
+    }
+
+    private List<String> failedCheckCodes(final String verificationResult) {
+        if (!StringUtils.hasText(verificationResult)) {
+            return List.of();
+        }
+        try {
+            final JsonNode failedChecks = objectMapper.readTree(verificationResult).path("evaluation").path("failedChecks");
+            if (!failedChecks.isArray()) {
+                return List.of();
+            }
+            return failedChecks.valueStream()
+                    .map(check -> check.path("code"))
+                    .filter(JsonNode::isString)
+                    .map(JsonNode::asString)
+                    .toList();
+        } catch (RuntimeException e) {
+            logger.debug("Verification result is not a ReadID result", action("evaluateDetails"), kv("provider", PROVIDER));
+            return List.of();
+        }
     }
 
     private static String sanitizeSdkInfo(final VerificationSdkInfo sdkInfo) {
         final Map<String, String> attributes = new LinkedHashMap<>(sdkInfo.getAttributes());
         attributes.computeIfPresent(ATTRIBUTE_ACCESS_TOKEN, (key, value) -> "length:" + value.length());
         return new VerificationSdkInfo(attributes).toString();
+    }
+
+    private record VerifiedSession(ReadIdSessionView session, ReadIdEvaluation evaluation, String extractedData,
+                                   byte[] faceImage) {
     }
 }

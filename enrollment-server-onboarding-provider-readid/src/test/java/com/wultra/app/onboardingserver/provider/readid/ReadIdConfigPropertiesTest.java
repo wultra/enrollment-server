@@ -80,7 +80,10 @@ class ReadIdConfigPropertiesTest {
                 Arguments.of("sdkBaseUrl", "http://sdk.readid.example/", "sdkBaseUrlHttps"),
                 Arguments.of("sdkBaseUrl", "https:", "sdkBaseUrlHttps"),
                 Arguments.of("restClientConfig.acceptInvalidSslCertificate", "true", "restClientSecure"),
-                Arguments.of("restClientConfig.followRedirectEnabled", "true", "restClientSecure"));
+                Arguments.of("restClientConfig.followRedirectEnabled", "true", "restClientSecure"),
+                Arguments.of("maxSessionAge", "25h", "maxSessionAge"),
+                Arguments.of("maxSessionAge", "0s", "maxSessionAge"),
+                Arguments.of("maxSessionAge", "-1m", "maxSessionAge"));
     }
 
     @ParameterizedTest
