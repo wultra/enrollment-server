@@ -151,6 +151,8 @@ class ReadIdExtractedDataTest {
             assertEquals("GBR", ReadIdCountryCodes.normalize(british));
         }
         assertEquals("XKX", ReadIdCountryCodes.normalize("RKS"));
+        assertEquals("BHS", ReadIdCountryCodes.normalize("BAH"));
+        assertEquals("ZWE", ReadIdCountryCodes.normalize("ZIM"));
         for (final String special : new String[] {"EUE", "UNO", "XXA", "XXX"}) {
             assertEquals(special, ReadIdCountryCodes.normalize(special));
         }

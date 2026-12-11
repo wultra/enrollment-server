@@ -185,7 +185,7 @@ Chip authentication (EAC-CA) can replace active authentication only when explici
 
 The extracted data is taken from the chip. Name, personal number and place of birth from DG11 and issue date and authority from DG12 are used
 only when the data group is read and its hash matches, otherwise the name comes from the MRZ (upper case, transliterated, possibly truncated)
-and the other values are empty. Country codes are normalized from ICAO 9303 to ISO 3166-1 alpha-3 (for example `D` to `DEU`, British `GB*` variants to `GBR`, `RKS` to `XKX`).
+and the other values are empty. Country codes are normalized from ICAO 9303 to ISO 3166-1 alpha-3 (for example `D` to `DEU`, British `GB*` variants to `GBR`, `RKS` to `XKX`, the erroneous `BAH` to `BHS` and `ZIM` to `ZWE`).
 The stored result contains only pseudonymous values (session ID, verification statuses, hash match flags, document code, issuing country and the failure codes).
 
 

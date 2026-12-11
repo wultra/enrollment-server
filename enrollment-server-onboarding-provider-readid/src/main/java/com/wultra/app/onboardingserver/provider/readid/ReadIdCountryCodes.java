@@ -23,7 +23,7 @@ import java.util.Map;
 
 /**
  * Normalization of ICAO 9303 country codes to ISO 3166-1 alpha-3.
- * Codes differing from ISO are mapped ({@code D}, British {@code GB*} variants, {@code RKS}); other special codes (for example {@code EUE}, {@code UNO}, {@code XXA}) are kept unchanged.
+ * Codes differing from ISO are mapped ({@code D}, British {@code GB*} variants, {@code RKS}, and the erroneous {@code BAH} and {@code ZIM}); other special codes (for example {@code EUE}, {@code UNO}, {@code XXA}) are kept unchanged.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
@@ -36,7 +36,9 @@ public final class ReadIdCountryCodes {
             "GBO", "GBR",
             "GBP", "GBR",
             "GBS", "GBR",
-            "RKS", "XKX");
+            "RKS", "XKX",
+            "BAH", "BHS",
+            "ZIM", "ZWE");
 
     private ReadIdCountryCodes() {
         throw new IllegalStateException("Utility class");
