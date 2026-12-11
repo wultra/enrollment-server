@@ -22,6 +22,7 @@ import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.onboardingserver.provider.readid.ReadIdEvaluation.FailedCheck;
 import lombok.AllArgsConstructor;
 import org.springframework.util.StringUtils;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -62,6 +63,7 @@ public class ReadIdSessionEvaluator {
     private static final String CHIP = "CHIP";
     private static final String PRESENT_SUCCEEDED = "PRESENT_SUCCEEDED";
     private static final String PRESENT_FAILED = "PRESENT_FAILED";
+    private static final Set<String> KNOWN_STATUSES = Set.of("NOT_PRESENT", "PRESENT_NOT_CHECKED", PRESENT_SUCCEEDED, PRESENT_FAILED);
     private static final String VERIFICATION = "/nfcSession/verificationStatus/";
     private static final String CONSOLIDATED = "/consolidatedIdentityData/";
     private static final Duration MAX_FUTURE_SKEW = Duration.ofMinutes(2);
@@ -105,10 +107,17 @@ public class ReadIdSessionEvaluator {
         checkDocumentType(session, requestedType, settings, failures);
         checkExpiry(session, failures);
         checkIssuingCountry(session, settings, failures);
-        if (session.elements("/documentContent/faceImages").isEmpty()) {
+        if (session.elements("/documentContent/faceImages").stream().noneMatch(ReadIdSessionEvaluator::isFaceImage)) {
             fail(failures, FACE_IMAGE_MISSING, "Face image is missing");
         }
         return new ReadIdEvaluation(failures.isEmpty(), false, foreign, List.copyOf(failures));
+    }
+
+    private static boolean isFaceImage(final JsonNode image) {
+        return image.path("mimeType").isString() && StringUtils.hasText(image.path("mimeType").asString())
+                && image.path("width").isInt() && image.path("width").intValue() > 0
+                && image.path("height").isInt() && image.path("height").intValue() > 0
+                && image.path("sha256Sum").isString() && StringUtils.hasText(image.path("sha256Sum").asString());
     }
 
     private void checkAge(final ReadIdSessionView session, final ReadIdEvaluationSettings settings, final List<FailedCheck> failures) {
@@ -178,6 +187,12 @@ public class ReadIdSessionEvaluator {
         if (!SUCCEEDED.equals(session.text(CONSOLIDATED + "chipCloneDetection"))
                 || !CHIP.equals(session.text(CONSOLIDATED + "chipCloneDetectionSource"))) {
             fail(failures, CLONE_DETECTION_FAILED, "Chip clone detection did not succeed");
+        }
+        for (final String step : List.of("AA", "EACCA")) {
+            final String status = session.text(VERIFICATION + step);
+            if (status != null && !KNOWN_STATUSES.contains(status)) {
+                fail(failures, CLONE_DETECTION_FAILED, "Unknown " + step + " status");
+            }
         }
         for (final String step : List.of("HT", "DS", "CS", "AA", "EACCA")) {
             if (PRESENT_FAILED.equals(session.text(VERIFICATION + step))) {

@@ -232,6 +232,27 @@ class ReadIdExtractedDataTest {
     }
 
     @Test
+    void dg1FieldsAreIgnoredWhenHashDoesNotMatch() {
+        final ObjectNode session = ok();
+        set(session, "/nfcSession/verificationStatus/hashResults/0/computedHash", "different");
+        final DocumentExtractedDataValue result = parse(session);
+
+        assertNull(result.dateOfBirth());
+        assertNull(result.documentNumber());
+        assertNull(result.dateOfExpiry());
+        assertNull(result.country());
+        assertNull(result.nationality());
+        assertNull(result.sex());
+    }
+
+    @Test
+    void malformedCountryCodeIsRejected() {
+        assertNull(ReadIdCountryCodes.normalize("not-a-country"));
+        assertNull(ReadIdCountryCodes.normalize("A1B"));
+        assertEquals("EUE", ReadIdCountryCodes.normalize("EUE"));
+    }
+
+    @Test
     void resultJsonOfForeignSessionIsMinimal() {
         final ObjectNode session = ok();
         set(session, "/opaqueId", "other");
@@ -241,8 +262,7 @@ class ReadIdExtractedDataTest {
         final ObjectNode result = ReadIdResultJsonBuilder.toResultJson(view, evaluation);
 
         assertTrue(evaluation.foreign());
-        assertEquals(Set.of("evaluation", "session"), Set.copyOf(result.propertyNames()));
-        assertEquals(Set.of("sessionId", "creationDate"), Set.copyOf(result.get("session").propertyNames()));
+        assertEquals(Set.of("evaluation"), Set.copyOf(result.propertyNames()));
     }
 
     private DocumentExtractedDataValue parse(final ObjectNode session) {

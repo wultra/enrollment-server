@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.provider.readid;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Normalization of ICAO 9303 country codes to ISO 3166-1 alpha-3.
@@ -40,6 +41,8 @@ public final class ReadIdCountryCodes {
             "BAH", "BHS",
             "ZIM", "ZWE");
 
+    private static final Pattern ALPHA3 = Pattern.compile("[A-Z]{3}");
+
     private ReadIdCountryCodes() {
         throw new IllegalStateException("Utility class");
     }
@@ -48,7 +51,7 @@ public final class ReadIdCountryCodes {
      * Normalizes the country code: strips filler characters, upper-cases it and maps ICAO codes that differ from ISO.
      *
      * @param code ICAO 9303 country code, for example {@code D<<}
-     * @return normalized code or {@code null} when the code is blank
+     * @return normalized code or {@code null} when the code is blank or not a three-letter code
      */
     public static String normalize(final String code) {
         if (code == null) {
@@ -58,6 +61,7 @@ public final class ReadIdCountryCodes {
         if (stripped.isEmpty()) {
             return null;
         }
-        return ICAO_TO_ISO.getOrDefault(stripped, stripped);
+        final String normalized = ICAO_TO_ISO.getOrDefault(stripped, stripped);
+        return ALPHA3.matcher(normalized).matches() ? normalized : null;
     }
 }

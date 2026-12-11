@@ -27,7 +27,7 @@ import java.util.Locale;
 
 /**
  * Parser of normalized data (according to {@link DocumentExtractedDataValue}) extracted from the chip content
- * of a ReadID session. DG11 and DG12 fields are used only when the data group is read and its hash is verified.
+ * of a ReadID session. DG1, DG11 and DG12 fields are used only when the data group is read and its hash is verified.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
@@ -37,6 +37,7 @@ public class ReadIdExtractedDataParser {
     private static final String DOCUMENT_CONTENT = "/documentContent/";
     private static final String DISPLAY_DATE = "dd.MM.uuuu";
     private static final String CENTURY_DATE = "uuuuMMdd";
+    private static final int DG1 = 1;
     private static final int DG11 = 11;
     private static final int DG12 = 12;
 
@@ -59,6 +60,7 @@ public class ReadIdExtractedDataParser {
      * @return normalized extracted data
      */
     public DocumentExtractedDataValue parse(final ReadIdSessionView session) {
+        final boolean dg1 = session.isCovered(DG1);
         final boolean dg11 = session.isCovered(DG11);
         final boolean dg12 = session.isCovered(DG12);
 
@@ -70,15 +72,15 @@ public class ReadIdExtractedDataParser {
             surname = blankToNull(comma < 0 ? holder : holder.substring(0, comma));
             givenNames = comma < 0 ? null : blankToNull(holder.substring(comma + 1));
         }
-        if (surname == null) {
+        if (dg1 && surname == null) {
             surname = mrzName(session.text(DOCUMENT_CONTENT + "primaryIdentifier"));
         }
-        if (givenNames == null) {
+        if (dg1 && givenNames == null) {
             givenNames = mrzName(session.text(DOCUMENT_CONTENT + "secondaryIdentifier"));
         }
 
-        LocalDate dateOfBirth = session.date(DOCUMENT_CONTENT + "dateOfBirthWithCentury", CENTURY_DATE);
-        if (dateOfBirth == null) {
+        LocalDate dateOfBirth = dg1 ? session.date(DOCUMENT_CONTENT + "dateOfBirthWithCentury", CENTURY_DATE) : null;
+        if (dg1 && dateOfBirth == null) {
             dateOfBirth = session.date(DOCUMENT_CONTENT + "interpretedDateOfBirth", DISPLAY_DATE);
         }
 
@@ -87,13 +89,13 @@ public class ReadIdExtractedDataParser {
                 .givenNames(givenNames)
                 .dateOfBirth(dateOfBirth)
                 .placeOfBirth(dg11 ? blankToNull(session.text(DOCUMENT_CONTENT + "placeOfBirth")) : null)
-                .country(ReadIdCountryCodes.normalize(session.text(DOCUMENT_CONTENT + "issuingCountry")))
-                .sex(sex(session.text(DOCUMENT_CONTENT + "gender")))
-                .nationality(ReadIdCountryCodes.normalize(session.text(DOCUMENT_CONTENT + "nationality")))
+                .country(dg1 ? ReadIdCountryCodes.normalize(session.text(DOCUMENT_CONTENT + "issuingCountry")) : null)
+                .sex(dg1 ? sex(session.text(DOCUMENT_CONTENT + "gender")) : null)
+                .nationality(dg1 ? ReadIdCountryCodes.normalize(session.text(DOCUMENT_CONTENT + "nationality")) : null)
                 .personalNumber(dg11 ? blankToNull(session.text(DOCUMENT_CONTENT + "personalNumber")) : null)
-                .documentNumber(blankToNull(session.text(DOCUMENT_CONTENT + "documentNumber")))
+                .documentNumber(dg1 ? blankToNull(session.text(DOCUMENT_CONTENT + "documentNumber")) : null)
                 .dateOfIssue(dg12 ? session.date(DOCUMENT_CONTENT + "interpretedDateOfIssue", DISPLAY_DATE) : null)
-                .dateOfExpiry(session.date(DOCUMENT_CONTENT + "interpretedDateOfExpiry", DISPLAY_DATE))
+                .dateOfExpiry(dg1 ? session.date(DOCUMENT_CONTENT + "interpretedDateOfExpiry", DISPLAY_DATE) : null)
                 .authority(dg12 ? blankToNull(session.text(DOCUMENT_CONTENT + "issuingAuthority")) : null)
                 .build();
     }

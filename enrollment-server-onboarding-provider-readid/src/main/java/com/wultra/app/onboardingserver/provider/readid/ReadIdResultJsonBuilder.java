@@ -42,8 +42,6 @@ public final class ReadIdResultJsonBuilder {
             "/nfcSession/verificationStatus/AA", "/nfcSession/verificationStatus/EACCA",
             "/documentContent/documentCode");
 
-    private static final List<String> FOREIGN_SESSION_FIELDS = List.of("/sessionId", "/creationDate");
-
     private static final int MAX_TEXT_LENGTH = 128;
 
     private ReadIdResultJsonBuilder() {
@@ -67,11 +65,10 @@ public final class ReadIdResultJsonBuilder {
         final ArrayNode failedChecks = evaluationNode.putArray("failedChecks");
         evaluation.failedChecks().forEach(check -> failedChecks.addObject().put("code", check.code()));
 
-        final ObjectNode sessionNode = result.putObject("session");
         if (evaluation.foreign()) {
-            copy(session, FOREIGN_SESSION_FIELDS, sessionNode);
             return result;
         }
+        final ObjectNode sessionNode = result.putObject("session");
         copy(session, SESSION_FIELDS, sessionNode);
         final ArrayNode datagroupNumbers = sessionNode.putArray("datagroupNumbers");
         session.ints("/documentContent/datagroupNumbers").forEach(datagroupNumbers::add);

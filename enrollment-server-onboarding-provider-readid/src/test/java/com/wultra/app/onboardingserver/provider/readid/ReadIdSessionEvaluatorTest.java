@@ -31,8 +31,10 @@ import java.time.ZoneId;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -122,7 +124,10 @@ class ReadIdSessionEvaluatorTest {
                 args("DOCUMENT_EXPIRY_INVALID", s -> remove(s, "/documentContent/interpretedDateOfExpiry")),
                 args("ISSUING_COUNTRY_DENIED", s -> set(s, "/documentContent/issuingCountry", "UTO")),
                 args("ISSUING_COUNTRY_DENIED", s -> remove(s, "/documentContent/issuingCountry")),
-                args("FACE_IMAGE_MISSING", s -> set(s, "/documentContent/faceImages", List.of()))
+                args("FACE_IMAGE_MISSING", s -> set(s, "/documentContent/faceImages", List.of())),
+                args("FACE_IMAGE_MISSING", s -> set(s, "/documentContent/faceImages", Collections.singletonList(null))),
+                args("FACE_IMAGE_MISSING", s -> set(s, "/documentContent/faceImages", List.of(Map.of()))),
+                args("CLONE_DETECTION_FAILED", s -> set(s, VS + "EACCA", "SOMETHING_NEW"))
         );
     }
 
