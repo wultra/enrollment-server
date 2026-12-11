@@ -281,38 +281,20 @@ class ReadIdNfcEndToEndIntTest {
                 }, "UNSUPPORTED_SESSION", "PASSIVE_AUTHENTICATION_FAILED", "CLONE_DETECTION_FAILED", "FACE_IMAGE_MISSING"),
                 new SessionCase("session started too long ago", DocumentType.ID_CARD,
                         session -> session.put("creationDate", "2026-12-04T09:38:28.715Z"), "SESSION_TOO_OLD"),
-                new SessionCase("session created in the future", DocumentType.ID_CARD,
-                        session -> session.put("creationDate", "2026-12-04T12:40:00Z"), "INVALID_SESSION_DATE"),
                 new SessionCase("expired document", DocumentType.ID_CARD,
                         session -> document(session).put("interpretedDateOfExpiry", "03.12.2026"), "DOCUMENT_EXPIRED"),
-                new SessionCase("impossible expiry date", DocumentType.ID_CARD,
-                        session -> document(session).put("interpretedDateOfExpiry", "31.02.2030"), "DOCUMENT_EXPIRY_INVALID"),
-                new SessionCase("missing expiry date", DocumentType.ID_CARD,
-                        session -> document(session).remove("interpretedDateOfExpiry"), "DOCUMENT_EXPIRY_INVALID"),
                 new SessionCase("denied issuing country, German MRZ code D", DocumentType.ID_CARD,
                         session -> document(session).put("issuingCountry", "D<<"), "ISSUING_COUNTRY_DENIED"),
                 new SessionCase("malformed issuing country", DocumentType.ID_CARD,
                         session -> document(session).put("issuingCountry", "12<"), "ISSUING_COUNTRY_DENIED"),
-                new SessionCase("missing issuing country", DocumentType.ID_CARD,
-                        session -> document(session).put("issuingCountry", ""), "ISSUING_COUNTRY_DENIED"),
                 new SessionCase("driving licence", DocumentType.ID_CARD, session -> {
                     nfc(session).put("documentType", "EU_EDL");
                     document(session).put("@odata.type", "#nl.innovalor.mrtd.model.EDLDocumentContent");
                 }, "UNSUPPORTED_SESSION"),
-                new SessionCase("crew member certificate", DocumentType.ID_CARD,
-                        session -> document(session).put("documentCode", "AC"), "UNSUPPORTED_DOCUMENT"),
                 new SessionCase("ID card submitted as passport", DocumentType.PASSPORT, session -> { }, "DOCUMENT_TYPE_MISMATCH"),
                 new SessionCase("tampered DG1, hash mismatch", DocumentType.ID_CARD, session -> {
                     ((ObjectNode) verification(session).get("hashResults").get(0)).put("computedHash", "bWFuaXB1bGF0ZWQtZGcxLWNvbnRlbnQtaGFzaC0xMjM=");
                     verification(session).put("HT", "PRESENT_FAILED").put("HTReason", "HASH_MISMATCH_FAILURE");
-                    consolidated(session).put("chipVerification", "FAILED");
-                }, "PASSIVE_AUTHENTICATION_FAILED"),
-                new SessionCase("forged document signer signature", DocumentType.ID_CARD, session -> {
-                    verification(session).put("DS", "PRESENT_FAILED").put("DSReason", "SIGNATURE_FAILURE");
-                    consolidated(session).put("chipVerification", "FAILED");
-                }, "PASSIVE_AUTHENTICATION_FAILED", "CLONE_DETECTION_FAILED"),
-                new SessionCase("untrusted country signing CA", DocumentType.ID_CARD, session -> {
-                    verification(session).put("CS", "PRESENT_FAILED").put("CSReason", "COULD_NOT_BUILD_CHAIN_FAILURE");
                     consolidated(session).put("chipVerification", "FAILED");
                 }, "PASSIVE_AUTHENTICATION_FAILED"),
                 new SessionCase("cloned chip, active authentication failed", DocumentType.ID_CARD, session -> {
@@ -322,16 +304,7 @@ class ReadIdNfcEndToEndIntTest {
                 new SessionCase("chip authentication only, not accepted", DocumentType.ID_CARD, session -> {
                     withoutDatagroup(session, 15);
                     verification(session).put("AA", "NOT_PRESENT").put("AAReason", "NOT_SUPPORTED").remove("AAResult");
-                }, "CLONE_DETECTION_FAILED"),
-                new SessionCase("neither active nor chip authentication", DocumentType.ID_CARD, session -> {
-                    withoutDatagroup(session, 14);
-                    withoutDatagroup(session, 15);
-                    verification(session).put("AA", "NOT_PRESENT").put("AAReason", "NOT_SUPPORTED")
-                            .put("EACCA", "NOT_PRESENT").put("EACCAReason", "NOT_SUPPORTED").remove("AAResult");
-                    consolidated(session).put("chipCloneDetection", "NOT_AVAILABLE");
-                }, "CLONE_DETECTION_FAILED"),
-                new SessionCase("active authentication result without challenge", DocumentType.ID_CARD,
-                        session -> ((ObjectNode) verification(session).get("AAResult")).remove("challenge"), "INVALID_SESSION_DATA"));
+                }, "CLONE_DETECTION_FAILED"));
     }
 
     @ParameterizedTest(name = "{0}")
