@@ -197,7 +197,7 @@ class ReadIdExtractedDataTest {
         final ObjectNode session = ok();
         set(session, "/finish", Map.of("nested", "value"));
         set(session, "/sessionType", "x".repeat(1000));
-        set(session, "/serverVersion", true);
+        set(session, "/serverVersion", "1".repeat(100_000));
         final ReadIdSessionView view = new ReadIdSessionView(session);
 
         final ObjectNode result = ReadIdResultJsonBuilder.toResultJson(view, evaluation(view));

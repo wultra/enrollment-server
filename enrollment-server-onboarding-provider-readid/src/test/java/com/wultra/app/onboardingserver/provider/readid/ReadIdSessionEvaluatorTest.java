@@ -117,6 +117,8 @@ class ReadIdSessionEvaluatorTest {
                 args("DOCUMENT_TYPE_MISMATCH", s -> set(s, "/documentContent/documentCode", "P<")),
                 args("UNSUPPORTED_DOCUMENT", s -> set(s, "/documentContent/documentCode", "V<")),
                 args("UNSUPPORTED_DOCUMENT", s -> set(s, "/documentContent/documentCode", "AC")),
+                args("UNSUPPORTED_DOCUMENT", s -> set(s, "/documentContent/documentCode", "INVALID")),
+                args("UNSUPPORTED_DOCUMENT", s -> set(s, "/documentContent/documentCode", "P123")),
                 args("UNSUPPORTED_DOCUMENT", s -> remove(s, "/documentContent/documentCode")),
                 args("DOCUMENT_EXPIRED", s -> set(s, "/documentContent/interpretedDateOfExpiry", "03.12.2026")),
                 args("DOCUMENT_EXPIRY_INVALID", s -> set(s, "/documentContent/interpretedDateOfExpiry", "00.07.2030")),

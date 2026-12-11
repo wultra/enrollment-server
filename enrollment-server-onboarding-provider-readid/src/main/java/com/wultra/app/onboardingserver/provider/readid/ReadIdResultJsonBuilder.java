@@ -37,7 +37,7 @@ public final class ReadIdResultJsonBuilder {
     private static final Pattern CODE = Pattern.compile("[A-Z][A-Z_]{0,31}");
     private static final Pattern ID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private static final Pattern TIMESTAMP = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{1,20}(Z|[+-][0-9:]{2,5})");
-    private static final Pattern VERSION = Pattern.compile("[0-9]+(\\.[0-9]+){0,3}(-[A-Za-z0-9]{1,16})?");
+    private static final Pattern VERSION = Pattern.compile("[0-9]{1,9}(\\.[0-9]{1,9}){0,3}(-[A-Za-z0-9]{1,16})?");
     private static final Pattern DOCUMENT_CODE = Pattern.compile("[A-Z][A-Z<]?");
 
     /** Copied session fields; a value is stored only when it matches the format of its field. */

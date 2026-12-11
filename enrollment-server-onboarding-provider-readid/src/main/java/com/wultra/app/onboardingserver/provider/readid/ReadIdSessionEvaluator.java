@@ -33,6 +33,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Evaluates a ReadID session and decides whether the chip data can be trusted and accepted.
@@ -59,6 +60,7 @@ public class ReadIdSessionEvaluator {
     static final String ISSUING_COUNTRY_DENIED = "ISSUING_COUNTRY_DENIED";
     static final String FACE_IMAGE_MISSING = "FACE_IMAGE_MISSING";
 
+    private static final Pattern MRZ_DOCUMENT_CODE = Pattern.compile("[A-Za-z][A-Za-z<]?");
     private static final String SUCCEEDED = "SUCCEEDED";
     private static final String CHIP = "CHIP";
     private static final String PRESENT_SUCCEEDED = "PRESENT_SUCCEEDED";
@@ -227,7 +229,7 @@ public class ReadIdSessionEvaluator {
      * Maps the MRZ document code to the document type.
      */
     private static DocumentType documentType(final String code, final ReadIdEvaluationSettings settings) {
-        if (code == null || code.isEmpty()) {
+        if (code == null || !MRZ_DOCUMENT_CODE.matcher(code).matches()) {
             return null;
         }
         final String prefix = code.substring(0, 1).toUpperCase(Locale.ROOT);
