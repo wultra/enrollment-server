@@ -67,7 +67,6 @@ public class ReadIdSessionEvaluator {
     private static final String VERIFICATION = "/nfcSession/verificationStatus/";
     private static final String CONSOLIDATED = "/consolidatedIdentityData/";
     private static final Duration MAX_FUTURE_SKEW = Duration.ofMinutes(2);
-    private static final Set<Integer> HASH_PROTECTED_DATAGROUPS = Set.of(1, 2, 11, 12, 14, 15);
 
     private final Clock clock;
 
@@ -167,7 +166,7 @@ public class ReadIdSessionEvaluator {
         }
         final var hashMatches = session.hashMatches();
         for (final int datagroup : read) {
-            if (HASH_PROTECTED_DATAGROUPS.contains(datagroup) && !Boolean.TRUE.equals(hashMatches.get(datagroup))) {
+            if (!Boolean.TRUE.equals(hashMatches.get(datagroup))) {
                 fail(failures, PASSIVE_AUTHENTICATION_FAILED, "Hash of data group " + datagroup + " is missing or does not match");
             }
         }

@@ -157,6 +157,7 @@ class ReadIdExtractedDataTest {
             assertEquals(special, ReadIdCountryCodes.normalize(special));
         }
         assertNull(ReadIdCountryCodes.normalize("<<<"));
+        assertNull(ReadIdCountryCodes.normalize("ZZZ"));
         assertNull(ReadIdCountryCodes.normalize(null));
     }
 

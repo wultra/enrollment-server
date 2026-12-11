@@ -243,6 +243,17 @@ class ReadIdSessionEvaluatorTest {
     }
 
     @Test
+    void mismatchingHashOfReadDatagroupIsRejected() {
+        final ObjectNode session = ok();
+        ((ArrayNode) session.at("/nfcSession/data")).addObject().put("datagroup", "EF_DG7");
+        ((ArrayNode) session.at(VS + "hashResults")).addObject()
+                .put("dataGroup", 7).put("computedHash", "AAAA").put("storedHash", "BBBB");
+
+        assertEquals(List.of("PASSIVE_AUTHENTICATION_FAILED"),
+                evaluate(session, DocumentType.ID_CARD, SETTINGS).failedChecks().stream().map(ReadIdEvaluation.FailedCheck::code).toList());
+    }
+
+    @Test
     void chipAuthenticationOnlyRequiresSetting() {
         final ObjectNode session = ok();
         set(session, VS + "AA", "NOT_PRESENT");

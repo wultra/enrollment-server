@@ -18,13 +18,14 @@
 
 package com.wultra.app.onboardingserver.provider.readid;
 
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Pattern;
+import java.util.Set;
 
 /**
  * Normalization of ICAO 9303 country codes to ISO 3166-1 alpha-3.
- * Codes differing from ISO are mapped ({@code D}, British {@code GB*} variants, {@code RKS}, and the erroneous {@code BAH} and {@code ZIM}); other special codes (for example {@code EUE}, {@code UNO}, {@code XXA}) are kept unchanged.
+ * Codes differing from ISO are mapped ({@code D}, British {@code GB*} variants, {@code RKS}, and the erroneous {@code BAH} and {@code ZIM}); other ICAO special codes (for example {@code EUE}, {@code UNO}, {@code XXA}) are kept unchanged. Any other code is unknown.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
@@ -41,7 +42,9 @@ public final class ReadIdCountryCodes {
             "BAH", "BHS",
             "ZIM", "ZWE");
 
-    private static final Pattern ALPHA3 = Pattern.compile("[A-Z]{3}");
+    private static final Set<String> ICAO_SPECIAL = Set.of("EUE", "UNO", "UNA", "UNK", "XKX", "XXA", "XXB", "XXC", "XXX", "UTO");
+
+    private static final Set<String> KNOWN = knownCodes();
 
     private ReadIdCountryCodes() {
         throw new IllegalStateException("Utility class");
@@ -51,7 +54,7 @@ public final class ReadIdCountryCodes {
      * Normalizes the country code: strips filler characters, upper-cases it and maps ICAO codes that differ from ISO.
      *
      * @param code ICAO 9303 country code, for example {@code D<<}
-     * @return normalized code or {@code null} when the code is blank or not a three-letter code
+     * @return normalized code or {@code null} when the code is blank or not a recognized ISO 3166-1 alpha-3 or ICAO special code
      */
     public static String normalize(final String code) {
         if (code == null) {
@@ -62,6 +65,12 @@ public final class ReadIdCountryCodes {
             return null;
         }
         final String normalized = ICAO_TO_ISO.getOrDefault(stripped, stripped);
-        return ALPHA3.matcher(normalized).matches() ? normalized : null;
+        return KNOWN.contains(normalized) ? normalized : null;
+    }
+
+    private static Set<String> knownCodes() {
+        final Set<String> codes = new HashSet<>(Locale.getISOCountries(Locale.IsoCountryCode.PART1_ALPHA3));
+        codes.addAll(ICAO_SPECIAL);
+        return Set.copyOf(codes);
     }
 }
