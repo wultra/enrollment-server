@@ -40,6 +40,7 @@ import static com.wultra.app.onboardingserver.provider.readid.ReadIdTestSessions
 import static com.wultra.app.onboardingserver.provider.readid.ReadIdTestSessions.set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -216,6 +217,17 @@ class ReadIdSessionEvaluatorTest {
         remove(session, VS + "CAResult/keyId");
         assertEquals(List.of("INVALID_SESSION_DATA"),
                 evaluate(session, DocumentType.ID_CARD, settings(true, Set.of())).failedChecks().stream().map(ReadIdEvaluation.FailedCheck::code).toList());
+    }
+
+    @Test
+    void rejectReasonJoinsFixedMessages() {
+        final ObjectNode session = ok();
+        set(session, "/documentContent/interpretedDateOfExpiry", "01.01.2020");
+        set(session, "/documentContent/faceImages", List.of());
+
+        assertEquals("Document is expired; Face image is missing",
+                evaluate(session, DocumentType.ID_CARD, SETTINGS).rejectReason());
+        assertNull(evaluate(ok(), DocumentType.ID_CARD, SETTINGS).rejectReason());
     }
 
     @Test

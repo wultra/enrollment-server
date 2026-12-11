@@ -19,6 +19,7 @@
 package com.wultra.app.onboardingserver.provider.readid;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Result of the ReadID session evaluation.
@@ -30,6 +31,17 @@ import java.util.List;
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 public record ReadIdEvaluation(boolean accepted, boolean retryable, boolean foreign, List<FailedCheck> failedChecks) {
+
+    /**
+     * Builds the reject reason in the same form as the other providers (readable text, parts joined by {@code "; "}).
+     *
+     * @return reject reason or {@code null} when there is no failed check
+     */
+    public String rejectReason() {
+        return failedChecks.isEmpty() ? null : failedChecks.stream()
+                .map(FailedCheck::message)
+                .collect(Collectors.joining("; "));
+    }
 
     /**
      * Failed check.
