@@ -33,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -53,7 +54,7 @@ public final class ReadIdSessionView {
      * @param root session JSON tree
      */
     public ReadIdSessionView(final JsonNode root) {
-        this.root = root;
+        this.root = Objects.requireNonNull(root, "root must not be null");
     }
 
     /**

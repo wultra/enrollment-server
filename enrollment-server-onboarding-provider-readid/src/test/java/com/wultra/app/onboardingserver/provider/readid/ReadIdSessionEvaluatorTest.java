@@ -27,6 +27,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.time.Clock;
+import java.time.ZoneId;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -147,10 +148,42 @@ class ReadIdSessionEvaluatorTest {
     }
 
     @Test
-    void unfinishedSessionIsRetryableOnly() {
+    void unfinishedForeignSessionIsNotRetryable() {
         final ObjectNode session = ok();
         set(session, "/finish", "ONGOING");
         set(session, "/opaqueId", "other");
+
+        final ReadIdEvaluation result = evaluate(session, DocumentType.ID_CARD, SETTINGS);
+
+        assertFalse(result.retryable());
+        assertTrue(result.foreign());
+        assertEquals(Set.of("OPAQUE_ID_MISMATCH"), Set.copyOf(result.failedChecks().stream().map(ReadIdEvaluation.FailedCheck::code).toList()));
+    }
+
+    @Test
+    void documentExpiryUsesClockZone() {
+        final ObjectNode session = ok();
+        set(session, "/documentContent/interpretedDateOfExpiry", "04.12.2026");
+        final Clock nextDayInPrague = Clock.fixed(Instant.parse("2026-12-04T23:30:00Z"), ZoneId.of("Europe/Prague"));
+
+        final ReadIdEvaluation result = new ReadIdSessionEvaluator(nextDayInPrague)
+                .evaluate(new ReadIdSessionView(session), SESSION_ID, PROCESS_ID, DocumentType.ID_CARD, SETTINGS);
+
+        assertEquals(Set.of("DOCUMENT_EXPIRED"), Set.copyOf(result.failedChecks().stream().map(ReadIdEvaluation.FailedCheck::code).toList()));
+    }
+
+    @Test
+    void settingsNormalizeCountriesAndIgnoreNulls() {
+        final Set<String> denied = new java.util.HashSet<>(Set.of("D", "gbd"));
+        denied.add(null);
+
+        assertEquals(Set.of("DEU", "GBR"), new ReadIdEvaluationSettings(null, denied, false, null).deniedIssuingCountries());
+    }
+
+    @Test
+    void unfinishedSessionIsRetryableOnly() {
+        final ObjectNode session = ok();
+        set(session, "/finish", "ONGOING");
 
         final ReadIdEvaluation result = evaluate(session, DocumentType.ID_CARD, SETTINGS);
 

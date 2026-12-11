@@ -23,6 +23,7 @@ import lombok.AllArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 /**
  * Parser of normalized data (according to {@link DocumentExtractedDataValue}) extracted from the chip content
@@ -68,8 +69,11 @@ public class ReadIdExtractedDataParser {
             final int comma = holder.indexOf(',');
             surname = blankToNull(comma < 0 ? holder : holder.substring(0, comma));
             givenNames = comma < 0 ? null : blankToNull(holder.substring(comma + 1));
-        } else {
+        }
+        if (surname == null) {
             surname = mrzName(session.text(DOCUMENT_CONTENT + "primaryIdentifier"));
+        }
+        if (givenNames == null) {
             givenNames = mrzName(session.text(DOCUMENT_CONTENT + "secondaryIdentifier"));
         }
 
@@ -102,7 +106,7 @@ public class ReadIdExtractedDataParser {
         if (gender == null) {
             return null;
         }
-        return switch (gender) {
+        return switch (gender.toUpperCase(Locale.ROOT)) {
             case "MALE" -> "M";
             case "FEMALE" -> "F";
             case "UNSPECIFIED" -> "X";

@@ -81,6 +81,25 @@ class ReadIdExtractedDataTest {
     }
 
     @Test
+    void fallsBackToMrzPerNameField() {
+        final ObjectNode session = ok();
+        set(session, DC + "nameOfHolder", "Eriksen");
+        set(session, DC + "gender", "female");
+
+        final DocumentExtractedDataValue result = parse(session);
+
+        assertEquals("Eriksen", result.surname());
+        assertEquals(parse(removeHolder()).givenNames(), result.givenNames());
+        assertEquals("F", result.sex());
+    }
+
+    private static ObjectNode removeHolder() {
+        final ObjectNode session = ok();
+        set(session, DC + "nameOfHolder", "");
+        return session;
+    }
+
+    @Test
     void usesMrzWhenDg11NotCovered() {
         final ObjectNode session = ReadIdTestSessions.load("session-passport.json");
         set(session, "/nfcSession/verificationStatus/hashResults/2/storedHash", "AAAA");
@@ -134,7 +153,11 @@ class ReadIdExtractedDataTest {
         assertEquals("DEU", ReadIdCountryCodes.normalize("D<<"));
         assertEquals("DEU", ReadIdCountryCodes.normalize("d"));
         assertEquals("CZE", ReadIdCountryCodes.normalize("CZE"));
-        for (final String special : new String[] {"EUE", "UNO", "XXA", "RKS", "GBD", "XXX"}) {
+        for (final String british : new String[] {"GBD", "GBN", "GBO", "GBP", "GBS"}) {
+            assertEquals("GBR", ReadIdCountryCodes.normalize(british));
+        }
+        assertEquals("XKX", ReadIdCountryCodes.normalize("RKS"));
+        for (final String special : new String[] {"EUE", "UNO", "XXA", "XXX"}) {
             assertEquals(special, ReadIdCountryCodes.normalize(special));
         }
         assertNull(ReadIdCountryCodes.normalize("<<<"));

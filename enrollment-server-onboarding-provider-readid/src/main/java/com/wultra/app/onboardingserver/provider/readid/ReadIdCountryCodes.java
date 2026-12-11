@@ -23,13 +23,20 @@ import java.util.Map;
 
 /**
  * Normalization of ICAO 9303 country codes to ISO 3166-1 alpha-3.
- * Special ICAO codes (for example {@code EUE}, {@code UNO}, {@code XXA}, {@code RKS}, {@code GBD}) are kept unchanged.
+ * Codes differing from ISO are mapped ({@code D}, British {@code GB*} variants, {@code RKS}); other special codes (for example {@code EUE}, {@code UNO}, {@code XXA}) are kept unchanged.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
 public final class ReadIdCountryCodes {
 
-    private static final Map<String, String> ICAO_TO_ISO = Map.of("D", "DEU");
+    private static final Map<String, String> ICAO_TO_ISO = Map.of(
+            "D", "DEU",
+            "GBD", "GBR",
+            "GBN", "GBR",
+            "GBO", "GBR",
+            "GBP", "GBR",
+            "GBS", "GBR",
+            "RKS", "XKX");
 
     private ReadIdCountryCodes() {
         throw new IllegalStateException("Utility class");

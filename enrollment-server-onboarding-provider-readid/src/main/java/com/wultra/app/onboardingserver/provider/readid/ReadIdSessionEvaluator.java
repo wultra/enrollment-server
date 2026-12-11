@@ -27,7 +27,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -82,11 +81,6 @@ public class ReadIdSessionEvaluator {
      */
     public ReadIdEvaluation evaluate(final ReadIdSessionView session, final String requestedSessionId, final String processId,
                                      final DocumentType requestedType, final ReadIdEvaluationSettings settings) {
-        if (!"DONE".equals(session.text("/finish"))) {
-            return new ReadIdEvaluation(false, true, false,
-                    List.of(new FailedCheck(SESSION_NOT_FINISHED, "Session is not finished")));
-        }
-
         final List<FailedCheck> failures = new ArrayList<>();
         final boolean sessionIdMismatch = requestedSessionId == null || !requestedSessionId.equals(session.sessionId());
         final boolean opaqueIdMismatch = processId == null || !processId.equals(session.text("/opaqueId"));
@@ -96,6 +90,14 @@ public class ReadIdSessionEvaluator {
         if (opaqueIdMismatch) {
             fail(failures, OPAQUE_ID_MISMATCH, "Opaque ID does not match the process");
         }
+        final boolean foreign = sessionIdMismatch || opaqueIdMismatch;
+        if (!"DONE".equals(session.text("/finish"))) {
+            if (!foreign) {
+                fail(failures, SESSION_NOT_FINISHED, "Session is not finished");
+            }
+            return new ReadIdEvaluation(false, !foreign, foreign, List.copyOf(failures));
+        }
+
         checkAge(session, settings, failures);
         checkSessionType(session, failures);
         checkPassiveAuthentication(session, settings, failures);
@@ -106,7 +108,7 @@ public class ReadIdSessionEvaluator {
         if (session.elements("/documentContent/faceImages").isEmpty()) {
             fail(failures, FACE_IMAGE_MISSING, "Face image is missing");
         }
-        return new ReadIdEvaluation(failures.isEmpty(), false, sessionIdMismatch || opaqueIdMismatch, List.copyOf(failures));
+        return new ReadIdEvaluation(failures.isEmpty(), false, foreign, List.copyOf(failures));
     }
 
     private void checkAge(final ReadIdSessionView session, final ReadIdEvaluationSettings settings, final List<FailedCheck> failures) {
@@ -227,7 +229,7 @@ public class ReadIdSessionEvaluator {
         final LocalDate expiry = session.date("/documentContent/interpretedDateOfExpiry", "dd.MM.uuuu");
         if (expiry == null) {
             fail(failures, DOCUMENT_EXPIRY_INVALID, "Document expiry date is missing or invalid");
-        } else if (expiry.isBefore(LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC))) {
+        } else if (expiry.isBefore(LocalDate.now(clock))) {
             fail(failures, DOCUMENT_EXPIRED, "Document is expired");
         }
     }

@@ -22,13 +22,15 @@ import lombok.Builder;
 
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
  * Settings of the ReadID session evaluation.
  *
- * @param maxSessionAge maximum age of the session
+ * @param maxSessionAge maximum age of the session, {@code null} disables the age check
  * @param deniedIssuingCountries denied issuing countries (ISO 3166-1 alpha-3)
  * @param acceptChipAuthenticationOnly whether EAC chip authentication may replace active authentication
  * @param additionalIdCardCodes additional document code prefixes (for example {@code A}) accepted as ID cards
@@ -42,16 +44,18 @@ public record ReadIdEvaluationSettings(
         Set<String> additionalIdCardCodes) {
 
     /**
-     * Normalizes sets to immutable upper-case sets, {@code null} means empty.
+     * Normalizes sets to immutable sets (country codes like ICAO codes in documents), ignoring {@code null} elements; {@code null} means empty.
      */
     public ReadIdEvaluationSettings {
-        deniedIssuingCountries = upperCase(deniedIssuingCountries);
-        additionalIdCardCodes = upperCase(additionalIdCardCodes);
+        deniedIssuingCountries = normalized(deniedIssuingCountries, ReadIdCountryCodes::normalize);
+        additionalIdCardCodes = normalized(additionalIdCardCodes, value -> value.trim().toUpperCase(Locale.ROOT));
     }
 
-    private static Set<String> upperCase(final Set<String> values) {
+    private static Set<String> normalized(final Set<String> values, final UnaryOperator<String> normalizer) {
         return values == null ? Set.of() : values.stream()
-                .map(value -> value.trim().toUpperCase(Locale.ROOT))
+                .filter(Objects::nonNull)
+                .map(normalizer)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
     }
 }

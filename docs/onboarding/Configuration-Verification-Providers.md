@@ -165,14 +165,14 @@ with one of the following codes (only codes are stored, never values):
 | Code                            | Check                                                                                                                                                       |
 |:--------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `SESSION_NOT_FINISHED`          | The session is not `DONE`. The evaluation can be repeated later, other checks are not reported.                                                             |
-| `SESSION_ID_MISMATCH`           | The session ID differs from the requested one.                                                                                                              |
-| `OPAQUE_ID_MISMATCH`            | The session opaque ID differs from the process ID. Such a session belongs to another process and its data is not stored.                                    |
+| `SESSION_ID_MISMATCH`           | The session ID differs from the requested one. Such a session is not stored, even when it is not finished.                                                    |
+| `OPAQUE_ID_MISMATCH`            | The session opaque ID differs from the process ID. Such a session belongs to another process and its data is not stored, even when it is not finished.            |
 | `SESSION_TOO_OLD`               | The session is older than the maximum session age.                                                                                                          |
 | `INVALID_SESSION_DATE`          | The creation date is missing, invalid or more than 2 minutes in the future.                                                                                 |
 | `UNSUPPORTED_SESSION`           | The session is not a `STANDARD` session with ICAO MRTD chip content.                                                                                        |
 | `PASSIVE_AUTHENTICATION_FAILED` | Chip verification, hash table, document signer or certificate chain did not succeed, or a read data group (DG1 and DG2 are mandatory) has no matching hash.  |
 | `CLONE_DETECTION_FAILED`        | Chip clone detection did not succeed, a verification step failed, or active authentication (AA) did not succeed.                                            |
-| `INVALID_SESSION_DATA`          | The active authentication challenge (8-64 bytes, base64) or response is missing or invalid.                                                                 |
+| `INVALID_SESSION_DATA`          | The active authentication challenge (8-64 bytes, base64) or response, or the chip authentication key ID or encrypted response is missing or invalid.     |
 | `DOCUMENT_TYPE_MISMATCH`        | The document code (`P` passport, `I` ID card) differs from the requested document type.                                                                     |
 | `UNSUPPORTED_DOCUMENT`          | The document code is not supported (for example visa). Codes `A` and `C` are accepted as ID cards only when configured as additional ID card codes.         |
 | `DOCUMENT_EXPIRED`              | The document has expired.                                                                                                                                   |
@@ -180,12 +180,12 @@ with one of the following codes (only codes are stored, never values):
 | `ISSUING_COUNTRY_DENIED`        | The issuing country is missing or denied.                                                                                                                   |
 | `FACE_IMAGE_MISSING`            | The chip does not contain a face image.                                                                                                                     |
 
-Unknown or missing values never pass a check. Clone detection `NOT_AVAILABLE` and expired document signer certificates are rejected on purpose.
+Unknown or missing values never pass a check. Clone detection `NOT_AVAILABLE` is rejected on purpose. Document signer and certificate chain verification is the result reported by ReadID, the evaluator does not verify certificates itself.
 Chip authentication (EAC-CA) can replace active authentication only when explicitly enabled, because the ReadID verifier does not verify it explicitly.
 
 The extracted data is taken from the chip. Name, personal number and place of birth from DG11 and issue date and authority from DG12 are used
 only when the data group is read and its hash matches, otherwise the name comes from the MRZ (upper case, transliterated, possibly truncated)
-and the other values are empty. Country codes are normalized from ICAO 9303 to ISO 3166-1 alpha-3 (`D` to `DEU`).
+and the other values are empty. Country codes are normalized from ICAO 9303 to ISO 3166-1 alpha-3 (for example `D` to `DEU`, British `GB*` variants to `GBR`, `RKS` to `XKX`).
 The stored result contains only pseudonymous values (session ID, verification statuses, hash match flags, document code, issuing country and the failure codes).
 
 
