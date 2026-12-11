@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.wultra.app.enrollmentserver.model.enumeration.IdentityVerificationPhase.PRESENCE_CHECK;
+import static com.wultra.app.enrollmentserver.model.enumeration.IdentityVerificationStatus.IN_PROGRESS;
 import static com.wultra.app.enrollmentserver.model.enumeration.IdentityVerificationStatus.NOT_INITIALIZED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -161,6 +162,53 @@ class PresenceCheckServiceTest {
         verify(presenceCheckProvider).initPresenceCheck(ownerId, null);
         assertEquals("iproov-user-123", process.getExternalUserId());
         verify(onboardingProcessRepository).save(process);
+    }
+
+    @Test
+    void init_failedPreviousInitInProgress_enrolsImageAgain() throws Exception {
+        final OwnerId ownerId = new OwnerId();
+        ownerId.setActivationId("a1");
+
+        final IdentityVerificationEntity identityVerification = new IdentityVerificationEntity();
+        identityVerification.setPhase(PRESENCE_CHECK);
+        identityVerification.setStatus(IN_PROGRESS);
+
+        when(presenceCheckProvider.trustedPhotoSource()).thenReturn(PresenceCheckProvider.TrustedPhotoSource.REFERENCE);
+        when(documentVerificationRepository.findAllWithPhoto(identityVerification)).thenReturn(List.of(documentWithPhoto()));
+        when(identityVerificationService.findByOptional(ownerId)).thenReturn(Optional.of(identityVerification));
+        when(presenceCheckProvider.startPresenceCheck(ownerId)).thenReturn(new SessionInfo());
+
+        tested.init(ownerId, "p1");
+
+        verify(presenceCheckProvider).initPresenceCheck(ownerId, null);
+    }
+
+    @Test
+    void init_imageAlreadyUploaded_skipsInit() throws Exception {
+        final OwnerId ownerId = new OwnerId();
+        ownerId.setActivationId("a1");
+
+        final IdentityVerificationEntity identityVerification = new IdentityVerificationEntity();
+        identityVerification.setPhase(PRESENCE_CHECK);
+        identityVerification.setStatus(IN_PROGRESS);
+        identityVerification.setSessionInfo("""
+                {"sessionAttributes":{"imageUploaded":true}}""");
+
+        when(identityVerificationService.findByOptional(ownerId)).thenReturn(Optional.of(identityVerification));
+        when(presenceCheckProvider.startPresenceCheck(ownerId)).thenReturn(new SessionInfo());
+
+        tested.init(ownerId, "p1");
+
+        verify(presenceCheckProvider, never()).initPresenceCheck(any(), any());
+    }
+
+    private static DocumentVerificationEntity documentWithPhoto() {
+        final DocumentVerificationEntity document = new DocumentVerificationEntity();
+        document.setId("1");
+        document.setType(DocumentType.ID_CARD);
+        document.setSide(CardSide.FRONT);
+        document.setPhotoId("id_card_portrait");
+        return document;
     }
 
 }

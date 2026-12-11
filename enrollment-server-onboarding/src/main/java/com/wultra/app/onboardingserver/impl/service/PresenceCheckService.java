@@ -244,21 +244,19 @@ public class PresenceCheckService {
     private void initPresentCheckWithImage(final OwnerId ownerId, final IdentityVerificationEntity idVerification)
             throws PresenceCheckException, DocumentVerificationException, RemoteCommunicationException {
 
-        if (!idVerification.isPresenceCheckInitialized()) {
-            if (imageAlreadyUploaded(idVerification)) {
-                logger.info("Image already uploaded, {}", ownerId);
-                auditService.auditPresenceCheckProvider(idVerification, "Presence check initialization skipped for user: {}, image already uploaded", ownerId.getUserId());
-                return;
-            }
-
-            final Optional<Image> photo = fetchTrustedPhoto(ownerId, idVerification);
-            setIdentityDocumentReferences(ownerId, idVerification);
-            presenceCheckProvider.initPresenceCheck(ownerId, photo.orElse(null));
-            logger.info("Presence check initialized, {}", ownerId);
-            updateSessionInfo(ownerId, idVerification, Map.of(SessionInfo.ATTRIBUTE_IMAGE_UPLOADED, true));
-            storeExternalUserId(ownerId, idVerification);
-            auditService.auditPresenceCheckProvider(idVerification, "Presence check initialized for user: {}", ownerId.getUserId());
+        if (imageAlreadyUploaded(idVerification)) {
+            logger.info("Image already uploaded, {}", ownerId);
+            auditService.auditPresenceCheckProvider(idVerification, "Presence check initialization skipped for user: {}, image already uploaded", ownerId.getUserId());
+            return;
         }
+
+        final Optional<Image> photo = fetchTrustedPhoto(ownerId, idVerification);
+        setIdentityDocumentReferences(ownerId, idVerification);
+        presenceCheckProvider.initPresenceCheck(ownerId, photo.orElse(null));
+        logger.info("Presence check initialized, {}", ownerId);
+        updateSessionInfo(ownerId, idVerification, Map.of(SessionInfo.ATTRIBUTE_IMAGE_UPLOADED, true));
+        storeExternalUserId(ownerId, idVerification);
+        auditService.auditPresenceCheckProvider(idVerification, "Presence check initialized for user: {}", ownerId.getUserId());
     }
 
     private void storeExternalUserId(final OwnerId ownerId, final IdentityVerificationEntity idVerification) {

@@ -34,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
@@ -122,10 +123,14 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         try {
             responseEntityEnrol = iProovRestApiService.enrolUserImageForToken(token, photo, id);
         } catch (RestClientException e) {
-            throw new RemoteCommunicationException(
-                    String.format("Failed to enrol a user image to iProov, statusCode=%s, responseBody='%s', %s",
-                            responseEntityToken.getStatusCode(), body, id),
-                    e);
+            final HttpStatusCode statusCode = e.getStatusCode();
+            final String message = String.format("Failed to enrol a user image to iProov, statusCode=%s, responseBody='%s', %s",
+                    statusCode, e.getResponse(), id);
+            // iProov rejected the request (e.g. no_face_found), a retry with the same image cannot succeed; rate limiting and timeout is transient
+            if (is4xxClientErrorUnableToRetry(statusCode)) {
+                throw new PresenceCheckException(message, e);
+            }
+            throw new RemoteCommunicationException(message, e);
         } catch (Exception e) {
             throw new RemoteCommunicationException("Unexpected error when enrolling a user image to iProov, " + id, e);
         }
@@ -138,6 +143,13 @@ class IProovPresenceCheckProvider implements PresenceCheckProvider {
         if (!enrolResponse.getSuccess()) {
             throw new PresenceCheckException("Not successful enrol of a user image to iProov, " + id);
         }
+    }
+
+    private static boolean is4xxClientErrorUnableToRetry(final HttpStatusCode statusCode) {
+        return statusCode != null
+                && statusCode.is4xxClientError()
+                && statusCode != HttpStatus.TOO_MANY_REQUESTS
+                && statusCode != HttpStatus.REQUEST_TIMEOUT;
     }
 
     @Override
