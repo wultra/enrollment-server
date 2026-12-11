@@ -1,0 +1,245 @@
+{
+  "sessionId": "SESSION_ID",
+  "opaqueId": "PROCESS_ID",
+  "creationDate": "2026-12-04T11:38:28.715Z",
+  "finish": "DONE",
+  "sessionType": "STANDARD",
+  "serverVersion": "1.132.0",
+  "consolidatedIdentityData": {
+    "chipCloneDetection": "SUCCEEDED",
+    "chipCloneDetectionSource": "CHIP",
+    "chipCloneDetectionSourceName": "ReadID NFC",
+    "chipVerification": "SUCCEEDED",
+    "chipVerificationSource": "CHIP",
+    "chipVerificationSourceName": "ReadID NFC",
+    "creationDate": "2026-12-04T11:38:28.715Z",
+    "dateOfBirth": "19950816",
+    "dateOfBirthSource": "CHIP",
+    "dateOfBirthSourceName": "ReadID NFC",
+    "dateOfExpiry": "300713",
+    "dateOfExpirySource": "CHIP",
+    "dateOfExpirySourceName": "ReadID NFC",
+    "documentCode": "I",
+    "documentCodeSource": "CHIP",
+    "documentCodeSourceName": "ReadID NFC",
+    "documentNumber": "AX66K69P2",
+    "documentNumberSource": "CHIP",
+    "documentNumberSourceName": "ReadID NFC",
+    "documentType": "I",
+    "documentTypeSource": "CHIP",
+    "documentTypeSourceName": "ReadID NFC",
+    "gender": "MALE",
+    "genderSource": "CHIP",
+    "genderSourceName": "ReadID NFC",
+    "issuingCountry": "UTO",
+    "issuingCountrySource": "CHIP",
+    "issuingCountrySourceName": "ReadID NFC",
+    "nameOfHolder": "D\u00e9rriksen J\u00e4nsen, Timo-Ren\u00e9 H\u00c6rmanus",
+    "nameOfHolderSource": "CHIP",
+    "nameOfHolderSourceName": "ReadID NFC",
+    "nationality": "NLD",
+    "nationalitySource": "CHIP",
+    "nationalitySourceName": "ReadID NFC",
+    "personalNumber": null,
+    "personalNumberSource": null,
+    "personalNumberSourceName": null,
+    "placeOfBirth": null,
+    "placeOfBirthSource": null,
+    "placeOfBirthSourceName": null,
+    "primaryIdentifier": "DERRIKSEN JANSEN",
+    "primaryIdentifierSource": "CHIP",
+    "primaryIdentifierSourceName": "ReadID NFC",
+    "secondaryIdentifier": "TIMO RENE HA",
+    "secondaryIdentifierSource": "CHIP",
+    "secondaryIdentifierSourceName": "ReadID NFC",
+    "selfieVerificationProfile": null,
+    "selfieVerificationProfileSource": null,
+    "selfieVerificationProfileSourceName": null,
+    "selfieVerificationStatus": null,
+    "selfieVerificationStatusSource": null,
+    "selfieVerificationStatusSourceName": null,
+    "sessionId": "SESSION_ID",
+    "version": 1,
+    "visualVerification": null,
+    "visualVerificationSource": null,
+    "visualVerificationSourceName": null
+  },
+  "documentContent": {
+    "@odata.type": "#nl.innovalor.mrtd.model.ICAODocumentContent",
+    "datagroupNumbers": [
+      1,
+      2,
+      11,
+      14,
+      15
+    ],
+    "dateOfBirth": "950816",
+    "dateOfBirthWithCentury": "19950816",
+    "dateOfExpiry": "300713",
+    "dateOfIssue": null,
+    "documentNumber": "AX66K69P2",
+    "documentType": [],
+    "faceImages": [
+      {
+        "colorSpace": "UNSPECIFIED",
+        "height": 400,
+        "image": "https://readid.example/odata/v1/Streams/SESSION_ID/faceImage/0",
+        "mimeType": "image/jpeg",
+        "original": "https://readid.example/odata/v1/Streams/SESSION_ID/faceImage/0/original",
+        "originalImageBytes": null,
+        "sha256Sum": "8GxgpWhSDj1/ibSqvTKwnd+C+J2qJJ97Jfxqnkz+wco=",
+        "source": "UNSPECIFIED",
+        "width": 300
+      }
+    ],
+    "fullDateOfBirth": "1995-08-16T00:00:00Z",
+    "interpretedDateOfBirth": "16.08.1995",
+    "interpretedDateOfExpiry": "13.07.2030",
+    "interpretedDateOfIssue": null,
+    "interpretedIssuingCountry": "Utopia",
+    "issuingAuthority": null,
+    "issuingCountry": "UTO",
+    "ldsVersion": "1.7",
+    "nameOfHolder": "D\u00e9rriksen J\u00e4nsen, Timo-Ren\u00e9 H\u00c6rmanus",
+    "personalNumber": "",
+    "primaryIdentifier": "DERRIKSEN JANSEN",
+    "secondaryIdentifier": "TIMO RENE HA",
+    "signatureImages": [],
+    "custodian": null,
+    "documentCode": "I",
+    "gender": "MALE",
+    "interpretedNationality": "Dutch",
+    "mrzPrimaryIdentifier": "DERRIKSEN JANSEN",
+    "mrzSecondaryIdentifier": "TIMO RENE HA",
+    "MRZString": "I<UTOAX66K69P23<<<<<<<<<<<<<<<9508163M3007136NLD<<<<<<<<<<<4DERRIKSEN<JANSEN<<TIMO<RENE<HA",
+    "nationality": "NLD",
+    "optionalData": "<<<<<<<<<<<<<<<",
+    "optionalData2": "<<<<<<<<<<<",
+    "otherNames": [],
+    "permanentAddress": [],
+    "placeOfBirth": "Enschede",
+    "placeOfBirthList": [
+      "Enschede"
+    ],
+    "profession": null,
+    "telephone": null,
+    "title": null,
+    "unicodeVersion": "4.0.0"
+  },
+  "nfcSession": {
+    "accessControlStatus": {
+      "BAC": "PRESENT_SUCCEEDED",
+      "BACReason": "SUCCEEDED",
+      "credentialTypesUsed": [],
+      "EACTA": "UNKNOWN",
+      "EACTAReason": "UNKNOWN",
+      "PACE": "UNKNOWN",
+      "PACEReason": "UNKNOWN",
+      "usedPACEAlgorithmOID": null,
+      "usedPACEDomainParametersID": null
+    },
+    "data": [
+      {
+        "data": "https://readid.example/odata/v1/Streams/SESSION_ID/file/ef_dg1",
+        "datagroup": "EF_DG1",
+        "fid": 257,
+        "sha256Sum": "OhkYNu4IXFtq8I/g1NOpaJGiAEQI3JGUSlNYrvRZ9YE=",
+        "size": 95
+      },
+      {
+        "data": "https://readid.example/odata/v1/Streams/SESSION_ID/file/ef_dg2",
+        "datagroup": "EF_DG2",
+        "fid": 258,
+        "sha256Sum": "FCyr5oTGL3SM810GGSTdEIm9mnVJD2A847A3+kyGhvc=",
+        "size": 18094
+      },
+      {
+        "data": "https://readid.example/odata/v1/Streams/SESSION_ID/file/ef_dg11",
+        "datagroup": "EF_DG11",
+        "fid": 267,
+        "sha256Sum": "4H1FhbyrinVM6TZYQj8Yrj+0LOa7kqfVls9WxVQ3mkw=",
+        "size": 75
+      },
+      {
+        "data": "https://readid.example/odata/v1/Streams/SESSION_ID/file/ef_sod",
+        "datagroup": "EF_SOD",
+        "fid": 285,
+        "sha256Sum": "JECLhtgr/BSb1I7VOu7/ZHvgKIhzSBC9+ztprAK78C8=",
+        "size": 1174
+      },
+      {
+        "data": "https://readid.example/odata/v1/Streams/SESSION_ID/file/ef_dg14",
+        "datagroup": "EF_DG14",
+        "fid": 270,
+        "sha256Sum": "H6QKEbD+kVqj9wqhm/+/LL0gIPLyb6U3/SVcg0FiY8E=",
+        "size": 442
+      },
+      {
+        "data": "https://readid.example/odata/v1/Streams/SESSION_ID/file/ef_com",
+        "datagroup": "EF_COM",
+        "fid": 286,
+        "sha256Sum": "qgxFapba7aEfp3PPOmbYqYUe4Nd0zLiyB416KGKsyjY=",
+        "size": 25
+      },
+      {
+        "data": "https://readid.example/odata/v1/Streams/SESSION_ID/file/ef_dg15",
+        "datagroup": "EF_DG15",
+        "fid": 271,
+        "sha256Sum": "MSPgNEdVJ8LUvuL4NFwVrSXC8EUP64jtpwrchbjSD8g=",
+        "size": 110
+      }
+    ],
+    "documentType": "ICAO_MRTD",
+    "features": [],
+    "verificationStatus": {
+      "AA": "PRESENT_SUCCEEDED",
+      "AAReason": "SIGNATURE_CHECKED",
+      "AAResult": {
+        "challenge": "3z4p95elovs=",
+        "response": "My4jPYcbAqUx7G/tn5M8kNbhB+tpl3FAWayzJ08HsZlvh5aY4Jc1IzZWlRlLB9zAEixbbUqbCaQeHjGow0ehp2F6wyPh6d7lhkkyOwBuE6I="
+      },
+      "CAResult": {
+        "encryptedResponseBytes": null,
+        "keyId": null,
+        "oid": "0.4.0.127.0.7.2.2.3.2.1",
+        "pcdPrivateKeyBytes": null,
+        "pcdPublicKeyBytes": null
+      },
+      "CS": "PRESENT_SUCCEEDED",
+      "CSReason": "FOUND_A_CHAIN_SUCCEEDED",
+      "DS": "PRESENT_SUCCEEDED",
+      "DSReason": "SIGNATURE_CHECKED",
+      "EACCA": "PRESENT_SUCCEEDED",
+      "EACCAReason": "SUCCEEDED",
+      "hashResults": [
+        {
+          "computedHash": "OhkYNu4IXFtq8I/g1NOpaJGiAEQI3JGUSlNYrvRZ9YE=",
+          "dataGroup": 1,
+          "storedHash": "OhkYNu4IXFtq8I/g1NOpaJGiAEQI3JGUSlNYrvRZ9YE="
+        },
+        {
+          "computedHash": "FCyr5oTGL3SM810GGSTdEIm9mnVJD2A847A3+kyGhvc=",
+          "dataGroup": 2,
+          "storedHash": "FCyr5oTGL3SM810GGSTdEIm9mnVJD2A847A3+kyGhvc="
+        },
+        {
+          "computedHash": "4H1FhbyrinVM6TZYQj8Yrj+0LOa7kqfVls9WxVQ3mkw=",
+          "dataGroup": 11,
+          "storedHash": "4H1FhbyrinVM6TZYQj8Yrj+0LOa7kqfVls9WxVQ3mkw="
+        },
+        {
+          "computedHash": "H6QKEbD+kVqj9wqhm/+/LL0gIPLyb6U3/SVcg0FiY8E=",
+          "dataGroup": 14,
+          "storedHash": "H6QKEbD+kVqj9wqhm/+/LL0gIPLyb6U3/SVcg0FiY8E="
+        },
+        {
+          "computedHash": "MSPgNEdVJ8LUvuL4NFwVrSXC8EUP64jtpwrchbjSD8g=",
+          "dataGroup": 15,
+          "storedHash": "MSPgNEdVJ8LUvuL4NFwVrSXC8EUP64jtpwrchbjSD8g="
+        }
+      ],
+      "HT": "PRESENT_SUCCEEDED",
+      "HTReason": "ALL_HASHES_MATCH"
+    }
+  }
+}
