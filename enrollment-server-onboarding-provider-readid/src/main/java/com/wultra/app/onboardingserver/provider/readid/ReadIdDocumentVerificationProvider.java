@@ -256,8 +256,13 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
      */
     private VerifiedSession verifySession(final SubmittedDocument document, final String sessionId)
             throws DocumentVerificationException, RemoteCommunicationException {
-        restApiService.finishSession(sessionId);
         ReadIdSessionView session = readSession(sessionId);
+        if (!Objects.equals(document.getProcessId(), session.text("/opaqueId"))) {
+            // a session of another process is never finished
+            return new VerifiedSession(session, sessionEvaluator.evaluate(session, sessionId, document.getProcessId(), document.getType(), evaluationSettings), null, null);
+        }
+        restApiService.finishSession(sessionId);
+        session = readSession(sessionId);
         if (BUSY.equals(session.text("/finish"))) {
             if (!sleep(busyRetryDelay)) {
                 return null;

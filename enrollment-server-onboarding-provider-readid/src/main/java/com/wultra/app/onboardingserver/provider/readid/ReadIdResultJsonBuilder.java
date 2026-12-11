@@ -23,6 +23,8 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -41,23 +43,28 @@ public final class ReadIdResultJsonBuilder {
     private static final Pattern DOCUMENT_CODE = Pattern.compile("[A-Z][A-Z<]?");
 
     /** Copied session fields; a value is stored only when it matches the format of its field. */
-    private static final Map<String, Pattern> SESSION_FIELDS = Map.ofEntries(
-            Map.entry("/sessionId", ID),
-            Map.entry("/creationDate", TIMESTAMP),
-            Map.entry("/finish", CODE),
-            Map.entry("/sessionType", CODE),
-            Map.entry("/serverVersion", VERSION),
-            Map.entry("/consolidatedIdentityData/chipVerification", CODE),
-            Map.entry("/consolidatedIdentityData/chipVerificationSource", CODE),
-            Map.entry("/consolidatedIdentityData/chipCloneDetection", CODE),
-            Map.entry("/consolidatedIdentityData/chipCloneDetectionSource", CODE),
-            Map.entry("/nfcSession/documentType", CODE),
-            Map.entry("/nfcSession/verificationStatus/HT", CODE),
-            Map.entry("/nfcSession/verificationStatus/DS", CODE),
-            Map.entry("/nfcSession/verificationStatus/CS", CODE),
-            Map.entry("/nfcSession/verificationStatus/AA", CODE),
-            Map.entry("/nfcSession/verificationStatus/EACCA", CODE),
-            Map.entry("/documentContent/documentCode", DOCUMENT_CODE));
+    private static final Map<String, Pattern> SESSION_FIELDS = sessionFields();
+
+    private static Map<String, Pattern> sessionFields() {
+        final Map<String, Pattern> fields = new LinkedHashMap<>();
+        fields.put("/sessionId", ID);
+        fields.put("/creationDate", TIMESTAMP);
+        fields.put("/finish", CODE);
+        fields.put("/sessionType", CODE);
+        fields.put("/serverVersion", VERSION);
+        fields.put("/consolidatedIdentityData/chipVerification", CODE);
+        fields.put("/consolidatedIdentityData/chipVerificationSource", CODE);
+        fields.put("/consolidatedIdentityData/chipCloneDetection", CODE);
+        fields.put("/consolidatedIdentityData/chipCloneDetectionSource", CODE);
+        fields.put("/nfcSession/documentType", CODE);
+        fields.put("/nfcSession/verificationStatus/HT", CODE);
+        fields.put("/nfcSession/verificationStatus/DS", CODE);
+        fields.put("/nfcSession/verificationStatus/CS", CODE);
+        fields.put("/nfcSession/verificationStatus/AA", CODE);
+        fields.put("/nfcSession/verificationStatus/EACCA", CODE);
+        fields.put("/documentContent/documentCode", DOCUMENT_CODE);
+        return Collections.unmodifiableMap(fields);
+    }
 
     private ReadIdResultJsonBuilder() {
         throw new IllegalStateException("Utility class");
@@ -86,16 +93,20 @@ public final class ReadIdResultJsonBuilder {
         final ObjectNode sessionNode = result.putObject("session");
         copy(session, SESSION_FIELDS, sessionNode);
         final ArrayNode datagroupNumbers = sessionNode.putArray("datagroupNumbers");
-        session.ints("/documentContent/datagroupNumbers").forEach(datagroupNumbers::add);
+        session.ints("/documentContent/datagroupNumbers").stream().filter(ReadIdResultJsonBuilder::isDatagroupNumber).distinct().forEach(datagroupNumbers::add);
         final ArrayNode hashResults = sessionNode.putArray("hashResults");
-        session.hashMatches().forEach((datagroup, matches) -> hashResults.addObject()
-                .put("dataGroup", datagroup)
-                .put("matches", matches));
+        session.hashMatches().entrySet().stream().filter(entry -> isDatagroupNumber(entry.getKey())).forEach(entry -> hashResults.addObject()
+                .put("dataGroup", entry.getKey())
+                .put("matches", entry.getValue()));
         final String country = ReadIdCountryCodes.normalize(session.text("/documentContent/issuingCountry"));
         if (country != null) {
             sessionNode.put("issuingCountry", country);
         }
         return result;
+    }
+
+    private static boolean isDatagroupNumber(final int number) {
+        return number >= 1 && number <= 16;
     }
 
     private static void copy(final ReadIdSessionView session, final Map<String, Pattern> fields, final ObjectNode target) {

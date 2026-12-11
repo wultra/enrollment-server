@@ -30,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -206,6 +207,17 @@ class ReadIdExtractedDataTest {
         assertFalse(result.at("/session").has("sessionType"));
         assertFalse(result.at("/session").has("serverVersion"));
         assertFalse(result.toString().contains("xxxx"));
+    }
+
+    @Test
+    void resultJsonKeepsOnlyValidDatagroupNumbers() {
+        final ObjectNode session = ok();
+        set(session, "/documentContent/datagroupNumbers", List.of(1, 2, 2, 0, 17, 999999));
+        final ReadIdSessionView view = new ReadIdSessionView(session);
+
+        final ObjectNode result = ReadIdResultJsonBuilder.toResultJson(view, evaluation(view));
+
+        assertEquals("[1,2]", result.at("/session/datagroupNumbers").toString());
     }
 
     @Test

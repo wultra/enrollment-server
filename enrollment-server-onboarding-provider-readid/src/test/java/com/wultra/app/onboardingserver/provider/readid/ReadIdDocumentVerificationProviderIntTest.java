@@ -296,6 +296,7 @@ class ReadIdDocumentVerificationProviderIntTest {
         assertThat(submitResult.getExtractedPhotoId()).isNull();
         assertThat(processedDocumentDataRepository.count()).isZero();
         assertThat(SERVER.apiRequests()).noneMatch(it -> String.valueOf(it.getPath()).contains("/faceImage/"));
+        assertThat(apiRequests("POST", "/finish")).isEmpty();
         assertThat(deleteRequests()).isEmpty();
     }
 
@@ -324,13 +325,13 @@ class ReadIdDocumentVerificationProviderIntTest {
     void busySessionIsReadAgainAndAccepted() {
         final ObjectNode busy = ReadIdTestSessions.ok();
         ReadIdTestSessions.set(busy, "/finish", "BUSY");
-        respondWithSession(busy, ReadIdTestSessions.ok());
+        respondWithSession(busy, busy, ReadIdTestSessions.ok());
 
         final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
 
         assertThat(singleResult(submitResult).getErrorDetail()).isNull();
         assertThat(submitResult.getExtractedPhotoId()).isNotNull();
-        assertThat(apiRequests("GET", "Sessions(")).hasSize(2);
+        assertThat(apiRequests("GET", "Sessions(")).hasSize(3);
     }
 
     @Test
@@ -342,7 +343,7 @@ class ReadIdDocumentVerificationProviderIntTest {
         final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
 
         assertFailed(singleResult(submitResult), READID_SESSION_BUSY);
-        assertThat(apiRequests("GET", "Sessions(")).hasSize(2);
+        assertThat(apiRequests("GET", "Sessions(")).hasSize(3);
         assertThat(apiRequests("GET", "/faceImage/")).isEmpty();
         assertThat(processedDocumentDataRepository.count()).isZero();
         assertThat(deleteRequests()).isEmpty();
