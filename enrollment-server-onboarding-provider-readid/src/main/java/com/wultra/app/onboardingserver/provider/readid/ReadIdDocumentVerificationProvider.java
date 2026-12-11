@@ -259,7 +259,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         ReadIdSessionView session = readSession(sessionId);
         if (!Objects.equals(document.getProcessId(), session.text("/opaqueId"))) {
             // a session of another process is never finished
-            return new VerifiedSession(session, sessionEvaluator.evaluate(session, sessionId, document.getProcessId(), document.getType(), evaluationSettings), null, null);
+            return new VerifiedSession(session, evaluate(session, sessionId, document), null, null);
         }
         restApiService.finishSession(sessionId);
         session = readSession(sessionId);
@@ -273,7 +273,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
             }
         }
 
-        ReadIdEvaluation evaluation = sessionEvaluator.evaluate(session, sessionId, document.getProcessId(), document.getType(), evaluationSettings);
+        ReadIdEvaluation evaluation = evaluate(session, sessionId, document);
         if (!evaluation.accepted()) {
             return new VerifiedSession(session, evaluation, null, null);
         }
@@ -291,6 +291,11 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         }
 
         return new VerifiedSession(session, evaluation, extractedDataParser.parseExtractedData(session), faceImage);
+    }
+
+    private ReadIdEvaluation evaluate(final ReadIdSessionView session, final String sessionId, final SubmittedDocument document) {
+        return sessionEvaluator.evaluate(ReadIdEvaluationRequest.builder().session(session).requestedSessionId(sessionId)
+                .processId(document.getProcessId()).requestedType(document.getType()).settings(evaluationSettings).build());
     }
 
     private ReadIdSessionView readSession(final String sessionId) throws DocumentVerificationException, RemoteCommunicationException {
