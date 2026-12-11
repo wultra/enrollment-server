@@ -69,7 +69,10 @@ class IProovPresenceCheckProviderTest {
 
     private final SessionInfo sessionInfo = new SessionInfo();
 
-    private final Image photo = Image.builder().filename("FaceImage.jpg").data(new byte[]{1}).build();
+    private final Image photo = Image.builder()
+            .filename("FaceImage.jpg")
+            .data(new byte[]{1})
+            .build();
 
     private final Logger providerLogger = (Logger) LoggerFactory.getLogger(IProovPresenceCheckProvider.class);
 
