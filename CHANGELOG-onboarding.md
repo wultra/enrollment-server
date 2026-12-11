@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Added optional `enrollment-server-onboarding.document-verification.microblink.requiredChecks` configuration property; when set, Microblink document verification additionally requires all configured 2nd level checks to have `result=Pass` [(#1978)](https://github.com/wultra/enrollment-server/issues/1978)
-- Added `details` (failed provider and internal checks) to `documentVerificationResult` of the `DOCUMENT_VERIFICATION_FINISHED` event and to the document in the client evaluation request (provider checks only) [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
+- Added `details` (failed provider checks and internal required checks with their actual result, e.g. `Fail`, `NotPerformed`, `Unknown`) to `documentVerificationResult` of the `DOCUMENT_VERIFICATION_FINISHED` event and to the document in the client evaluation request (provider checks only) [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
 - Added `DocumentVerificationProvider.evaluateDetails` SPI default method [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
 - Added `details` (a list of fail categories, feedback codes and failed signals) of a rejected iProov presence check to the `PRESENCE_CHECK_FINISHED` event and to the audit [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Added `PresenceCheckResult.details` to the presence check SPI [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)

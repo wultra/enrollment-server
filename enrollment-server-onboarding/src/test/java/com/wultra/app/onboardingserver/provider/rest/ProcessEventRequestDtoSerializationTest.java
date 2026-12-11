@@ -44,8 +44,16 @@ class ProcessEventRequestDtoSerializationTest {
     @Test
     void testSerializeDocumentVerificationDetail() {
         final var dto = List.of(
-                new DocumentVerificationDetailDto(DocumentVerificationDetailDto.Type.PROVIDER, "MatchCheck", "Fail"),
-                new DocumentVerificationDetailDto(DocumentVerificationDetailDto.Type.INTERNAL, "DataIntegrityCheck", "Fail"));
+                DocumentVerificationDetailDto.builder()
+                        .type(DocumentVerificationDetailDto.Type.PROVIDER)
+                        .code("MatchCheck")
+                        .message("Fail")
+                        .build(),
+                DocumentVerificationDetailDto.builder()
+                        .type(DocumentVerificationDetailDto.Type.INTERNAL)
+                        .code("DataIntegrityCheck")
+                        .message("Fail")
+                        .build());
 
         final String json = objectMapper.writeValueAsString(dto);
 

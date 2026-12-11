@@ -772,10 +772,45 @@ class MicroblinkDocumentVerificationProviderTest {
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "MatchCheck"),
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.PROVIDER, "DataIntegrityCheck"),
                         DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "DataIntegrityCheck"),
-                        DocumentVerificationDetail.failedCheck(DocumentVerificationDetail.Type.INTERNAL, "MRZCheck")
+                        internalDetail("MRZCheck", "NotPerformed")
                 ),
                 details
         );
+    }
+
+    @Test
+    void testEvaluateDetails_requiredCheckUnknownOrMissing_realStatus() {
+        // given
+        final var checksJson = """
+                [{"name": "Group", "result": "Pass", "type": "DetailedCheck",
+                  "checks": [
+                      {"name": "UnknownCheck", "result": "Unknown", "type": "Check"},
+                      {"name": "NoResultCheck", "type": "Check"}
+                  ]}]
+                """;
+        final var responseJson = buildMicroblinkResponseJson(RecommendedOutcome.ACCEPT, CheckResult.PASS, Type.ID, "[]", "[]", "[]", null, checksJson);
+        when(microblinkConfigProperties.getRequiredChecks()).thenReturn(List.of("UnknownCheck", "NoResultCheck", "MissingCheck"));
+
+        // when
+        final var details = provider.evaluateDetails(responseJson);
+
+        // then
+        assertEquals(
+                List.of(
+                        internalDetail("UnknownCheck", "Unknown"),
+                        internalDetail("NoResultCheck", "Unknown"),
+                        internalDetail("MissingCheck", "Unknown")
+                ),
+                details
+        );
+    }
+
+    private static DocumentVerificationDetail internalDetail(final String code, final String message) {
+        return DocumentVerificationDetail.builder()
+                .type(DocumentVerificationDetail.Type.INTERNAL)
+                .code(code)
+                .message(message)
+                .build();
     }
 
     @Test
