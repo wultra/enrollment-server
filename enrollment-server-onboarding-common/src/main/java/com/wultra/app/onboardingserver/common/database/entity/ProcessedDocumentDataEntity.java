@@ -24,6 +24,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.Length;
 import org.hibernate.proxy.HibernateProxy;
 
 import java.util.Date;
@@ -51,7 +52,7 @@ public class ProcessedDocumentDataEntity {
     /**
      * Processed document binary data.
      */
-    @Column(name = "data", nullable = false, columnDefinition = "CLOB")
+    @Column(name = "data", nullable = false, length = Length.LONG32)
     private byte[] data;
 
     /**

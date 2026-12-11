@@ -291,6 +291,8 @@ class ReadIdNfcEndToEndIntTest {
                         session -> document(session).remove("interpretedDateOfExpiry"), "DOCUMENT_EXPIRY_INVALID"),
                 new SessionCase("denied issuing country, German MRZ code D", DocumentType.ID_CARD,
                         session -> document(session).put("issuingCountry", "D<<"), "ISSUING_COUNTRY_DENIED"),
+                new SessionCase("malformed issuing country", DocumentType.ID_CARD,
+                        session -> document(session).put("issuingCountry", "12<"), "ISSUING_COUNTRY_DENIED"),
                 new SessionCase("missing issuing country", DocumentType.ID_CARD,
                         session -> document(session).put("issuingCountry", ""), "ISSUING_COUNTRY_DENIED"),
                 new SessionCase("driving licence", DocumentType.ID_CARD, session -> {
