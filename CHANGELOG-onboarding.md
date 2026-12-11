@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added ReadID (Signicat) NFC document verification provider module with OAuth token handling and SDK initialization, enabled by `enrollment-server-onboarding.document-verification.provider=readid` [(#2002)](https://github.com/wultra/enrollment-server/issues/2002)
 - Added `POST /api/identity/document/verify` endpoint and provider session support (`es_document_verification.provider_session_id`) [(#2005)](https://github.com/wultra/enrollment-server/issues/2005)
 - Added `DocumentVerificationProvider.supportsProviderSession` SPI default method [(#2005)](https://github.com/wultra/enrollment-server/issues/2005)
+- Added ReadID (Signicat) session evaluation and extracted chip data mapping for NFC document verification [(#2003)](https://github.com/wultra/enrollment-server/issues/2003)
 
 
 ### Changed
