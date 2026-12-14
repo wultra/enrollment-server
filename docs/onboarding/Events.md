@@ -182,25 +182,34 @@ This contains the results of the verification provider.
         "status": "ACCEPTED",
         "rejectReason": null,
         "errorDetail": null,
-        "details": null,
         "provider": "iProov",
         "score": Number,
         "presenceCheckResult": {
-          "frame": "String"
+            "frame": "String",
+            "details" : [
+                {
+                    "type": "String",
+                    "code": "String",
+                    "message": "String"
+                }
+            ]
         }
     }
 }
 ```
 
-| Attribute                   | Type   | Description                                                                                                                                                                                               |
-|:----------------------------|:-------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `status`                    | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                     |
-| `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `details`. |
-| `errorDetail`               | String | Error detail in case of `status` is `FAILED`. Otherwise is `null`.                                                                                                                                        |
-| `details`                   | Array  | Diagnostics of the rejection, a list of items, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`.                       |
-| `provider`                  | String | Name of the configured external biometry/presence-check provider. For example, `iProov`.                                                                                                                  |
-| `score`                     | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                               |
-| `presenceCheckResult.frame` | String | Photo/image from the biometry session, encoded in base64.                                                                                                                                                 |
+| Attribute                     | Type   | Description                                                                                                                                                                                         |
+|:------------------------------|:-------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `status`                      | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                               |
+| `rejectReason`                | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `details`.                                      |
+| `errorDetail`                 | String | Error detail in case of `status` is `FAILED`. Otherwise is `null`.                                                                                                                                  |
+| `provider`                    | String | Name of the configured external biometry/presence-check provider. For example, `iProov`.                                                                                                            |
+| `score`                       | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                         |
+| `presenceCheckResult.frame`   | String | Photo/image from the biometry session, encoded in base64.                                                                                                                                           |
+| `presenceCheckResult.details` | Array  | Diagnostics of the rejection, a list of items, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`. |
+| `presenceCheckResult.type`    | String | Kind of the item: `fail_categories`, `feedback_codes` or `signals`.                                                                                                                                 |
+| `presenceCheckResult.code`    | String | Value of the item, see below.                                                                                                                                                                       |
+| `presenceCheckResult.message` | String | `Fail` for `signals`, otherwise the attribute is omitted.                                                                                                                                           |
 
 
 #### Details of presence check rejection
@@ -220,12 +229,6 @@ The structure is a flat list, analogous to `details` of the document verificatio
     ]
 }
 ```
-
-| Attribute | Type   | Description                                                         |
-|:----------|:-------|:--------------------------------------------------------------------|
-| `type`    | String | Kind of the item: `fail_categories`, `feedback_codes` or `signals`. |
-| `code`    | String | Value of the item, see below.                                       |
-| `message` | String | `Fail` for `signals`, otherwise the attribute is omitted.           |
 
 | `type`            | `code`                                                                                                                                                                                                       |
 |:------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
