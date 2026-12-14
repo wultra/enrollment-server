@@ -255,14 +255,9 @@ NOTE: Currently triggered only in positive result.
 
                 "details" : [
                     {
-                        "type": "provider",
-                        "code": "DataIntegrityCheck",
-                        "message": "Fail"
-                    },
-                    {
-                        "type": "provider",
-                        "code": "GenerativeAiCheck",
-                        "message": "Fail"
+                        "type": "String",
+                        "code": "String",
+                        "message": "String"
                     }
                 ],
                 "rawData": Object
@@ -294,28 +289,10 @@ NOTE: Currently triggered only in positive result.
 | `documentCheckResult.documents.images.data`     | `String` | JPEG binary data encoded using `base64`.                                                                                                                                                     |
 | `documentCheckResult.documents.details`         | `Array`  | Evaluation details. Currently the list of failed checks from provider's response.                                                                                                            |
 | `documentCheckResult.documents.details.type`    | `String` | Detail type enum: `provider`.                                                                                                                                                                |
-| `documentCheckResult.documents.details.code`    | `String` | Detail code contains check name. Complete list of supported names is below the table.                                                                                                        |
+| `documentCheckResult.documents.details.code`    | `String` | Detail code contains check name. See the complete list of [Document Checks](https://developers.wultra.com/products/identity-verification/document-verification#document-checks).             |
 | `documentCheckResult.documents.details.message` | `String` | Detail message. Currently related to the failed checks, so it is always `Fail`.                                                                                                              |
 | `documentCheckResult.documents.rawData`         | `Object` | Complete response from verification provider with verification status, performed checks and extracted data.                                                                                  |
 
-**List of failed checks:**
-
-- MatchCheck
-- LogicCheck
-- FieldFormatCheck
-- BarcodeAuthenticity
-- SuspiciousDataCheck
-- DataIntegrityCheck
-- MRZCheck
-- ScreenCheck
-- PhotocopyCheck
-- PhotoForgeryCheck
-- SecurityFeatures
-- GenerativeAiCheck
-- VersionCheck
-- ExpiredCheck
-
-See the complete info about [Document Checks](https://developers.wultra.com/products/identity-verification/document-verification#document-checks).
 
 #### Response 200
 
