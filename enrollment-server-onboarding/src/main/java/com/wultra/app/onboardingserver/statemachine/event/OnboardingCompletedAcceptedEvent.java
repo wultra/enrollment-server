@@ -21,6 +21,8 @@ import com.wultra.app.onboardingserver.statemachine.enums.OnboardingState;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
+import java.io.Serial;
+
 /**
  * Event for {@link OnboardingState#COMPLETED_ACCEPTED}.
  *
@@ -28,6 +30,9 @@ import org.springframework.context.ApplicationEvent;
  */
 @Getter
 public class OnboardingCompletedAcceptedEvent extends ApplicationEvent {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     private final transient OwnerId ownerId;
     private final String processId;
