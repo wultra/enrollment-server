@@ -19,6 +19,8 @@
 package com.wultra.app.onboardingserver.impl.service;
 
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
+import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
+import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepository;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentExtractedDataValue;
 import com.wultra.app.onboardingserver.common.database.entity.DocumentResultEntity;
@@ -37,7 +39,6 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 import static java.util.stream.Collectors.toSet;
 
@@ -54,6 +55,8 @@ public class ClientEvaluationDocumentCheckResultFactory {
     private final ObjectMapper mapper;
 
     private final ProcessedDocumentDataRepository processedDocumentDataRepository;
+
+    private final DocumentVerificationProvider documentVerificationProvider;
 
     public EvaluateClientRequest.DocumentCheckResult create(final Set<DocumentVerificationEntity> documents, final boolean includeExtractedData) {
         if (CollectionUtils.isEmpty(documents)) {
@@ -173,8 +176,15 @@ public class ClientEvaluationDocumentCheckResultFactory {
                 .score(score)
                 .data(documentData)
                 .images(images)
+                .details(evaluateProviderDetails(documentResult))
                 .rawData(documentResult)
                 .build();
+    }
+
+    private List<DocumentVerificationDetail> evaluateProviderDetails(final String documentResult) {
+        return documentVerificationProvider.evaluateDetails(documentResult).stream()
+                .filter(it -> it.type() == DocumentVerificationDetail.Type.PROVIDER)
+                .toList();
     }
 
     private static EvaluateClientRequest.DocumentData buildDocumentData(final List<DocumentExtractedDataValue> extractedData) {
@@ -254,21 +264,37 @@ public class ClientEvaluationDocumentCheckResultFactory {
                 .toList();
     }
 
-    private static EvaluateClientRequest.DocumentCheckResult createWithoutExtractedData(final Set<DocumentVerificationEntity> documentsVerification) {
-        final var documents = documentsVerification.stream()
-                .map(DocumentVerificationEntity::getType)
-                .distinct()
-                .map(ClientEvaluationDocumentCheckResultFactory::buildDocumentWithoutExtractedData)
+    private EvaluateClientRequest.DocumentCheckResult createWithoutExtractedData(final Set<DocumentVerificationEntity> documentsVerification) {
+        final var documentsVerificationByDocumentType = documentsVerification.stream()
+                .collect(Collectors.groupingBy(
+                        DocumentVerificationEntity::getType,
+                        () -> new EnumMap<>(DocumentType.class),
+                        Collectors.toList()
+                ));
+
+        final var documents = documentsVerificationByDocumentType.entrySet().stream()
+                .map(this::buildDocumentWithoutExtractedData)
                 .toList();
 
         return new EvaluateClientRequest.DocumentCheckResult(documents, null);
     }
 
-    private static EvaluateClientRequest.Document buildDocumentWithoutExtractedData(final DocumentType documentType) {
+    private EvaluateClientRequest.Document buildDocumentWithoutExtractedData(final Map.Entry<DocumentType, List<DocumentVerificationEntity>> entry) {
+        // details are not personal data, so they are sent even when extracted data and raw data are omitted
+        final var verificationResult = entry.getValue().stream()
+                .map(DocumentVerificationEntity::getResults)
+                .filter(Objects::nonNull)
+                .flatMap(Set::stream)
+                .map(DocumentResultEntity::getVerificationResult)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+
         return EvaluateClientRequest.Document.builder()
-                .type(documentType)
+                .type(entry.getKey())
                 .status(EvaluateClientRequest.Status.SUCCESS)
                 .images(new ArrayList<>())
+                .details(evaluateProviderDetails(verificationResult))
                 .build();
     }
 }

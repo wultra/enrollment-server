@@ -130,7 +130,7 @@ class IProovRestApiServiceTest {
         assertThrows(IllegalArgumentException.class, () ->
                 IProovRestApiService.ensureValidUserIdValue("invalidChars,[="));
 
-        String userIdTooLong = RandomStringUtils.randomAlphabetic(IProovRestApiService.USER_ID_MAX_LENGTH + 1);
+        String userIdTooLong = RandomStringUtils.secure().nextAlphabetic(IProovRestApiService.USER_ID_MAX_LENGTH + 1);
         String userIdEnsured = IProovRestApiService.ensureValidUserIdValue(userIdTooLong);
         assertEquals(IProovRestApiService.USER_ID_MAX_LENGTH, userIdEnsured.length());
     }

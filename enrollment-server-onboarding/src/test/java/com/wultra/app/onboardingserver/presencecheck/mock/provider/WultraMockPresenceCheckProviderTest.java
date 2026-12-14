@@ -33,6 +33,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * @author Lukas Lukovsky, lukas.lukovsky@wultra.com
@@ -82,6 +83,28 @@ class WultraMockPresenceCheckProviderTest {
 
         assertEquals(PresenceCheckStatus.ACCEPTED, result.getStatus());
         assertNotNull(result.getPhoto());
+    }
+
+    @Test
+    void getResultRejectedTest() {
+        ownerId.setUserId("user-id" + WultraMockPresenceCheckProvider.USER_ID_SUFFIX_REJECTED);
+
+        final PresenceCheckResult result = provider.getResult(ownerId, new SessionInfo());
+
+        assertEquals(PresenceCheckStatus.REJECTED, result.getStatus());
+        assertNotNull(result.getRejectReason());
+        assertNull(result.getPhoto());
+    }
+
+    @Test
+    void getResultFailedTest() {
+        ownerId.setUserId("user-id" + WultraMockPresenceCheckProvider.USER_ID_SUFFIX_FAILED);
+
+        final PresenceCheckResult result = provider.getResult(ownerId, new SessionInfo());
+
+        assertEquals(PresenceCheckStatus.FAILED, result.getStatus());
+        assertNotNull(result.getErrorDetail());
+        assertNull(result.getPhoto());
     }
 
     @Test

@@ -47,6 +47,7 @@ record DocumentVerificationFinishedEventDataDto(DocumentVerification documentVer
             String country,
             DocumentData data,
             List<DocumentImage> images,
+            List<DocumentVerificationDetailDto> details,
             Object rawData
     ) {}
 

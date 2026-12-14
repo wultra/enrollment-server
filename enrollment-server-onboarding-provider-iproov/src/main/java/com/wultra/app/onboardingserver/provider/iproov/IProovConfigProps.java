@@ -21,7 +21,6 @@ import com.wultra.app.onboardingserver.provider.iproov.model.api.ServerClaimRequ
 import com.wultra.core.rest.client.base.RestClientConfiguration;
 import lombok.Getter;
 import lombok.Setter;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -53,11 +52,6 @@ class IProovConfigProps {
     private ServerClaimRequest.AssuranceTypeEnum assuranceType;
 
     /**
-     * The pre-defined risk profile to use (optional value)
-     */
-    private String riskProfile;
-
-    /**
      * Service base URL
      */
     private String serviceBaseUrl;
@@ -86,10 +80,5 @@ class IProovConfigProps {
      * REST client configuration
      */
     private RestClientConfiguration restClientConfig;
-
-    public void setRiskProfile(String riskProfile) {
-        // prevent blank value which is invalid and potentially hard to catch
-        this.riskProfile = StringUtils.isNotBlank(riskProfile) ? riskProfile : null;
-    }
 
 }

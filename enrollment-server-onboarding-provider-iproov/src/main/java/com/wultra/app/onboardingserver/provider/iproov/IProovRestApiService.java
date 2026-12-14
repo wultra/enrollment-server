@@ -178,7 +178,6 @@ class IProovRestApiService {
         request.setApiKey(configProps.getApiKey());
         request.setSecret(configProps.getApiSecret());
         request.setClient(I_PROOV_RESOURCE);
-        request.setRiskProfile(configProps.getRiskProfile());
         request.setToken(token);
 
         final String userId = getUserId(id);
@@ -258,7 +257,6 @@ class IProovRestApiService {
         request.setSecret(configProps.getApiSecret());
         request.setAssuranceType(configProps.getAssuranceType());
         request.setResource(I_PROOV_RESOURCE);
-        request.setRiskProfile(configProps.getRiskProfile());
 
         final String userId = getUserId(id);
         request.setUserId(userId);

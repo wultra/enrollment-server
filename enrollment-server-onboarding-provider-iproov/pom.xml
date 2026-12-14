@@ -95,6 +95,11 @@
                             <generateModels>true</generateModels>
                             <generateModelTests>false</generateModelTests>
                             <skipValidateSpec>true</skipValidateSpec>
+                            <!-- The only "format: uuid" in the API definition is user_id. iProov confirmed the validation is not strict UUID
+                                 and we send a secured user id (Base32 of SHA-256), so it must be generated as a String. -->
+                            <typeMappings>
+                                <typeMapping>UUID=String</typeMapping>
+                            </typeMappings>
                             <configOptions>
                                 <library>native</library>
                                 <hideGenerationTimestamp>true</hideGenerationTimestamp>

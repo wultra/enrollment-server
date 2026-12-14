@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.provider.model.request;
 
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
+import com.wultra.app.enrollmentserver.model.integration.DocumentVerificationDetail;
 import com.wultra.app.onboardingserver.provider.OnboardingProvider;
 import com.wultra.core.annotations.PublicApi;
 import lombok.*;
@@ -87,6 +88,7 @@ public final class EvaluateClientRequest {
             Integer score,
             DocumentData data,
             List<Image> images,
+            List<DocumentVerificationDetail> details,
             String rawData
     ) {
     }

@@ -55,6 +55,7 @@ import reactor.netty.http.client.HttpClient;
 import reactor.netty.resources.ConnectionProvider;
 import reactor.netty.transport.ProxyProvider;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
@@ -75,11 +76,16 @@ class IProovConfig {
     private static final String OAUTH_REGISTRATION_ID = "iproov";
 
     /**
+     * Unknown enum values are mapped to {@code null}, so a new value added by iProov
+     * (e.g. in {@code user_feedback_codes}) does not break the whole response parsing.
+     *
      * @return Object mapper bean specific to iProov json format
      */
     @Bean("objectMapperIproov")
     public ObjectMapper objectMapperIproov() {
-        return JsonMapper.builder().build();
+        return JsonMapper.builder()
+                .enable(EnumFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)
+                .build();
     }
 
     /**

@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.presencecheck.mock.provider;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.app.enrollmentserver.model.integration.PresenceCheckResult;
 import com.wultra.app.enrollmentserver.model.integration.SessionInfo;
 import com.wultra.app.onboardingserver.api.provider.PresenceCheckProvider;
@@ -29,10 +30,14 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Mock implementation of the {@link PresenceCheckProvider}
+ * Mock implementation of the {@link PresenceCheckProvider}.
+ * <p>
+ * The presence check is accepted unless the user ID ends with {@value #USER_ID_SUFFIX_REJECTED}
+ * or {@value #USER_ID_SUFFIX_FAILED}, which results in a rejected or failed presence check respectively.
  *
  * @author Lukas Lukovsky, lukas.lukovsky@wultra.com
  */
@@ -48,6 +53,9 @@ public class WultraMockPresenceCheckProvider implements PresenceCheckProvider {
      */
     private static final String VERIFICATION_TOKEN = "mockVerificationToken";
     private static final String SELFIE_FILENAME = "person_photo_from_mock.jpg";
+
+    static final String USER_ID_SUFFIX_REJECTED = "_PRESENCE_CHECK_REJECTED";
+    static final String USER_ID_SUFFIX_FAILED = "_PRESENCE_CHECK_FAILED";
 
     /**
      * Service constructor.
@@ -80,6 +88,24 @@ public class WultraMockPresenceCheckProvider implements PresenceCheckProvider {
 
     @Override
     public PresenceCheckResult getResult(OwnerId id, SessionInfo sessionInfo) {
+        final String userId = id.getUserId();
+        if (userId != null && userId.endsWith(USER_ID_SUFFIX_REJECTED)) {
+            logger.info("Mock - provided rejected result, {}", id);
+            final PresenceCheckResult result = new PresenceCheckResult();
+            result.setStatus(PresenceCheckStatus.REJECTED);
+            result.setRejectReason("User ID ends with " + USER_ID_SUFFIX_REJECTED);
+            result.setDetails(List.of(
+                    PresenceCheckDetail.failCategory("user_related_issue"),
+                    PresenceCheckDetail.feedbackCode("user_obscured_face")));
+            return result;
+        } else if (userId != null && userId.endsWith(USER_ID_SUFFIX_FAILED)) {
+            logger.info("Mock - provided failed result, {}", id);
+            final PresenceCheckResult result = new PresenceCheckResult();
+            result.setStatus(PresenceCheckStatus.FAILED);
+            result.setErrorDetail("User ID ends with " + USER_ID_SUFFIX_FAILED);
+            return result;
+        }
+
         final Image photo = Image.builder()
                 .data(readImage())
                 .filename(SELFIE_FILENAME)

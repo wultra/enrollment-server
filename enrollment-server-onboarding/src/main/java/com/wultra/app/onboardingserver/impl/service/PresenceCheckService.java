@@ -43,6 +43,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -131,7 +132,9 @@ public class PresenceCheckService {
 
         final SessionInfo sessionInfo = updateSessionInfo(ownerId, idVerification, Map.of(SessionInfo.ATTRIBUTE_TIMESTAMP_LAST_USED, ownerId.getTimestamp()));
         final PresenceCheckResult result = presenceCheckProvider.getResult(ownerId, sessionInfo);
-        auditService.auditPresenceCheckProvider(idVerification, "Got presence check result: {}, rejectReason: {} for user: {}", result.getStatus(), result.getRejectReason(), ownerId.getUserId());
+        final String auditMessage = "Got presence check result: {}, rejectReason: {} for user: {}";
+        final List<Map<String, String>> auditDetails = createAuditDetails(result.getDetails());
+        auditService.auditPresenceCheckProvider(idVerification, auditDetails, auditMessage, result.getStatus(), result.getRejectReason(), ownerId.getUserId());
 
         // Evaluate the result
         if (result.getStatus() != PresenceCheckStatus.ACCEPTED) {
@@ -195,17 +198,15 @@ public class PresenceCheckService {
     }
 
     /**
-     * Cleans identity data used in the presence check process.
+     * Cleans presence check data for the selected identity verification.
      *
      * @param ownerId Owner identification.
+     * @param identityVerification Identity verification whose presence check data is removed.
      * @throws PresenceCheckException In case of business logic error.
      * @throws RemoteCommunicationException In case of remote communication error.
      */
-    public void cleanup(OwnerId ownerId) throws PresenceCheckException, RemoteCommunicationException {
+    public void cleanup(final OwnerId ownerId, final IdentityVerificationEntity identityVerification) throws PresenceCheckException, RemoteCommunicationException {
         if (identityVerificationConfig.isPresenceCheckCleanupEnabled()) {
-            final IdentityVerificationEntity identityVerification = identityVerificationService.findByOptional(ownerId).orElseThrow(() ->
-                    new PresenceCheckException("Unable to find identity verification for " + ownerId));
-
             selfieRepository.deleteAllByIdentityVerificationId(identityVerification.getId());
 
             presenceCheckProvider.cleanupIdentityData(ownerId, deserializeSessionInfo(identityVerification, ownerId));
@@ -243,21 +244,19 @@ public class PresenceCheckService {
     private void initPresentCheckWithImage(final OwnerId ownerId, final IdentityVerificationEntity idVerification)
             throws PresenceCheckException, DocumentVerificationException, RemoteCommunicationException {
 
-        if (!idVerification.isPresenceCheckInitialized()) {
-            if (imageAlreadyUploaded(idVerification)) {
-                logger.info("Image already uploaded, {}", ownerId);
-                auditService.auditPresenceCheckProvider(idVerification, "Presence check initialization skipped for user: {}, image already uploaded", ownerId.getUserId());
-                return;
-            }
-
-            final Optional<Image> photo = fetchTrustedPhoto(ownerId, idVerification);
-            setIdentityDocumentReferences(ownerId, idVerification);
-            presenceCheckProvider.initPresenceCheck(ownerId, photo.orElse(null));
-            logger.info("Presence check initialized, {}", ownerId);
-            updateSessionInfo(ownerId, idVerification, Map.of(SessionInfo.ATTRIBUTE_IMAGE_UPLOADED, true));
-            storeExternalUserId(ownerId, idVerification);
-            auditService.auditPresenceCheckProvider(idVerification, "Presence check initialized for user: {}", ownerId.getUserId());
+        if (imageAlreadyUploaded(idVerification)) {
+            logger.info("Image already uploaded, {}", ownerId);
+            auditService.auditPresenceCheckProvider(idVerification, "Presence check initialization skipped for user: {}, image already uploaded", ownerId.getUserId());
+            return;
         }
+
+        final Optional<Image> photo = fetchTrustedPhoto(ownerId, idVerification);
+        setIdentityDocumentReferences(ownerId, idVerification);
+        presenceCheckProvider.initPresenceCheck(ownerId, photo.orElse(null));
+        logger.info("Presence check initialized, {}", ownerId);
+        updateSessionInfo(ownerId, idVerification, Map.of(SessionInfo.ATTRIBUTE_IMAGE_UPLOADED, true));
+        storeExternalUserId(ownerId, idVerification);
+        auditService.auditPresenceCheckProvider(idVerification, "Presence check initialized for user: {}", ownerId.getUserId());
     }
 
     private void storeExternalUserId(final OwnerId ownerId, final IdentityVerificationEntity idVerification) {
@@ -356,6 +355,29 @@ public class PresenceCheckService {
                     logger.warn("Unable to select a preferred source of person photo, selecting the first one, {}", ownerId);
                     return docsWithPhoto.get(0);
                 });
+    }
+
+    /**
+     * Creates audit details, a list of the fail categories, feedback codes and failed signals.
+     */
+    static List<Map<String, String>> createAuditDetails(final List<PresenceCheckDetail> details) {
+        if (details == null) {
+            return Collections.emptyList();
+        }
+
+        return details.stream()
+                .map(PresenceCheckService::convert)
+                .toList();
+    }
+
+    private static @NonNull Map<String, String> convert(final PresenceCheckDetail source) {
+        final Map<String, String> target = new LinkedHashMap<>();
+        target.put("type", source.type().getValue());
+        target.put("code", source.code());
+        if (source.message() != null) {
+            target.put("message", source.message());
+        }
+        return target;
     }
 
     private void evaluatePresenceCheckResult(OwnerId ownerId,

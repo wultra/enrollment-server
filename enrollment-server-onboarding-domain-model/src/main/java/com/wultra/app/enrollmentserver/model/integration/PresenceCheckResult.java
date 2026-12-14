@@ -20,6 +20,8 @@ package com.wultra.app.enrollmentserver.model.integration;
 import com.wultra.app.enrollmentserver.model.enumeration.PresenceCheckStatus;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * Result of presence check.
  *
@@ -32,6 +34,13 @@ public class PresenceCheckResult {
     private String rejectReason;
     private String verificationResult;
     private String errorDetail;
+
+    /**
+     * Optional diagnostic details of a rejected presence check, {@code null} when the provider does not supply them,
+     * empty when the provider supplies them but there is nothing to report.
+     */
+    private List<PresenceCheckDetail> details;
+
     private String extractedData;
     private Image photo;
 
