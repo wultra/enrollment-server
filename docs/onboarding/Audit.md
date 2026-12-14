@@ -399,12 +399,11 @@ Per-document processing and decision events (pending, accepted, rejected, failed
 
 ### Event type-specific parameters
 
-| Parameter                | Description                                                                                                            |
-|:-------------------------|:-----------------------------------------------------------------------------------------------------------------------|
-| `identityVerificationId` | Internal identity verification ID                                                                                      |
-| `documentVerificationId` | ID of document verification operation performed by the provider                                                        |
-| `documentId`             | Internal document ID used in the onboarding process verification                                                       |
-| `details`                | Evaluation details. The list of failed checks from provider's response or checks failed based on server configuration. |
+| Parameter                | Description                                                       |
+|--------------------------|-------------------------------------------------------------------|
+| `identityVerificationId` | Internal identity verification ID                                 |
+| `documentVerificationId` | ID of document verification operation performed by the provider   |
+| `documentId`             | Internal document ID used in the onboarding process verification  |
 
 
 ### Message `Expired Document verification for user: {identityVerificationId}, {errorDetail}`
@@ -443,15 +442,16 @@ Event-specific parameters:
 |-----------|------------------------|
 | `detail`  | Detail of the failure  |
 
+
 ### Message `Document verification rejected for user: {userId}, reason: {rejectReason}`
 
-Document was rejected by the verification provider or by the internal configuration. This is logged for each document type and side.
+Document was sent to the document verification provider, but the provider rejected it. This is logged for each document type and side.
 
 Event-specific parameters:
 
-| Parameter      | Description                                                                                                                 |
-|:---------------|:----------------------------------------------------------------------------------------------------------------------------|
-| `rejectReason` | Detail of the reject result. Currently supported values are `Rejected by provider` and `Rejected by internal configuration` |
+| Parameter       | Description                 |
+|-----------------|-----------------------------|
+| `rejectReason`  | Detail of the reject result |
 
 
 ### Message `Document selfie changed status to {documentStatus} for user: {userId}`
@@ -507,6 +507,7 @@ Events from the liveness/presence provider, including initialization, execution,
 |-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `presenceCheckStatus` | Result of presence check verification. Possible values: `IN_PROGRESS`, `ACCEPTED`, `REJECTED`, `FAILED`                                                                              |
 | `rejectReason`        | Reason for the presence check verification failure. This should be interpreted only when `presenceCheckStatus` is `REJECTED`; for other statuses it may be absent, `null`, or empty. |
+| `details`             | Diagnostics of the rejection (iProov only), see below. Present only when the provider returned them.                                                                                 |
 
 
 ### Message `Uploaded presence check data for user: {userId}`
@@ -517,6 +518,17 @@ Liveness data was uploaded to the presence check provider by calling the `POST /
 ### Message `Got presence check result: {presenceCheckStatus}, rejectReason: {rejectReason} for user: {userId}`
 
 The server received the result of the presence check verification.
+
+When the presence check is rejected by iProov, the audit contains the `details` parameter with the same list of items as the `PRESENCE_CHECK_FINISHED` event,
+see [Events](./Events.md#details-of-presence-check-rejection). Only the failed signals are listed.
+
+```json
+[
+    {"type": "fail_categories", "code": "user_related_issue"},
+    {"type": "feedback_codes", "code": "user_obscured_face"},
+    {"type": "signals", "code": "matching", "message": "Fail"}
+]
+```
 
 
 ### Message `Clean up presence check data for user: {userId}`
