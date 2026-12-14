@@ -311,7 +311,7 @@ NOTE: Currently triggered only in positive result.
 - PhotocopyCheck
 - PhotoForgeryCheck
 - SecurityFeatures
-- GenerativeAICheck
+- GenerativeAiCheck
 - VersionCheck
 - ExpiredCheck
 
