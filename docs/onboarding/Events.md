@@ -89,20 +89,10 @@ An ID card where both the front and back are ACCEPTED produces a single ACCEPTED
             ],
             "details" : [
                 {
-                    "type": "provider",
-                    "code": "DataIntegrityCheck",
-                    "message": "Fail"
-                },
-                {
-                    "type": "provider",
-                    "code": "GenerativeAiCheck",
-                    "message": "Fail"
-                },
-                {
-                    "type": "internal",
-                    "code": "DataIntegrityCheck",
-                    "message": "Fail"
-                },
+                    "type": "String",
+                    "code": "String",
+                    "message": "String"
+                }
             ],
             "rawData": Object
         }       
