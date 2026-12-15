@@ -48,6 +48,7 @@ class ReadIdNameMatcherTest {
             "Παπαδόπουλος,             false, PAPADOPOULOS,         false, true",
             "Παπαδόπουλος,             false, PAPADOPOYLOS,         false, true",
             "Ħamrun,                   false, HAMRUN,               false, true",
+            "Ŋaŋga,                    false, NANGA,                false, true",
             "小明,                      false, 小红,                  false, false",
             "小明,                      false, 小明,                  false, true",
             "Müller,                   false, MEIER,                false, false",

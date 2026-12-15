@@ -212,14 +212,14 @@ class ReadIdExtractedDataTest {
     @Test
     void resultJsonKeepsOnlyValidDatagroupNumbers() {
         final ObjectNode session = ok();
-        set(session, "/documentContent/datagroupNumbers", List.of(1, 2, 2, 0, 17, 999999));
+        set(session, "/documentContent/datagroupNumbers", List.of(1, 2, 2, 0, 16, 17, 999999));
         set(session, "/nfcSession/verificationStatus/hashResults/0/dataGroup", 0);
         set(session, "/nfcSession/verificationStatus/hashResults/1/dataGroup", 17);
         final ReadIdSessionView view = new ReadIdSessionView(session);
 
         final ObjectNode result = ReadIdResultJsonBuilder.toResultJson(view, evaluation(view));
 
-        assertEquals("[1,2]", result.at("/session/datagroupNumbers").toString());
+        assertEquals("[1,2,16]", result.at("/session/datagroupNumbers").toString());
         final List<Integer> hashDatagroups = result.at("/session/hashResults").valueStream()
                 .map(it -> it.path("dataGroup").intValue())
                 .toList();

@@ -206,7 +206,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
             submitResult.setExtractedPhotoId(photo.getId());
         }
 
-        logger.info("Submit documents finished", action("submitDocuments"), stateSucceeded(), kv("provider", PROVIDER), kv("documentId", document.getDocumentId()), kv("sessionId", sessionId),
+        logger.info("Submit documents finished", action("submitDocuments"), evaluation.retryable() ? stateFailed() : stateSucceeded(), kv("provider", PROVIDER), kv("documentId", document.getDocumentId()), kv("sessionId", sessionId),
                 kv("accepted", evaluation.accepted()), kv("codes", failedCheckCodes(evaluation)), kv("errorDetail", result.getErrorDetail()));
         if (!evaluation.retryable() && !evaluation.foreign()) {
             deleteSessionAfterCommit(document.getDocumentId(), sessionId);

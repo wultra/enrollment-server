@@ -61,7 +61,7 @@ final class ReadIdNameMatcher {
     private static final Map<String, String> ICAO_SCRIPTS = Map.ofEntries(
             // Latin letters without a canonical decomposition
             Map.entry("Ł", "L"), Map.entry("Ŀ", "L"), Map.entry("Đ", "D"), Map.entry("Ð", "D"),
-            Map.entry("Ħ", "H"), Map.entry("Ŧ", "T"),
+            Map.entry("Ħ", "H"), Map.entry("Ŧ", "T"), Map.entry("Ŋ", "N"),
             // Cyrillic (Russian, Ukrainian, Belarusian, Bulgarian, Serbian, Macedonian)
             Map.entry("А", "A"), Map.entry("Б", "B"), Map.entry("В", "V"), Map.entry("Г", "G"),
             Map.entry("Ґ", "G"), Map.entry("Д", "D"), Map.entry("Ђ", "D"), Map.entry("Е", "E"),

@@ -565,39 +565,38 @@ class ReadIdDocumentVerificationProviderIntTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "NOVAK, ALEXANDRA KATERINA MARI | NOVAKOVA, ALEXANDRA KATERINA MARI  | REJECTED",
-            "NOVAK, ALEXANDRA KATERINA MARI | NOVAK, ALEXANDRA KATERINA MARIE    | ACCEPTED"
+            "NOVAK, ALEXANDRA KATERINA MARI | NOVAKOVA, ALEXANDRA KATERINA MARI  | REJECTED | Document data crosscheck failed for fields: [lastName]",
+            "NOVAK, ALEXANDRA KATERINA MARI | NOVAK, ALEXANDRA KATERINA MARIE    | ACCEPTED |"
     })
     void verifyDocumentsAllowsTruncationOfLastNameComponentOnly(final String firstHolder, final String secondHolder,
-                                                                final DocumentVerificationStatus expected) {
+                                                                final DocumentVerificationStatus expected, final String expectedReason) {
         final List<String> uploadIds = storeIdCardAndPassportOfSamePerson(firstHolder, secondHolder);
 
         final DocumentsVerificationResult result = provider.verifyDocuments(new OwnerId(), uploadIds);
 
         assertThat(result.getStatus()).isEqualTo(expected);
-        if (expected == DocumentVerificationStatus.REJECTED) {
-            assertThat(result.getRejectReason()).isEqualTo("Document data crosscheck failed for fields: [lastName]");
-        }
+        assertThat(result.getRejectReason()).isEqualTo(expectedReason);
     }
 
     /**
      * A person may have a surname only. The given names match when no document has any.
+     * A surname filling the 30-character TD1 name field may be truncated, a shorter one may not.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "ERIKSSON | ERIKSSON       | ACCEPTED",
-            "ERIKSSON | ERIKSSON, ANNA | REJECTED"
+            "ERIKSSON                       | ERIKSSON                            | ACCEPTED |",
+            "ERIKSSON                       | ERIKSSON, ANNA                      | REJECTED | Document data crosscheck failed for fields: [firstName]",
+            "WOLFESCHLEGELSTEINHAUSENBERGER | WOLFESCHLEGELSTEINHAUSENBERGERDORFF | ACCEPTED |",
+            "WOLFESCHLEGELSTEINHAUSENBERGE  | WOLFESCHLEGELSTEINHAUSENBERGERDORFF | REJECTED | Document data crosscheck failed for fields: [lastName]"
     })
     void verifyDocumentsComparesHolderWithoutGivenNames(final String idCardHolder, final String passportHolder,
-                                                        final DocumentVerificationStatus expected) {
+                                                        final DocumentVerificationStatus expected, final String expectedReason) {
         final List<String> uploadIds = storeIdCardAndPassportOfSamePerson(idCardHolder, passportHolder);
 
         final DocumentsVerificationResult result = provider.verifyDocuments(new OwnerId(), uploadIds);
 
         assertThat(result.getStatus()).isEqualTo(expected);
-        if (expected == DocumentVerificationStatus.REJECTED) {
-            assertThat(result.getRejectReason()).isEqualTo("Document data crosscheck failed for fields: [firstName]");
-        }
+        assertThat(result.getRejectReason()).isEqualTo(expectedReason);
     }
 
     @Nested
@@ -673,7 +672,6 @@ class ReadIdDocumentVerificationProviderIntTest {
     @Test
     void evaluateDetailsAndRejectionReasonsReturnFailedCheckCodes() {
         respondWithSession(ReadIdTestSessions.ok());
-        SERVER.respond("GET", "/faceImage/", status(422));
         final DocumentSubmitResult submitted = singleResult(submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID), "another-process"));
         final DocumentResultEntity documentResult = new DocumentResultEntity();
         documentResult.setVerificationResult(submitted.getValidationResult());
