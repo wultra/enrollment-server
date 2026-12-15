@@ -28,6 +28,7 @@ import com.wultra.core.rest.client.base.RestClientException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
@@ -36,6 +37,7 @@ import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.util.StringUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
@@ -78,6 +80,11 @@ class IProovRestApiService {
     private static final String I_PROOV_RESOURCE = "enrollment-onboarding-server";
 
     /**
+     * Document verification provider whose trusted photo is read from the document chip.
+     */
+    private static final String CHIP_PHOTO_PROVIDER = "readid";
+
+    /**
      * Configuration properties.
      */
     private final IProovConfigProps configProps;
@@ -93,20 +100,30 @@ class IProovRestApiService {
     private final WebClient managementWebClient;
 
     /**
+     * Source of the trusted photo sent to iProov enrolment, {@code eid} for a chip photo, {@code oid} for a printed photo.
+     */
+    private final String enrolImageSource;
+
+    /**
      * Service constructor.
      *
      * @param configProps Configuration properties.
      * @param restClient REST template for IProov enroll and verification calls.
      * @param webClient WebClient for IProov management calls.
+     * @param documentVerificationProvider Document verification provider of the trusted photo.
      */
     @Autowired
     public IProovRestApiService(
             IProovConfigProps configProps,
             @Qualifier("restClientIProov") RestClient restClient,
-            @Qualifier("iproovManagemenentWebClient") WebClient webClient) {
+            @Qualifier("iproovManagemenentWebClient") WebClient webClient,
+            @Value("${enrollment-server-onboarding.document-verification.provider:}") String documentVerificationProvider) {
+
         this.configProps = configProps;
         this.restClient = restClient;
         this.managementWebClient = webClient;
+        // Matches the case-insensitive @ConditionalOnProperty activating the ReadID provider
+        this.enrolImageSource = CHIP_PHOTO_PROVIDER.equalsIgnoreCase(StringUtils.trimWhitespace(documentVerificationProvider)) ? "eid" : "oid";
     }
 
     /**
@@ -124,6 +141,7 @@ class IProovRestApiService {
 
     /**
      * Enrols a user through a photo that is trusted.
+     * The photo source is {@code eid} for the chip photo of the ReadID provider, {@code oid} otherwise.
      *
      * @param token An enrolment token value
      * @param photo Trusted photo of a person
@@ -135,7 +153,7 @@ class IProovRestApiService {
         bodyBuilder.part("api_key", configProps.getApiKey());
         bodyBuilder.part("secret", configProps.getApiSecret());
         bodyBuilder.part("rotation", 0);
-        bodyBuilder.part("source", "oid");
+        bodyBuilder.part("source", enrolImageSource);
         bodyBuilder.part("image", new ByteArrayResource(photo.getData()) {
 
             @Override

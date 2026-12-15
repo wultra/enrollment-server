@@ -30,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -169,7 +170,8 @@ class ReadIdExtractedDataTest {
                 parser.parseExtractedData(new ReadIdSessionView(ReadIdTestSessions.MAPPER.createObjectNode())));
 
         assertEquals("1995-08-16", ReadIdTestSessions.MAPPER.readTree(json).path("dateOfBirth").asString());
-        assertTrue(empty.valueStream().allMatch(JsonNode::isNull), empty.toString());
+        assertTrue(empty.propertyStream().filter(it -> !"nameFromMrz".equals(it.getKey())).allMatch(it -> it.getValue().isNull()), empty.toString());
+        assertFalse(empty.path("nameFromMrz").asBoolean(true));
     }
 
     @Test
@@ -206,6 +208,25 @@ class ReadIdExtractedDataTest {
         assertFalse(result.at("/session").has("sessionType"));
         assertFalse(result.at("/session").has("serverVersion"));
         assertFalse(result.toString().contains("xxxx"));
+    }
+
+    @Test
+    void resultJsonKeepsOnlyValidDatagroupNumbers() {
+        final ObjectNode session = ok();
+        set(session, "/documentContent/datagroupNumbers", List.of(1, 2, 2, 0, 16, 17, 999999));
+        set(session, "/nfcSession/verificationStatus/hashResults/0/dataGroup", 0);
+        set(session, "/nfcSession/verificationStatus/hashResults/1/dataGroup", 17);
+        final ReadIdSessionView view = new ReadIdSessionView(session);
+
+        final ObjectNode result = ReadIdResultJsonBuilder.toResultJson(view, evaluation(view));
+
+        assertEquals("[1,2,16]", result.at("/session/datagroupNumbers").toString());
+        final List<Integer> hashDatagroups = result.at("/session/hashResults").valueStream()
+                .map(it -> it.path("dataGroup").intValue())
+                .toList();
+        assertFalse(hashDatagroups.contains(0));
+        assertFalse(hashDatagroups.contains(17));
+        assertTrue(hashDatagroups.contains(11));
     }
 
     @Test

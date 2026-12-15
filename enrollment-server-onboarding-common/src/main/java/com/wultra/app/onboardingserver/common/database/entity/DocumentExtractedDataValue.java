@@ -25,6 +25,9 @@ import java.time.LocalDate;
 
 /**
  * Normalized data extracted from document.
+ * <p>
+ * {@code nameFromMrz} is {@code true} when the name was taken from the MRZ, which truncates long names. It is
+ * {@code null} when the provider does not report the name source.
  *
  * @author Michal Rozehnal
  */
@@ -42,5 +45,6 @@ public record DocumentExtractedDataValue(
     String documentNumber,
     LocalDate dateOfIssue,
     LocalDate dateOfExpiry,
-    String authority
+    String authority,
+    Boolean nameFromMrz
 ) {}

@@ -48,6 +48,7 @@ class ReadIdConfigPropertiesTest {
     void startsWithValidConfiguration() {
         contextRunner.withPropertyValues(toPropertyValues(validProperties()))
                 .withPropertyValues(PREFIX + "sdkBaseUrl=HTTPS://sdk.readid.example/odata/v1/ODataServlet/")
+                .withPropertyValues(PREFIX + "deniedIssuingCountries=UTO, rus, D<<")
                 .run(context -> assertThat(context).hasNotFailed());
     }
 
@@ -80,7 +81,12 @@ class ReadIdConfigPropertiesTest {
                 Arguments.of("sdkBaseUrl", "http://sdk.readid.example/", "sdkBaseUrlHttps"),
                 Arguments.of("sdkBaseUrl", "https:", "sdkBaseUrlHttps"),
                 Arguments.of("restClientConfig.acceptInvalidSslCertificate", "true", "restClientSecure"),
-                Arguments.of("restClientConfig.followRedirectEnabled", "true", "restClientSecure"));
+                Arguments.of("restClientConfig.followRedirectEnabled", "true", "restClientSecure"),
+                Arguments.of("maxSessionAge", "25h", "maxSessionAge"),
+                Arguments.of("maxSessionAge", "0s", "maxSessionAge"),
+                Arguments.of("maxSessionAge", "-1m", "maxSessionAge"),
+                Arguments.of("deniedIssuingCountries", "RU", "deniedIssuingCountriesValid"),
+                Arguments.of("deniedIssuingCountries", "UTO,RUSS", "deniedIssuingCountriesValid"));
     }
 
     @ParameterizedTest

@@ -73,11 +73,14 @@ public class ReadIdExtractedDataParser {
             surname = blankToNull(comma < 0 ? holder : holder.substring(0, comma));
             givenNames = comma < 0 ? null : blankToNull(holder.substring(comma + 1));
         }
+        boolean nameFromMrz = false;
         if (dg1 && surname == null) {
             surname = mrzName(session.text(DOCUMENT_CONTENT + "primaryIdentifier"));
+            nameFromMrz = surname != null;
         }
         if (dg1 && givenNames == null) {
             givenNames = mrzName(session.text(DOCUMENT_CONTENT + "secondaryIdentifier"));
+            nameFromMrz |= givenNames != null;
         }
 
         LocalDate dateOfBirth = dg1 ? session.date(DOCUMENT_CONTENT + "dateOfBirthWithCentury", CENTURY_DATE) : null;
@@ -98,6 +101,7 @@ public class ReadIdExtractedDataParser {
                 .dateOfIssue(dg12 ? session.date(DOCUMENT_CONTENT + "interpretedDateOfIssue", DISPLAY_DATE) : null)
                 .dateOfExpiry(dg1 ? session.date(DOCUMENT_CONTENT + "interpretedDateOfExpiry", DISPLAY_DATE) : null)
                 .authority(dg12 ? blankToNull(session.text(DOCUMENT_CONTENT + "issuingAuthority")) : null)
+                .nameFromMrz(nameFromMrz)
                 .build();
     }
 

@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import javax.imageio.ImageIO;
+import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -68,8 +69,13 @@ public class ImageProcessor {
                 final int minimalHeight = (int) (aspectRatio * currentHeight);
                 logger.info("Upscaling image: {} to minimal size: {} x {} px, {}", filename, minimalWidth, minimalHeight, ownerId);
                 final java.awt.Image upscaledImage = bufferedSourceImage.getScaledInstance(minimalWidth, minimalHeight, java.awt.Image.SCALE_SMOOTH);
-                final BufferedImage bufferedOutputImage = new BufferedImage(minimalWidth, minimalHeight, bufferedSourceImage.getType());
-                bufferedOutputImage.getGraphics().drawImage(upscaledImage, 0, 0, null);
+                final BufferedImage bufferedOutputImage = new BufferedImage(minimalWidth, minimalHeight, outputImageType(bufferedSourceImage));
+                final Graphics graphics = bufferedOutputImage.getGraphics();
+                try {
+                    graphics.drawImage(upscaledImage, 0, 0, null);
+                } finally {
+                    graphics.dispose();
+                }
                 final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
                 ImageIO.write(bufferedOutputImage, TYPE_PNG, outputStream);
 
@@ -88,6 +94,17 @@ public class ImageProcessor {
         } catch (IOException e) {
             throw new PresenceCheckException("Unable to read image", e);
         }
+    }
+
+    /**
+     * Return the type of the upscaled image. {@link BufferedImage#TYPE_CUSTOM}, e.g. 16-bit or grey-with-alpha PNG,
+     * cannot be used to create a new image, so it is replaced by an RGB type, keeping the alpha channel if present.
+     */
+    private static int outputImageType(final BufferedImage image) {
+        if (image.getType() != BufferedImage.TYPE_CUSTOM) {
+            return image.getType();
+        }
+        return image.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
     }
 
     private static String getFilenameWithoutExtension(final String filename) {

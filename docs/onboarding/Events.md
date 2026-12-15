@@ -134,6 +134,12 @@ All `extractedType` and `claimedType` values are based on currently supported do
 
 The documentation describes only reject reasons for Microblink provider. Other providers (ZenID and Innovatrics) are deprecated and use different messages.
 
+For the ReadID provider, the `rejectReason` is `Rejected by provider`. The failure codes are available in
+`documentVerificationResult.rawData.evaluation.failedChecks[].code` and as failed checks of type `PROVIDER` in the evaluation details,
+see [Reject Reasons for ReadID](#reject-reasons-for-readid). For ReadID, `rawData` is the pseudonymous result, not the full provider response.
+The `errorDetail` of a `FAILED` ReadID document is `documentVerificationFailed`. The ReadID failure code is logged and audited only,
+see [Document Submit](./Configuration-Verification-Providers.md#document-submit).
+
 
 ### Event data for FINAL_DOCUMENT_VERIFICATION_FINISHED
 
@@ -180,6 +186,9 @@ Possible values of the `rejectReason` field (the result can contain one or more 
 All `field` values are `firstName`, `lastName` and `dateOfBirth`.
 
 The documentation descibes only reject reasons for Microblink provider. Other providers (ZenID and Innovatrics) are deprecated and use different messages.
+
+ReadID uses only the crosscheck reasons, additionally `Document data crosscheck failed, extracted data missing`.
+For the ReadID name comparison, see [Document Submit](./Configuration-Verification-Providers.md#document-submit).
 
 
 ### Event data for PRESENCE_CHECK_FINISHED
@@ -311,3 +320,18 @@ This contains final process data.
 | `deviceData.ipAddress`     | String | Client IP address. Keep in mind that IP Address can change during Onboarding process.                                |
 | `deviceData.httpUserAgent` | String | Client User-Agent recorded during process initialization.                                                            |
 | `deviceData.fdsData`       | Object | Optional FDS data sent from the mobile device during Onboarding initialization using `/api/onboarding/start` method. |
+
+
+## Verification Providers Reject Reasons
+
+### Reject Reasons for ReadID
+
+The failure codes of the ReadID session evaluation are listed in [Session Evaluation](./Configuration-Verification-Providers.md#session-evaluation).
+Additional codes reported by the document submit:
+
+| Code                            | Description                                                                                  |
+|:--------------------------------|:---------------------------------------------------------------------------------------------|
+| `PROVIDER_SESSION_REQUIRED`     | The document was submitted without a ReadID session ID or with more than one document.       |
+| `SESSION_NOT_FOUND`             | The ReadID session ID is invalid or the session does not exist.                              |
+| `FACE_IMAGE_UNSUPPORTED_FORMAT` | ReadID cannot provide the chip face image as JPEG, or the image cannot be decoded.           |
+| `FACE_IMAGE_MISMATCH`           | The size of the chip face image does not match the session.                                  |

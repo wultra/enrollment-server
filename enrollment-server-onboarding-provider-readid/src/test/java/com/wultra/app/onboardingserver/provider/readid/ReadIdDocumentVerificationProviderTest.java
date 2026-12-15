@@ -58,7 +58,10 @@ class ReadIdDocumentVerificationProviderTest {
     void setUp() throws Exception {
         server = new MockReadIdServer();
         clock = new MockReadIdServer.MutableClock();
-        tested = new ReadIdDocumentVerificationProvider(new ReadIdTokenProvider(server.restClient(Duration.ofSeconds(5)), SDK_ACCESS_KEY, clock), SDK_BASE_URL);
+        tested = ReadIdDocumentVerificationProvider.builder()
+                .sdkTokenProvider(new ReadIdTokenProvider(server.restClient(Duration.ofSeconds(5)), SDK_ACCESS_KEY, clock))
+                .sdkBaseUrl(SDK_BASE_URL)
+                .build();
     }
 
     @AfterEach

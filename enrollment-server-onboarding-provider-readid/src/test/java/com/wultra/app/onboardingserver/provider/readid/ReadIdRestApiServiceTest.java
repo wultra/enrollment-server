@@ -75,6 +75,7 @@ class ReadIdRestApiServiceTest {
     void rejectsInvalidSessionIdWithoutAnyHttpCall(final String sessionId) {
         assertThatThrownBy(() -> tested.getSession(sessionId)).isInstanceOf(DocumentVerificationException.class);
         assertThatThrownBy(() -> tested.finishSession(sessionId)).isInstanceOf(DocumentVerificationException.class);
+        assertThatThrownBy(() -> tested.deleteSession(sessionId)).isInstanceOf(DocumentVerificationException.class);
         assertThat(server.requests()).isEmpty();
     }
 
@@ -109,6 +110,26 @@ class ReadIdRestApiServiceTest {
         assertThat(server.tokenRequests(SERVER_ACCESS_KEY)).isEmpty();
     }
 
+    @Test
+    void deletesSessionWithServerToken() throws Exception {
+        server.respond("DELETE", "Sessions", status(204));
+
+        tested.deleteSession(SESSION_ID);
+
+        final RecordedRequest request = server.apiRequests().get(0);
+        assertThat(request.getMethod()).isEqualTo("DELETE");
+        assertThat(request.getPath()).isEqualTo("/odata/v1/ODataServlet/Sessions('" + CANONICAL_SESSION_ID + "')");
+        assertThat(request.getHeader("Authorization")).isEqualTo("Bearer " + tokenValue(SERVER_ACCESS_KEY, 1));
+        assertThat(server.tokenRequests(SDK_ACCESS_KEY)).isEmpty();
+    }
+
+    @Test
+    void deleteOfUnknownSessionThrowsDocumentVerificationException() {
+        server.respond("DELETE", "Sessions", json(404, "{}"));
+
+        assertThatThrownBy(() -> tested.deleteSession(SESSION_ID)).isInstanceOf(DocumentVerificationException.class);
+    }
+
     @ParameterizedTest
     @CsvSource({
             "true,  403, DocumentVerificationException, 1",
@@ -119,7 +140,9 @@ class ReadIdRestApiServiceTest {
             "false, 401, RemoteCommunicationException,  2",
             "true,  429, RemoteCommunicationException,  1",
             "true,  500, RemoteCommunicationException,  1",
-            "false, 503, RemoteCommunicationException,  1"
+            "false, 503, RemoteCommunicationException,  1",
+            "true,  422, RemoteCommunicationException,  1",
+            "false, 422, RemoteCommunicationException,  1"
     })
     void mapsErrorStatusAndDropsTokenOnlyOnUnauthorized(final boolean getSession, final int status, final String expected, final int tokenRequests) {
         server.respond(getSession ? "GET" : "POST", getSession ? "Sessions" : "/finish", json(status, "{}"));
