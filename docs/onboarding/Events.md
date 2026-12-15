@@ -181,7 +181,6 @@ This contains the results of the verification provider.
         "status": "ACCEPTED",
         "rejectReason": null,
         "errorDetail": null,
-        "details": null,
         "provider": "iProov",
         "score": Number,
         "presenceCheckResult": {
@@ -268,7 +267,7 @@ A value unknown to the Onboarding Server (for example a code newly added by iPro
 
 #### Details of presence check rejection
 
-The `details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
+The `presenceCheckResult.details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
 It is `null` for `ACCEPTED`, `FAILED` and for providers that do not support diagnostics (for example Innovatrics).
 For an iProov rejection it is always present; when iProov returns no codes and no failed signals, it is an empty array.
 
@@ -276,11 +275,13 @@ The structure is a flat list, analogous to `details` of the document verificatio
 
 ```json
 {
-    "details": [
-        {"type": "fail_categories", "code": "user_related_issue"},
-        {"type": "feedback_codes", "code": "user_obscured_face"},
-        {"type": "signals", "code": "multiple_faces-single_face", "message": "Fail"}
-    ]
+    "presenceCheckResult": {
+        "details": [
+            {"type": "fail_categories", "code": "user_related_issue"},
+            {"type": "feedback_codes", "code": "user_obscured_face"},
+            {"type": "signals", "code": "multiple_faces-single_face", "message": "Fail"}
+        ]
+    }
 }
 ```
 

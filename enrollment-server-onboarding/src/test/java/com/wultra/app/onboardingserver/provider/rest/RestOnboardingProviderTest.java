@@ -20,6 +20,7 @@ package com.wultra.app.onboardingserver.provider.rest;
 
 import com.wultra.app.enrollmentserver.model.enumeration.DocumentType;
 import com.wultra.app.enrollmentserver.model.enumeration.ProcessedDocumentDataType;
+import com.wultra.app.enrollmentserver.model.integration.PresenceCheckDetail;
 import com.wultra.app.onboardingserver.errorhandling.OnboardingProviderException;
 import com.wultra.app.onboardingserver.provider.model.request.*;
 import com.wultra.core.rest.client.base.RestClient;
@@ -176,6 +177,52 @@ class RestOnboardingProviderTest {
                         .build())
                 .build();
         assertEquals(expected, requestDto.getEventData());
+    }
+
+    @Test
+    void testProcessEvent_presenceCheckFinishedWithoutPhoto_detailsInPresenceCheckResult() throws OnboardingProviderException, RestClientException {
+        final var request = ProcessEventRequest.builder()
+                .id("dummyId")
+                .timestamp(LocalDateTime.parse("2026-06-17T10:46:15"))
+                .processId("dummyProcessId")
+                .processType("dummyProcessType")
+                .userId("dummyUserId")
+                .identityVerificationId("dummyIdentityVerificationId")
+                .type(EventType.PRESENCE_CHECK_FINISHED)
+                .eventData(PresenceCheckFinishedEventData.builder()
+                        .status(EventStatus.REJECTED)
+                        .rejectReason("Rejected by provider")
+                        .details(List.of(new PresenceCheckDetail(PresenceCheckDetail.Type.FAIL_CATEGORIES, "user_related_issue", null)))
+                        .provider("iProov")
+                        .score(0)
+                        .build())
+                .build();
+
+        when(restClient.post(
+                eq("/process/event"),
+                processEventRequestDtoArgumentCaptor.capture(),
+                isNull(),
+                ArgumentMatchers.any(),
+                ArgumentMatchers.<ParameterizedTypeReference<ProcessEventResponseDto>>any()
+        )).thenReturn(ResponseEntity.ok(new ProcessEventResponseDto()));
+
+        tested.processEvent(request);
+
+        final var expected = PresenceCheckFinishedEventDataDto.builder()
+                .presenceCheck(PresenceCheckFinishedEventDataDto.PresenceCheck.builder()
+                        .status("REJECTED")
+                        .rejectReason("Rejected by provider")
+                        .provider("iProov")
+                        .score(0)
+                        .presenceCheckResult(PresenceCheckFinishedEventDataDto.PresenceCheckResult.builder()
+                                .details(List.of(PresenceCheckFinishedEventDataDto.Detail.builder()
+                                        .type("fail_categories")
+                                        .code("user_related_issue")
+                                        .build()))
+                                .build())
+                        .build())
+                .build();
+        assertEquals(expected, processEventRequestDtoArgumentCaptor.getValue().getEventData());
     }
 
     private static EvaluateClientRequest buildRequestWithExtractedData() {
