@@ -105,7 +105,7 @@ An ID card where both the front and back are ACCEPTED produces a single ACCEPTED
 | `documentVerificationId`                     | String | Document Verification ID.                                                                                                                                                                                                                               |
 | `documentId`                                 | String | Document ID.                                                                                                                                                                                                                                            |
 | `status`                                     | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                                                                   |
-| `rejectReason`                               | String | Reject reason when `status` is `REJECTED`.  Otherwise, it is `null`. Currently supported values are `Rejected by provider` and `Rejected by internal configuration`.                                                                                    |
+| `rejectReason`                               | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. Value details are described under the table.                                                                                                                                      |
 | `errorDetail`                                | String | Error detail in case `status` is `FAILED`. Otherwise is `null`.                                                                                                                                                                                         |
 | `provider`                                   | String | Name of the configured external biometry provider. For example, `Microblink`.                                                                                                                                                                           |
 | `score`                                      | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                                                                             |
@@ -119,8 +119,18 @@ An ID card where both the front and back are ACCEPTED produces a single ACCEPTED
 | `documentVerificationResult.details`         | Array  | Evaluation details. The list of failed checks from provider's response or checks failed based on server configuration.                                                                                                                                  |
 | `documentVerificationResult.details.type`    | String | Detail type enum: Is `provider` for checks returned from provider's response or `internal` for checks that didn't pass `requiredChecks` configuration in [Microblink Configuration](./Configuration-Properties.md#microblink-configuration) properties. |
 | `documentVerificationResult.details.code`    | String | Detail code contains check name. See the complete list of [Document Checks](https://developers.wultra.com/products/identity-verification/document-verification#document-checks).                                                                        |
-| `documentVerificationResult.details.message` | String | `Fail` for provider details. For internal details, the check result: `Fail`, `NotPerformed` or `Unknown`; missing checks also use `Unknown`. |
+| `documentVerificationResult.details.message` | String | `Fail` for provider details. For internal details, the check result: `Fail`, `NotPerformed` or `Unknown`; missing checks also use `Unknown`.                                                                                                            |
 | `documentVerificationResult.rawData`         | Object | Complete response from verification provider with verification status, performed checks and extracted data.                                                                                                                                             |
+
+**Reject Reason Format**
+
+Possible values of the `rejectReason` field:
+
+- `Rejected by provider`
+- `Rejected by internal configuration`
+- `Extracted document type {extractedType} does not match claimed type {claimedType}`, eg. `Extracted document type DRIVING_LICENSE does not match claimed type ID_CARD`
+
+All `extractedType` and `claimedType` values are based on currently supported document types `ID_CARD`, `PASSPORT` and `DRIVING_LICENSE`.
 
 
 ### Event data for FINAL_DOCUMENT_VERIFICATION_FINISHED
@@ -164,11 +174,8 @@ Possible values of the `rejectReason` field:
 - `Some documents in the set were rejected by the provider`
 - `Some documents in the set were rejected by the internal configuration`
 - `Document data crosscheck failed for fields: [{field}, {field}...]`, eg. `Document data crosscheck failed for fields: [firstName, lastName, dateOfBirth]`
-- `Extracted document type {extractedType} does not match claimed type {claimedType}`, eg. `Extracted document type DRIVING_LICENSE does not match claimed type ID_CARD`
 
 All `field` values are `firstName`, `lastName` and `dateOfBirth`.
-
-All `extractedType` and `claimedType` values are based on currently supported document types `ID_CARD`, `PASSPORT` and `DRIVING_LICENSE`.
 
 
 ### Event data for PRESENCE_CHECK_FINISHED
