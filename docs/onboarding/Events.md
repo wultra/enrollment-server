@@ -132,7 +132,7 @@ Possible values of the `rejectReason` field:
 
 All `extractedType` and `claimedType` values are based on currently supported document types `ID_CARD`, `PASSPORT` and `DRIVING_LICENSE`.
 
-The documentation descibes only reject reasons for Microblink provider. Other providers (ZenID and Innovatrics) are deprecated and use different messages.
+The documentation describes only reject reasons for Microblink provider. Other providers (ZenID and Innovatrics) are deprecated and use different messages.
 
 
 ### Event data for FINAL_DOCUMENT_VERIFICATION_FINISHED
