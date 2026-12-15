@@ -132,6 +132,8 @@ Possible values of the `rejectReason` field:
 
 All `extractedType` and `claimedType` values are based on currently supported document types `ID_CARD`, `PASSPORT` and `DRIVING_LICENSE`.
 
+The documentation descibes only reject reasons for Microblink provider. Other providers (ZenID and Innovatrics) are deprecated and use different messages.
+
 
 ### Event data for FINAL_DOCUMENT_VERIFICATION_FINISHED
 
@@ -176,6 +178,8 @@ Possible values of the `rejectReason` field (the result can contain one or more 
 - `Document data crosscheck failed for fields: [{field}, {field}...]`, eg. `Document data crosscheck failed for fields: [firstName, lastName, dateOfBirth]`
 
 All `field` values are `firstName`, `lastName` and `dateOfBirth`.
+
+The documentation descibes only reject reasons for Microblink provider. Other providers (ZenID and Innovatrics) are deprecated and use different messages.
 
 
 ### Event data for PRESENCE_CHECK_FINISHED
