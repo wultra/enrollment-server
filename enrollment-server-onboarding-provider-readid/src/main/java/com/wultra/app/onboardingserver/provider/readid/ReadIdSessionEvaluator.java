@@ -60,6 +60,7 @@ public class ReadIdSessionEvaluator {
     static final String DOCUMENT_EXPIRY_INVALID = "DOCUMENT_EXPIRY_INVALID";
     static final String ISSUING_COUNTRY_DENIED = "ISSUING_COUNTRY_DENIED";
     static final String FACE_IMAGE_MISSING = "FACE_IMAGE_MISSING";
+    static final String FACE_IMAGE_POINTER = "/documentContent/faceImages/0";
 
     private static final Pattern MRZ_DOCUMENT_CODE = Pattern.compile("[A-Za-z][A-Za-z<]?");
     private static final String DONE = "DONE";
@@ -112,14 +113,16 @@ public class ReadIdSessionEvaluator {
         checkDocumentType(session, requestedType, settings, failures);
         checkExpiry(session, failures);
         checkIssuingCountry(session, settings, failures);
-        if (session.elements("/documentContent/faceImages").stream().noneMatch(ReadIdSessionEvaluator::isFaceImage)) {
+        // the first face image is the one downloaded for the presence check
+        if (!isFaceImage(session.node(FACE_IMAGE_POINTER))) {
             fail(failures, FACE_IMAGE_MISSING, "Face image is missing");
         }
         return new ReadIdEvaluation(failures.isEmpty(), false, foreign, List.copyOf(failures));
     }
 
     private static boolean isFaceImage(final JsonNode image) {
-        return image.path("mimeType").isString() && StringUtils.hasText(image.path("mimeType").asString())
+        return image != null
+                && image.path("mimeType").isString() && StringUtils.hasText(image.path("mimeType").asString())
                 && image.path("width").isInt() && image.path("width").intValue() > 0
                 && image.path("height").isInt() && image.path("height").intValue() > 0
                 && image.path("sha256Sum").isString() && StringUtils.hasText(image.path("sha256Sum").asString());

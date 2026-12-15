@@ -129,6 +129,7 @@ class ReadIdSessionEvaluatorTest {
                 args("FACE_IMAGE_MISSING", s -> set(s, "/documentContent/faceImages", List.of())),
                 args("FACE_IMAGE_MISSING", s -> set(s, "/documentContent/faceImages", Collections.singletonList(null))),
                 args("FACE_IMAGE_MISSING", s -> set(s, "/documentContent/faceImages", List.of(Map.of()))),
+                args("FACE_IMAGE_MISSING", s -> ((ArrayNode) s.at("/documentContent/faceImages")).insertObject(0)),
                 args("CLONE_DETECTION_FAILED", s -> set(s, VS + "EACCA", "SOMETHING_NEW"))
         );
     }

@@ -158,7 +158,7 @@ If configured, the system waits for the event from an external system to continu
 
 ### Document Verification by Provider SDK
 
-Providers with `DocumentVerificationProvider.supportsProviderSession()` verify documents uploaded by the mobile SDK directly to the provider. Currently only the mock provider supports it, the ReadID NFC support is not implemented yet and `/api/identity/document/verify` returns `400` for ReadID.
+Providers with `DocumentVerificationProvider.supportsProviderSession()` verify documents uploaded by the mobile SDK directly to the provider. Currently the mock provider and the ReadID NFC provider support it. Other providers return `400` from `/api/identity/document/verify`.
 
 - `POST` `/api/identity/document/verify` - encrypted in the activation scope and signed with the possession factor, same as `/api/v2/identity/document/submit`
 
