@@ -343,6 +343,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         return new ReadIdSessionView(root);
     }
 
+    // TODO replace the blocking Thread.sleep with a non-blocking retry (e.g. scheduled re-check of the session)
     private static boolean sleep(final Duration delay) {
         try {
             Thread.sleep(delay.toMillis());

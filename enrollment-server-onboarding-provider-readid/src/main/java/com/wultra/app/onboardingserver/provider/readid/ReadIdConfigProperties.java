@@ -34,6 +34,7 @@ import org.springframework.validation.annotation.Validated;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -153,7 +154,7 @@ public class ReadIdConfigProperties {
      */
     @AssertTrue(message = "deniedIssuingCountries must contain only ISO 3166-1 alpha-3 or ICAO country codes")
     public boolean isDeniedIssuingCountriesValid() {
-        return deniedIssuingCountries == null || deniedIssuingCountries.stream().allMatch(code -> ReadIdCountryCodes.normalize(code) != null);
+        return deniedIssuingCountries == null || deniedIssuingCountries.stream().map(ReadIdCountryCodes::normalize).allMatch(Objects::nonNull);
     }
 
     private static boolean isHttps(final String url) {
