@@ -170,7 +170,8 @@ class ReadIdExtractedDataTest {
                 parser.parseExtractedData(new ReadIdSessionView(ReadIdTestSessions.MAPPER.createObjectNode())));
 
         assertEquals("1995-08-16", ReadIdTestSessions.MAPPER.readTree(json).path("dateOfBirth").asString());
-        assertTrue(empty.valueStream().allMatch(JsonNode::isNull), empty.toString());
+        assertTrue(empty.propertyStream().filter(it -> !"nameFromMrz".equals(it.getKey())).allMatch(it -> it.getValue().isNull()), empty.toString());
+        assertFalse(empty.path("nameFromMrz").asBoolean(true));
     }
 
     @Test

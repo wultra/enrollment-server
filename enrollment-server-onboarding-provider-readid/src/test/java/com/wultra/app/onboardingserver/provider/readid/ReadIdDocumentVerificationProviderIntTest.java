@@ -560,15 +560,15 @@ class ReadIdDocumentVerificationProviderIntTest {
     }
 
     /**
-     * The MRZ truncates the end of the name field, so only the last name component may be a prefix of the other.
-     * The first holder name fills the 30-character TD1 name field.
+     * Names from the authenticated DG11 are never truncated, so they must match after normalization even when they
+     * fill the 30-character TD1 name field.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "NOVAK, ALEXANDRA KATERINA MARI | NOVAKOVA, ALEXANDRA KATERINA MARI  | REJECTED | Document data crosscheck failed for fields: [lastName]",
-            "NOVAK, ALEXANDRA KATERINA MARI | NOVAK, ALEXANDRA KATERINA MARIE    | ACCEPTED |"
+            "NOVAK, ALEXANDRA KATERINA MARI | NOVAK, ALEXANDRA KATERINA MARIE    | REJECTED | Document data crosscheck failed for fields: [firstName]"
     })
-    void verifyDocumentsAllowsTruncationOfLastNameComponentOnly(final String firstHolder, final String secondHolder,
+    void verifyDocumentsDoesNotTruncateHolderNames(final String firstHolder, final String secondHolder,
                                                                 final DocumentVerificationStatus expected, final String expectedReason) {
         final List<String> uploadIds = storeIdCardAndPassportOfSamePerson(firstHolder, secondHolder);
 
@@ -579,15 +579,37 @@ class ReadIdDocumentVerificationProviderIntTest {
     }
 
     /**
+     * The MRZ truncates the end of the name field, so a name taken from the MRZ may be a prefix of the full DG11 name,
+     * but only its last name component.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "ALEXANDRA<KATERINA<MARI  | NOVAK | NOVAK, ALEXANDRA KATERINA MARIE | ACCEPTED |",
+            "ALEXANDRA<KATERINA<MARY  | NOVAK | NOVAK, ALEXANDRA KATERINA MARIE | REJECTED | Document data crosscheck failed for fields: [firstName]",
+            "ALEXANDRA<KATERINA<MARI  | NOVA  | NOVAK, ALEXANDRA KATERINA MARIE | REJECTED | Document data crosscheck failed for fields: [firstName, lastName]"
+    })
+    void verifyDocumentsAllowsTruncationOfMrzNameOnly(final String mrzGivenNames, final String mrzSurname, final String holder,
+                                                      final DocumentVerificationStatus expected, final String expectedReason) {
+        final List<String> uploadIds = storeIdCardAndPassportOfSamePerson(holder, holder, session -> {
+            ReadIdTestSessions.remove(session, "/documentContent/nameOfHolder");
+            ReadIdTestSessions.set(session, "/documentContent/primaryIdentifier", mrzSurname);
+            ReadIdTestSessions.set(session, "/documentContent/secondaryIdentifier", mrzGivenNames);
+        }, session -> { });
+
+        final DocumentsVerificationResult result = provider.verifyDocuments(new OwnerId(), uploadIds);
+
+        assertThat(result.getStatus()).isEqualTo(expected);
+        assertThat(result.getRejectReason()).isEqualTo(expectedReason);
+    }
+
+    /**
      * A person may have a surname only. The given names match when no document has any.
-     * A surname filling the 30-character TD1 name field may be truncated, a shorter one may not.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "ERIKSSON                       | ERIKSSON                            | ACCEPTED |",
             "ERIKSSON                       | ERIKSSON, ANNA                      | REJECTED | Document data crosscheck failed for fields: [firstName]",
-            "WOLFESCHLEGELSTEINHAUSENBERGER | WOLFESCHLEGELSTEINHAUSENBERGERDORFF | ACCEPTED |",
-            "WOLFESCHLEGELSTEINHAUSENBERGE  | WOLFESCHLEGELSTEINHAUSENBERGERDORFF | REJECTED | Document data crosscheck failed for fields: [lastName]"
+            "WOLFESCHLEGELSTEINHAUSENBERGER | WOLFESCHLEGELSTEINHAUSENBERGERDORFF | REJECTED | Document data crosscheck failed for fields: [lastName]"
     })
     void verifyDocumentsComparesHolderWithoutGivenNames(final String idCardHolder, final String passportHolder,
                                                         final DocumentVerificationStatus expected, final String expectedReason) {
@@ -696,6 +718,12 @@ class ReadIdDocumentVerificationProviderIntTest {
 
     private List<String> storeIdCardAndPassportOfSamePerson(final String idCardHolder, final String passportHolder,
                                                             final Consumer<ObjectNode> sessionCustomizer) {
+        return storeIdCardAndPassportOfSamePerson(idCardHolder, passportHolder, sessionCustomizer, sessionCustomizer);
+    }
+
+    private List<String> storeIdCardAndPassportOfSamePerson(final String idCardHolder, final String passportHolder,
+                                                            final Consumer<ObjectNode> idCardCustomizer,
+                                                            final Consumer<ObjectNode> passportCustomizer) {
         // The MRZ given names are cleared, so that only the holder names define the given names.
         final ObjectNode idCardSession = ReadIdTestSessions.ok();
         ReadIdTestSessions.set(idCardSession, "/documentContent/nameOfHolder", idCardHolder);
@@ -704,8 +732,8 @@ class ReadIdDocumentVerificationProviderIntTest {
         ReadIdTestSessions.set(passportSession, "/documentContent/nameOfHolder", passportHolder);
         ReadIdTestSessions.set(passportSession, "/documentContent/secondaryIdentifier", "");
         ReadIdTestSessions.set(passportSession, "/documentContent/dateOfBirthWithCentury", "19950816");
-        sessionCustomizer.accept(idCardSession);
-        sessionCustomizer.accept(passportSession);
+        idCardCustomizer.accept(idCardSession);
+        passportCustomizer.accept(passportSession);
         final DocumentSubmitResult idCard = acceptedSubmit(idCardSession, DocumentType.ID_CARD);
         final DocumentSubmitResult passport = acceptedSubmit(passportSession, DocumentType.PASSPORT);
         final IdentityVerificationEntity identityVerification = identityVerificationRepository.save(identityVerification());

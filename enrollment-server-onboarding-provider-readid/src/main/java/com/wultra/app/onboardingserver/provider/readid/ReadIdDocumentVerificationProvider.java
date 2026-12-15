@@ -523,7 +523,7 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
 
     private static boolean mayBeTruncated(final DocumentExtractedDataValue document, final boolean givenNamesField) {
         final boolean lastNameComponent = givenNamesField || !StringUtils.hasText(document.givenNames());
-        return lastNameComponent && ReadIdNameMatcher.isTruncatedMrzName(document.surname(), document.givenNames());
+        return lastNameComponent && Boolean.TRUE.equals(document.nameFromMrz()) && ReadIdNameMatcher.isTruncatedMrzName(document.surname(), document.givenNames());
     }
 
     @Override

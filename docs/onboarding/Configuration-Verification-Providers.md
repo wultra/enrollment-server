@@ -217,7 +217,7 @@ The final document verification does not call ReadID. When `extractedDataCheckEn
 If more than one document is verified and the extracted data of any of them is missing, the verification is rejected.
 Names are compared in upper case without diacritics or with ICAO 9303 transliteration (for example `Ä` as `AE`), ignoring non-letters.
 Given names also match when none of the documents has any (a person with a surname only).
-A name filling the whole MRZ name field may be truncated, so its last component (given names, or the surname without given names) matches as a prefix.
+A name taken from the MRZ (not from DG11) that fills the whole MRZ name field may be truncated, so its last component (given names, or the surname without given names) matches as a prefix.
 
 
 #### Process Configuration

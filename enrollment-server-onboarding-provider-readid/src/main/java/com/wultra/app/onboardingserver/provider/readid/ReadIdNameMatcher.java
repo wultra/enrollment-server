@@ -35,7 +35,7 @@ import java.util.stream.Stream;
  * Values are upper-cased, transliterated by ICAO 9303 (Latin, Cyrillic, Greek) with ICU4J as an additional fallback for any other script or stripped of diacritics, and non-letters are removed (letters of
  * scripts ICU cannot transliterate, such as CJK, are kept). Both
  * values must be non-empty. They match when equal, or when the shorter value is a prefix of the other and comes from a
- * truncated MRZ name. The extracted data does not carry the name origin, so a name counts as a truncated MRZ name when
+ * truncated MRZ name. A name taken from the MRZ counts as a truncated MRZ name when
  * it contains only letters {@code A-Z} and spaces and the MRZ name field encoded from it
  * ({@code SURNAME<<GIVEN<NAMES}) has exactly the full length of the TD1, TD2 or TD3 name field.
  *
