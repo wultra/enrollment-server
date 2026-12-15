@@ -39,6 +39,17 @@ class ReadIdNameMatcherTest {
             "ALEXANDRA KATERINA M,     true,  Alexandra Kateřina,   false, false",
             "JAN,                      false, JANA,                 false, false",
             "NOVAK,                    false, NOVAKOVA,             false, false",
+            "Łukasz,                   false, LUKASZ,               false, true",
+            "Đorđe,                    false, DORDE,                false, true",
+            "Щербина,                  false, SHCHERBINA,           false, true",
+            "Йован Ђорђевић,           false, IOVAN DORDEVIC,       false, true",
+            "Йован Ђорђевић,           false, JOVAN DJORDJEVIC,     false, false",
+            "Българов,                 false, BALGAROV,             false, true",
+            "Παπαδόπουλος,             false, PAPADOPOULOS,         false, true",
+            "Παπαδόπουλος,             false, PAPADOPOYLOS,         false, true",
+            "Ħamrun,                   false, HAMRUN,               false, true",
+            "小明,                      false, 小红,                  false, false",
+            "小明,                      false, 小明,                  false, true",
             "Müller,                   false, MEIER,                false, false",
             "null,                     false, null,                 false, false",
             "'',                       false, '',                   true,  false",
@@ -71,6 +82,7 @@ class ReadIdNameMatcherTest {
             "' ',  true",
             "'-',  true",
             "Ä,    false",
+            "小明,  false",
             "ANNA, false"
     })
     void detectsEmptyNames(final String value, final boolean expected) {

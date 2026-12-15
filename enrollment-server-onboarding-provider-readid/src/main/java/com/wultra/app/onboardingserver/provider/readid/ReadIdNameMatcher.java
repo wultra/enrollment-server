@@ -17,6 +17,8 @@
  */
 package com.wultra.app.onboardingserver.provider.readid;
 
+import com.ibm.icu.text.Transliterator;
+
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +32,8 @@ import java.util.stream.Stream;
  * Compares names of one person read from different documents, as printed (DG11, with diacritics) or from the MRZ
  * (transliterated, possibly truncated).
  * <p>
- * Values are upper-cased, transliterated by ICAO 9303 or stripped of diacritics, and non-letters are removed. Both
+ * Values are upper-cased, transliterated by ICAO 9303 (Latin, Cyrillic, Greek) with ICU4J as an additional fallback for any other script or stripped of diacritics, and non-letters are removed (letters of
+ * scripts ICU cannot transliterate, such as CJK, are kept). Both
  * values must be non-empty. They match when equal, or when the shorter value is a prefix of the other and comes from a
  * truncated MRZ name. The extracted data does not carry the name origin, so a name counts as a truncated MRZ name when
  * it contains only letters {@code A-Z} and spaces and the MRZ name field encoded from it
@@ -42,9 +45,9 @@ final class ReadIdNameMatcher {
 
     private static final Set<Integer> MRZ_NAME_FIELD_LENGTHS = Set.of(30, 31, 39);
     private static final Pattern MRZ_NAME = Pattern.compile("[A-Z ]+");
-    private static final Pattern NON_LETTERS = Pattern.compile("[^A-Z]");
+    private static final Pattern NON_LETTERS = Pattern.compile("[^\\p{L}]");
     private static final Pattern MARKS = Pattern.compile("\\p{M}");
-    private static final Map<String, String> ICAO_TRANSLITERATION = Map.ofEntries(
+    private static final Map<String, String> ICAO_DIGRAPHS = Map.ofEntries(
             Map.entry("Ä", "AE"),
             Map.entry("Ö", "OE"),
             Map.entry("Ü", "UE"),
@@ -54,6 +57,34 @@ final class ReadIdNameMatcher {
             Map.entry("Œ", "OE"),
             Map.entry("Þ", "TH"),
             Map.entry("Ĳ", "IJ"));
+    // Applied after diacritics are stripped, so only base letters (e.g. Й is already И) are needed here.
+    private static final Map<String, String> ICAO_SCRIPTS = Map.ofEntries(
+            // Latin letters without a canonical decomposition
+            Map.entry("Ł", "L"), Map.entry("Ŀ", "L"), Map.entry("Đ", "D"), Map.entry("Ð", "D"),
+            Map.entry("Ħ", "H"), Map.entry("Ŧ", "T"),
+            // Cyrillic (Russian, Ukrainian, Belarusian, Bulgarian, Serbian, Macedonian)
+            Map.entry("А", "A"), Map.entry("Б", "B"), Map.entry("В", "V"), Map.entry("Г", "G"),
+            Map.entry("Ґ", "G"), Map.entry("Д", "D"), Map.entry("Ђ", "D"), Map.entry("Е", "E"),
+            Map.entry("Є", "IE"), Map.entry("Ж", "ZH"), Map.entry("З", "Z"), Map.entry("Ѕ", "DZ"),
+            Map.entry("И", "I"), Map.entry("І", "I"), Map.entry("Ј", "J"), Map.entry("К", "K"),
+            Map.entry("Л", "L"), Map.entry("Љ", "LJ"), Map.entry("М", "M"), Map.entry("Н", "N"),
+            Map.entry("Њ", "NJ"), Map.entry("О", "O"), Map.entry("П", "P"), Map.entry("Р", "R"),
+            Map.entry("С", "S"), Map.entry("Т", "T"), Map.entry("Ћ", "C"), Map.entry("У", "U"),
+            Map.entry("Ф", "F"), Map.entry("Х", "KH"), Map.entry("Ц", "TS"), Map.entry("Ч", "CH"),
+            Map.entry("Џ", "DZ"), Map.entry("Ш", "SH"), Map.entry("Щ", "SHCH"), Map.entry("Ъ", "IE"),
+            Map.entry("Ы", "Y"), Map.entry("Ь", ""), Map.entry("Э", "E"), Map.entry("Ю", "IU"),
+            Map.entry("Я", "IA"),
+            // Greek
+            Map.entry("Α", "A"), Map.entry("Β", "V"), Map.entry("Γ", "G"), Map.entry("Δ", "D"),
+            Map.entry("Ε", "E"), Map.entry("Ζ", "Z"), Map.entry("Η", "I"), Map.entry("Θ", "TH"),
+            Map.entry("Ι", "I"), Map.entry("Κ", "K"), Map.entry("Λ", "L"), Map.entry("Μ", "M"),
+            Map.entry("Ν", "N"), Map.entry("Ξ", "X"), Map.entry("Ο", "O"), Map.entry("Π", "P"),
+            Map.entry("Ρ", "R"), Map.entry("Σ", "S"), Map.entry("Τ", "T"), Map.entry("Υ", "Y"),
+            Map.entry("Φ", "F"), Map.entry("Χ", "CH"), Map.entry("Ψ", "PS"), Map.entry("Ω", "O"));
+    // Bulgarian passports transliterate Ъ as A
+    private static final Map<String, String> BULGARIAN_OVERRIDE = Map.of("Ъ", "A");
+    // ICU Transliterator instances are not thread-safe
+    private static final Transliterator TO_ASCII = Transliterator.getInstance("Any-Latin; Latin-ASCII");
 
     private ReadIdNameMatcher() {
     }
@@ -113,19 +144,35 @@ final class ReadIdNameMatcher {
             return List.of();
         }
         final String upper = Normalizer.normalize(value, Normalizer.Form.NFC).toUpperCase(Locale.ROOT);
-        String transliterated = upper;
-        for (final Map.Entry<String, String> entry : ICAO_TRANSLITERATION.entrySet()) {
-            transliterated = transliterated.replace(entry.getKey(), entry.getValue());
+        String digraphs = upper;
+        for (final Map.Entry<String, String> entry : ICAO_DIGRAPHS.entrySet()) {
+            digraphs = digraphs.replace(entry.getKey(), entry.getValue());
         }
-        return Stream.of(lettersOnly(transliterated), lettersOnly(upper))
+        return Stream.of(
+                        lettersOnly(digraphs, Map.of()),
+                        lettersOnly(upper, Map.of()),
+                        lettersOnly(upper, BULGARIAN_OVERRIDE),
+                        lettersOnly(icuTransliterate(upper), Map.of()))
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
     }
 
-    private static String lettersOnly(final String value) {
-        final String withoutDiacritics = MARKS.matcher(Normalizer.normalize(value, Normalizer.Form.NFD)).replaceAll("");
-        final String letters = NON_LETTERS.matcher(withoutDiacritics).replaceAll("");
+    private static String icuTransliterate(final String value) {
+        synchronized (TO_ASCII) {
+            return TO_ASCII.transliterate(value);
+        }
+    }
+
+    private static String lettersOnly(final String value, final Map<String, String> overrides) {
+        final String text = Normalizer.normalize(
+                MARKS.matcher(Normalizer.normalize(value, Normalizer.Form.NFD)).replaceAll(""), Normalizer.Form.NFC);
+        final StringBuilder result = new StringBuilder();
+        text.codePoints().forEach(cp -> {
+            final String letter = new String(Character.toChars(cp));
+            result.append(overrides.getOrDefault(letter, ICAO_SCRIPTS.getOrDefault(letter, letter)));
+        });
+        final String letters = NON_LETTERS.matcher(result.toString().toUpperCase(Locale.ROOT)).replaceAll("");
         return letters.isEmpty() ? null : letters;
     }
 }
