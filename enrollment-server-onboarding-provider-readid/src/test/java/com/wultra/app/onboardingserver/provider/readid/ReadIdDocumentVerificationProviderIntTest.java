@@ -406,41 +406,25 @@ class ReadIdDocumentVerificationProviderIntTest {
         assertThat(processedDocumentDataRepository.count()).isZero();
     }
 
-    @Test
-    void unsupportedFaceImageRejectsTheDocument() {
-        respondWithSession(ReadIdTestSessions.ok());
-        SERVER.respond("GET", "/faceImage/", status(422));
-
-        final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
-
-        assertRejected(singleResult(submitResult), FACE_IMAGE_UNSUPPORTED_FORMAT);
-        assertThat(submitResult.getExtractedPhotoId()).isNull();
-        assertThat(processedDocumentDataRepository.count()).isZero();
-    }
-
-    @Test
-    void undecodableFaceImageRejectsTheDocument() {
-        respondWithSession(ReadIdTestSessions.ok());
-        SERVER.respond("GET", "/faceImage/", faceImage("not an image".getBytes(StandardCharsets.US_ASCII)));
-
-        final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
-
-        assertRejected(singleResult(submitResult), FACE_IMAGE_UNSUPPORTED_FORMAT);
-        assertThat(submitResult.getExtractedPhotoId()).isNull();
-        assertThat(processedDocumentDataRepository.count()).isZero();
-    }
-
     @ParameterizedTest
-    @CsvSource({"301, 400", "300, 399"})
-    void faceImageOfAnotherSizeRejectsTheDocument(final int width, final int height) {
+    @MethodSource("rejectedFaceImages")
+    void unusableFaceImageRejectsTheDocument(final MockResponse faceImage, final String expectedCode) {
         respondWithSession(ReadIdTestSessions.ok());
-        SERVER.respond("GET", "/faceImage/", faceImage(jpeg(width, height)));
+        SERVER.respond("GET", "/faceImage/", faceImage);
 
         final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
 
-        assertRejected(singleResult(submitResult), FACE_IMAGE_MISMATCH);
+        assertRejected(singleResult(submitResult), expectedCode);
         assertThat(submitResult.getExtractedPhotoId()).isNull();
         assertThat(processedDocumentDataRepository.count()).isZero();
+    }
+
+    static Stream<Arguments> rejectedFaceImages() {
+        return Stream.of(
+                Arguments.of(status(422), FACE_IMAGE_UNSUPPORTED_FORMAT),
+                Arguments.of(faceImage("not an image".getBytes(StandardCharsets.US_ASCII)), FACE_IMAGE_UNSUPPORTED_FORMAT),
+                Arguments.of(faceImage(jpeg(301, 400)), FACE_IMAGE_MISMATCH),
+                Arguments.of(faceImage(jpeg(300, 399)), FACE_IMAGE_MISMATCH));
     }
 
     @ParameterizedTest
@@ -565,16 +549,15 @@ class ReadIdDocumentVerificationProviderIntTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "NOVAK, ALEXANDRA KATERINA MARI | NOVAKOVA, ALEXANDRA KATERINA MARI  | REJECTED | Document data crosscheck failed for fields: [lastName]",
-            "NOVAK, ALEXANDRA KATERINA MARI | NOVAK, ALEXANDRA KATERINA MARIE    | REJECTED | Document data crosscheck failed for fields: [firstName]"
+            "NOVAK, ALEXANDRA KATERINA MARI | NOVAKOVA, ALEXANDRA KATERINA MARI  | Document data crosscheck failed for fields: [lastName]",
+            "NOVAK, ALEXANDRA KATERINA MARI | NOVAK, ALEXANDRA KATERINA MARIE    | Document data crosscheck failed for fields: [firstName]"
     })
-    void verifyDocumentsDoesNotTruncateHolderNames(final String firstHolder, final String secondHolder,
-                                                                final DocumentVerificationStatus expected, final String expectedReason) {
+    void verifyDocumentsDoesNotTruncateHolderNames(final String firstHolder, final String secondHolder, final String expectedReason) {
         final List<String> uploadIds = storeIdCardAndPassportOfSamePerson(firstHolder, secondHolder);
 
         final DocumentsVerificationResult result = provider.verifyDocuments(new OwnerId(), uploadIds);
 
-        assertThat(result.getStatus()).isEqualTo(expected);
+        assertThat(result.getStatus()).isEqualTo(DocumentVerificationStatus.REJECTED);
         assertThat(result.getRejectReason()).isEqualTo(expectedReason);
     }
 

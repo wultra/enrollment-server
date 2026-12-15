@@ -57,6 +57,7 @@ final class ReadIdNameMatcher {
             Map.entry("Œ", "OE"),
             Map.entry("Þ", "TH"),
             Map.entry("Ĳ", "IJ"));
+    // ICAO 9303 transliteration, which differs from ICU in some letters; ICU is only the fallback for other scripts.
     // Applied after diacritics are stripped, so only base letters (e.g. Й is already И) are needed here.
     private static final Map<String, String> ICAO_SCRIPTS = Map.ofEntries(
             // Latin letters without a canonical decomposition

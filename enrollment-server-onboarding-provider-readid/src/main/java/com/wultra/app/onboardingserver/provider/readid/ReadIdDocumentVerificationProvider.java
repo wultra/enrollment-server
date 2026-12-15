@@ -34,6 +34,7 @@ import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationE
 import com.wultra.app.onboardingserver.provider.readid.ReadIdEvaluation.FailedCheck;
 import com.wultra.app.onboardingserver.provider.readid.ReadIdRestApiService.UnsupportedImageException;
 import lombok.Builder;
+import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -89,19 +90,31 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     private static final String BUSY = "BUSY";
     private static final int VERIFICATION_SCORE = 10;
 
+    @NonNull
     private final ReadIdTokenProvider sdkTokenProvider;
+    @NonNull
     private final String sdkBaseUrl;
+    @NonNull
     private final ReadIdRestApiService restApiService;
+    @NonNull
     private final ReadIdSessionEvaluator sessionEvaluator;
+    @NonNull
     private final ReadIdExtractedDataParser extractedDataParser;
+    @NonNull
     private final DocumentVerificationRepository documentVerificationRepository;
+    @NonNull
     private final DocumentResultRepository documentResultRepository;
+    @NonNull
     private final ProcessedDocumentDataRepository processedDocumentDataRepository;
+    @NonNull
     private final ObjectMapper objectMapper;
+    @NonNull
     private final ReadIdEvaluationSettings evaluationSettings;
     private final boolean extractedDataCheckEnabled;
     private final boolean deleteSessionEnabled;
+    @NonNull
     private final Duration busyRetryDelay;
+    @NonNull
     private final Clock clock;
 
     @Override
@@ -343,7 +356,11 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         return new ReadIdSessionView(root);
     }
 
-    // TODO replace the blocking Thread.sleep with a non-blocking retry (e.g. scheduled re-check of the session)
+    /**
+     * Blocks the request thread once for the short, bounded retry delay of a session that is still finishing.
+     *
+     * @return {@code false} if interrupted
+     */
     private static boolean sleep(final Duration delay) {
         try {
             Thread.sleep(delay.toMillis());
