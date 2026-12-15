@@ -18,6 +18,7 @@
 
 package com.wultra.app.onboardingserver.common.database.entity;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.extern.jackson.Jacksonized;
 
@@ -46,5 +47,6 @@ public record DocumentExtractedDataValue(
     LocalDate dateOfIssue,
     LocalDate dateOfExpiry,
     String authority,
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     Boolean nameFromMrz
 ) {}

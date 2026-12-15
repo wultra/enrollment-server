@@ -20,6 +20,9 @@ package com.wultra.app.onboardingserver.provider.readid;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
 import com.wultra.app.enrollmentserver.model.integration.VerificationSdkInfo;
 import com.wultra.app.onboardingserver.api.errorhandling.DocumentVerificationException;
+import com.wultra.app.onboardingserver.common.database.DocumentResultRepository;
+import com.wultra.app.onboardingserver.common.database.DocumentVerificationRepository;
+import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.util.*;
@@ -37,6 +41,7 @@ import java.util.stream.Stream;
 import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 /**
  * Test for {@link ReadIdDocumentVerificationProvider}.
@@ -61,6 +66,16 @@ class ReadIdDocumentVerificationProviderTest {
         tested = ReadIdDocumentVerificationProvider.builder()
                 .sdkTokenProvider(new ReadIdTokenProvider(server.restClient(Duration.ofSeconds(5)), SDK_ACCESS_KEY, clock))
                 .sdkBaseUrl(SDK_BASE_URL)
+                .restApiService(mock(ReadIdRestApiService.class))
+                .sessionEvaluator(new ReadIdSessionEvaluator(clock))
+                .extractedDataParser(mock(ReadIdExtractedDataParser.class))
+                .documentVerificationRepository(mock(DocumentVerificationRepository.class))
+                .documentResultRepository(mock(DocumentResultRepository.class))
+                .processedDocumentDataRepository(mock(ProcessedDocumentDataRepository.class))
+                .objectMapper(mock(ObjectMapper.class))
+                .evaluationSettings(ReadIdEvaluationSettings.builder().build())
+                .busyRetryDelay(Duration.ZERO)
+                .clock(clock)
                 .build();
     }
 
