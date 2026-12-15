@@ -77,6 +77,12 @@ class MockReadIdServer extends Dispatcher implements AutoCloseable {
         apiResponses.put(method + " " + pathFragment, new ArrayDeque<>(List.of(responses)));
     }
 
+    synchronized void reset() {
+        requests.clear();
+        apiResponses.clear();
+        tokenResponses.clear();
+    }
+
     synchronized List<RecordedRequest> requests() {
         return List.copyOf(requests);
     }

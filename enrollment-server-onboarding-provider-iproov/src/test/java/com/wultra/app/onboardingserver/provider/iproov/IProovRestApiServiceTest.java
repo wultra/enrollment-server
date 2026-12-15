@@ -17,6 +17,7 @@
  */
 package com.wultra.app.onboardingserver.provider.iproov;
 
+import com.wultra.app.enrollmentserver.model.integration.Image;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
 import com.wultra.app.onboardingserver.common.errorhandling.RemoteCommunicationException;
 import com.wultra.core.rest.client.base.RestClient;
@@ -27,16 +28,24 @@ import mockwebserver3.junit5.StartStop;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /**
  * Test of {@link IProovRestApiService}.
@@ -48,13 +57,33 @@ class IProovRestApiServiceTest {
     @StartStop
     private final MockWebServer mockWebServer = new MockWebServer();
 
+    private final RestClient restClient = mock(RestClient.class);
+
     private IProovRestApiService tested;
 
     @BeforeEach
     void setup() {
+        tested = createService("microblink");
+    }
+
+    private IProovRestApiService createService(final String documentVerificationProvider) {
         final IProovConfigProps configProps = new IProovConfigProps();
         configProps.setServiceBaseUrl(mockWebServer.url("/api/v2").toString());
-        tested = new IProovRestApiService(configProps, mock(RestClient.class), WebClient.create());
+        configProps.setApiKey("api-key");
+        configProps.setApiSecret("api-secret");
+        return new IProovRestApiService(configProps, restClient, WebClient.create(), documentVerificationProvider);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"readid, eid", "microblink, oid", "zenid, oid", "innovatrics, oid", "'', oid"})
+    void testEnrolUserImageForToken_source(final String documentVerificationProvider, final String expectedSource) throws Exception {
+        final Image photo = Image.builder().data(new byte[] {1, 2, 3}).filename("photo.jpg").build();
+
+        createService(documentVerificationProvider).enrolUserImageForToken("token", photo, createOwnerId());
+
+        final ArgumentCaptor<MultiValueMap<String, HttpEntity<?>>> body = ArgumentCaptor.captor();
+        verify(restClient).post(eq("/claim/enrol/image"), body.capture(), any(), any(), any());
+        assertEquals(expectedSource, body.getValue().getFirst("source").getBody());
     }
 
     @Test

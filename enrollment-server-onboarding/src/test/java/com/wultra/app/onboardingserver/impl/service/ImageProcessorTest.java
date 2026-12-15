@@ -24,7 +24,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import javax.imageio.ImageIO;
+import java.awt.Transparency;
+import java.awt.color.ColorSpace;
+import java.awt.image.BufferedImage;
+import java.awt.image.ColorModel;
+import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -87,6 +98,37 @@ class ImageProcessorTest {
         assertTrue(result.getData().length > data.length);
         assertEquals("specimen_photo.png", result.getFilename());
         return result;
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void testUpscaleImage_customType(final boolean alpha) throws Exception {
+        final byte[] data = customTypePng(alpha);
+        assertEquals(BufferedImage.TYPE_CUSTOM, ImageIO.read(new ByteArrayInputStream(data)).getType());
+        final Image image = Image.builder()
+                .data(data)
+                .filename("photo.png")
+                .build();
+
+        final Image result = tested.upscaleImage(new OwnerId(), image, 400);
+
+        final BufferedImage resultImage = ImageIO.read(new ByteArrayInputStream(result.getData()));
+        assertEquals(400, resultImage.getWidth());
+        assertEquals(600, resultImage.getHeight());
+        assertEquals(alpha, resultImage.getColorModel().hasAlpha());
+        assertEquals("photo.png", result.getFilename());
+    }
+
+    /**
+     * Create a 16-bit PNG, which is read as {@link BufferedImage#TYPE_CUSTOM}.
+     */
+    private static byte[] customTypePng(final boolean alpha) throws Exception {
+        final ColorModel colorModel = new ComponentColorModel(ColorSpace.getInstance(ColorSpace.CS_sRGB), alpha, false,
+                alpha ? Transparency.TRANSLUCENT : Transparency.OPAQUE, DataBuffer.TYPE_USHORT);
+        final BufferedImage image = new BufferedImage(colorModel, colorModel.createCompatibleWritableRaster(200, 300), false, null);
+        final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(image, "png", outputStream));
+        return outputStream.toByteArray();
     }
 
     private static byte[] readFile() throws Exception {

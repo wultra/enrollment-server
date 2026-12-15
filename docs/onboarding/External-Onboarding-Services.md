@@ -267,7 +267,7 @@ NOTE: Currently triggered only in positive result.
 | `processType`                               | `String` | Type of the onboarding process.                                                                                                                                                              |
 | `userId`                                    | `String` | ID of a user stored on onboarding process.                                                                                                                                                   |
 | `identityVerificationId`                    | `String` | ID of the identity verification subprocess.                                                                                                                                                  |
-| `provider`                                  | `String` | Name of the configured external document provider: ZenID or Microblink.                                                                                                                      |
+| `provider`                                  | `String` | Name of the configured external document provider: ZenID, Microblink or ReadID.                                                                                                              |
 | `status`                                    | `String` | Status of the identity verification process, `SUCCESS` or `FAILURE`.                                                                                                                         |
 | `documentCheckResult.person`                | `Object` | Selected normalized data extracted from the documents. Data are cross-checked between the documents. Date values are in ISO 8601 format `YYYY-MM-DD` (e.g. `2010-01-21`).                    |
 | `documentCheckResult.documents`             | `Array`  | Array of documents containing all mined data.                                                                                                                                                |
@@ -279,7 +279,7 @@ NOTE: Currently triggered only in positive result.
 | `documentCheckResult.documents.images`      | `Array`  | Array of images extracted from the document.                                                                                                                                                 |
 | `documentCheckResult.documents.images.type` | `String` | Image type, e.g. `FACE`.                                                                                                                                                                     |
 | `documentCheckResult.documents.images.data` | `String` | JPEG binary data encoded using `base64`.                                                                                                                                                     |
-| `documentCheckResult.documents.rawData`     | `Object` | Complete response from verification provider with verification status, performed checks and extracted data.                                                                                  |
+| `documentCheckResult.documents.rawData`     | `Object` | Provider response with verification status, checks and extracted data. For ReadID only a pseudonymous result without personal data.                                                          |
 
 #### Response 200
 

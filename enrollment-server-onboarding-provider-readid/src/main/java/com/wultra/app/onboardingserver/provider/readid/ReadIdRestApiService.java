@@ -30,6 +30,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
+import java.io.Serial;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -37,7 +38,8 @@ import java.util.regex.Pattern;
 import static com.wultra.app.onboardingserver.common.logging.StructuredLogging.*;
 
 /**
- * Client of the ReadID REST API. HTTP 403/404 of a session call means an unknown session, HTTP 401 drops the cached token.
+ * Client of the ReadID REST API. HTTP 403/404 of a session call means an unknown session, HTTP 422 of the face image call
+ * means an unsupported image format, HTTP 401 drops the cached token.
  *
  * @author Roman Strobl, roman.strobl@wultra.com
  */
@@ -47,8 +49,11 @@ class ReadIdRestApiService {
 
     private static final Pattern SESSION_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$");
     private static final String SESSION_PATH = "/odata/v1/ODataServlet/Sessions('%s')";
+    private static final String FACE_IMAGE_PATH = "/odata/v1/Streams/%s/faceImage/0";
     private static final String SESSION_SELECT = "sessionId,opaqueId,creationDate,finish,sessionType,serverVersion,consolidatedIdentityData,documentContent,nfcSession";
     private static final Set<Integer> SESSION_NOT_FOUND_STATUSES = Set.of(403, 404);
+    private static final String IMAGE_JPEG = "image/jpeg";
+    private static final String GET_FACE_IMAGE = "getFaceImage";
 
     private final RestClient restClient;
     private final ReadIdTokenProvider serverTokenProvider;
@@ -85,6 +90,36 @@ class ReadIdRestApiService {
     }
 
     /**
+     * Get the JPEG face image (DG2) of the ReadID session with the server token.
+     *
+     * @param sessionId ReadID session ID.
+     * @return JPEG image bytes.
+     * @throws UnsupportedImageException In case ReadID cannot convert the face image to JPEG.
+     * @throws DocumentVerificationException In case of invalid or unknown session.
+     * @throws RemoteCommunicationException In case of remote communication error.
+     */
+    byte[] getFaceImage(final String sessionId) throws DocumentVerificationException, RemoteCommunicationException {
+        final String id = canonicalSessionId(sessionId);
+        return execute(GET_FACE_IMAGE, id, serverTokenProvider, headers -> {
+            headers.set(HttpHeaders.ACCEPT, IMAGE_JPEG);
+            return restClient.get(FACE_IMAGE_PATH.formatted(id), null, headers, new ParameterizedTypeReference<byte[]>() {});
+        });
+    }
+
+    /**
+     * Delete the ReadID session with the server token. The response body is ignored.
+     *
+     * @param sessionId ReadID session ID.
+     * @throws DocumentVerificationException In case of invalid or unknown session.
+     * @throws RemoteCommunicationException In case of remote communication error.
+     */
+    void deleteSession(final String sessionId) throws DocumentVerificationException, RemoteCommunicationException {
+        final String id = canonicalSessionId(sessionId);
+        execute("deleteSession", id, serverTokenProvider, headers ->
+                restClient.delete(SESSION_PATH.formatted(id), null, headers, new ParameterizedTypeReference<Void>() {}));
+    }
+
+    /**
      * Validate the ReadID session ID and convert it to lower case.
      *
      * @param sessionId ReadID session ID.
@@ -116,6 +151,9 @@ class ReadIdRestApiService {
                 // the cause is omitted on purpose: it may carry the response body; the status is logged above
                 throw new DocumentVerificationException("ReadID session not found");
             }
+            if (httpStatus != null && httpStatus == HttpStatus.UNPROCESSABLE_CONTENT.value() && GET_FACE_IMAGE.equals(action)) {
+                throw new UnsupportedImageException();
+            }
             if (httpStatus != null && httpStatus == HttpStatus.UNAUTHORIZED.value()) {
                 tokenProvider.invalidate();
             }
@@ -127,6 +165,19 @@ class ReadIdRestApiService {
         final MultiValueMap<String, String> headers = new LinkedMultiValueMap<>();
         headers.add(HttpHeaders.AUTHORIZATION, "Bearer " + token.value());
         return headers;
+    }
+
+    /**
+     * ReadID cannot provide the face image in the requested format.
+     */
+    static class UnsupportedImageException extends DocumentVerificationException {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        UnsupportedImageException() {
+            super("ReadID face image format is not supported");
+        }
     }
 
     @FunctionalInterface
