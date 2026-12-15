@@ -184,11 +184,11 @@ This contains the results of the verification provider.
         "status": "ACCEPTED",
         "rejectReason": null,
         "errorDetail": null,
-        "details": null,
         "provider": "iProov",
         "score": Number,
         "presenceCheckResult": {
-          "frame": "String"
+          "frame": "String",
+          "details": null
         }
     }
 }
@@ -197,9 +197,9 @@ This contains the results of the verification provider.
 | Attribute                   | Type   | Description                                                                                                                                                                                               |
 |:----------------------------|:-------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `status`                    | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                     |
-| `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `details`. |
+| `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `presenceCheckResult.details`. |
 | `errorDetail`               | String | Error detail in case of `status` is `FAILED`. Otherwise is `null`.                                                                                                                                        |
-| `details`                   | Array  | Diagnostics of the rejection, a list of items, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`.                       |
+| `presenceCheckResult.details` | Array | Diagnostics of the rejection, a list of items, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`.                       |
 | `provider`                  | String | Name of the configured external biometry/presence-check provider. For example, `iProov`.                                                                                                                  |
 | `score`                     | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                               |
 | `presenceCheckResult.frame` | String | Photo/image from the biometry session, encoded in base64.                                                                                                                                                 |
@@ -207,7 +207,7 @@ This contains the results of the verification provider.
 
 #### Details of presence check rejection
 
-The `details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
+The `presenceCheckResult.details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
 It is `null` for `ACCEPTED`, `FAILED` and for providers that do not support diagnostics (for example Innovatrics).
 For an iProov rejection it is always present; when iProov returns no codes and no failed signals, it is an empty array.
 
@@ -215,11 +215,13 @@ The structure is a flat list, analogous to `details` of the document verificatio
 
 ```json
 {
-    "details": [
-        {"type": "fail_categories", "code": "user_related_issue"},
-        {"type": "feedback_codes", "code": "user_obscured_face"},
-        {"type": "signals", "code": "multiple_faces-single_face", "message": "Fail"}
-    ]
+    "presenceCheckResult": {
+        "details": [
+            {"type": "fail_categories", "code": "user_related_issue"},
+            {"type": "feedback_codes", "code": "user_obscured_face"},
+            {"type": "signals", "code": "multiple_faces-single_face", "message": "Fail"}
+        ]
+    }
 }
 ```
 

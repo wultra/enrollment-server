@@ -36,7 +36,6 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
             String status,
             String rejectReason,
             String errorDetail,
-            List<Detail> details,
             String provider,
             Integer score,
             PresenceCheckResult presenceCheckResult
@@ -44,7 +43,8 @@ record PresenceCheckFinishedEventDataDto(PresenceCheck presenceCheck) implements
 
     @Builder
     public record PresenceCheckResult(
-            String frame
+            String frame,
+            List<Detail> details
     ) {}
 
     /**

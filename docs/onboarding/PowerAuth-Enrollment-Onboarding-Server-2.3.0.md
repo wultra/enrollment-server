@@ -53,7 +53,7 @@ The change is additive.
 The iProov `rejectReason` of the `PRESENCE_CHECK_FINISHED` event is now always `Rejected by provider`. The original iProov messages
 (for example `Sorry, ambiguous outcome`) are no longer provided, so **integrations parsing the `rejectReason` need to be adjusted**.
 
-The `presenceCheck` object of the event contains a new `details` array of items with `type` (`fail_categories`, `feedback_codes` or `signals`), `code` and `message`; only the failed signals are listed.
+The `presenceCheck.presenceCheckResult` object of the event contains a new `details` array of items with `type` (`fail_categories`, `feedback_codes` or `signals`), `code` and `message`; only the failed signals are listed.
 The attribute is `null` for the other providers and statuses. See [Events](./Events.md) for the structure.
 
 The audit message `Got presence check result` of the `presenceCheckProvider` type contains the new `details` parameter with the same list, see [Audit](./Audit.md).
