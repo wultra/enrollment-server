@@ -335,4 +335,3 @@ Additional codes reported by the document submit:
 | `SESSION_NOT_FOUND`             | The ReadID session ID is invalid or the session does not exist.                              |
 | `FACE_IMAGE_UNSUPPORTED_FORMAT` | ReadID cannot provide the chip face image as JPEG, or the image cannot be decoded.           |
 | `FACE_IMAGE_MISMATCH`           | The size of the chip face image does not match the session.                                  |
-
