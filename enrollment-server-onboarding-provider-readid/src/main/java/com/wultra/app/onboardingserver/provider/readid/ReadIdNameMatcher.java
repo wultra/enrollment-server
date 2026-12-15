@@ -84,7 +84,8 @@ final class ReadIdNameMatcher {
     // Bulgarian passports transliterate Ъ as A
     private static final Map<String, String> BULGARIAN_OVERRIDE = Map.of("Ъ", "A");
     // ICU Transliterator instances are not thread-safe
-    private static final Transliterator TO_ASCII = Transliterator.getInstance("Any-Latin; Latin-ASCII");
+    private static final ThreadLocal<Transliterator> TO_ASCII = ThreadLocal.withInitial(
+            () -> Transliterator.getInstance("Any-Latin; Latin-ASCII"));
 
     private ReadIdNameMatcher() {
     }
@@ -159,9 +160,7 @@ final class ReadIdNameMatcher {
     }
 
     private static String icuTransliterate(final String value) {
-        synchronized (TO_ASCII) {
-            return TO_ASCII.transliterate(value);
-        }
+        return TO_ASCII.get().transliterate(value);
     }
 
     private static String lettersOnly(final String value, final Map<String, String> overrides) {
