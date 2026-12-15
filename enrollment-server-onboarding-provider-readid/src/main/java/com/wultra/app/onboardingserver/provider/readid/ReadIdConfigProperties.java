@@ -145,6 +145,17 @@ public class ReadIdConfigProperties {
         return restClientConfig == null || !(restClientConfig.isAcceptInvalidSslCertificate() || restClientConfig.isFollowRedirectEnabled());
     }
 
+    /**
+     * Startup check: every denied issuing country is a known country code, so that a typo or an alpha-2 code
+     * does not silently leave the country allowed.
+     *
+     * @return {@code true} if valid.
+     */
+    @AssertTrue(message = "deniedIssuingCountries must contain only ISO 3166-1 alpha-3 or ICAO country codes")
+    public boolean isDeniedIssuingCountriesValid() {
+        return deniedIssuingCountries == null || deniedIssuingCountries.stream().allMatch(code -> ReadIdCountryCodes.normalize(code) != null);
+    }
+
     private static boolean isHttps(final String url) {
         if (url == null) {
             return false;

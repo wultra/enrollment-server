@@ -140,7 +140,9 @@ class ReadIdRestApiServiceTest {
             "false, 401, RemoteCommunicationException,  2",
             "true,  429, RemoteCommunicationException,  1",
             "true,  500, RemoteCommunicationException,  1",
-            "false, 503, RemoteCommunicationException,  1"
+            "false, 503, RemoteCommunicationException,  1",
+            "true,  422, RemoteCommunicationException,  1",
+            "false, 422, RemoteCommunicationException,  1"
     })
     void mapsErrorStatusAndDropsTokenOnlyOnUnauthorized(final boolean getSession, final int status, final String expected, final int tokenRequests) {
         server.respond(getSession ? "GET" : "POST", getSession ? "Sessions" : "/finish", json(status, "{}"));

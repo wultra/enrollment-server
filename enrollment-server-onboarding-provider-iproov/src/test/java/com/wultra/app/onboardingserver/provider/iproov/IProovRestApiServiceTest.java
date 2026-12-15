@@ -75,7 +75,7 @@ class IProovRestApiServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"readid, eid", "microblink, oid", "zenid, oid", "innovatrics, oid", "'', oid"})
+    @CsvSource({"readid, eid", "ReadID, eid", "' readid ', eid", "microblink, oid", "zenid, oid", "innovatrics, oid", "'', oid"})
     void testEnrolUserImageForToken_source(final String documentVerificationProvider, final String expectedSource) throws Exception {
         final Image photo = Image.builder().data(new byte[] {1, 2, 3}).filename("photo.jpg").build();
 

@@ -81,6 +81,7 @@ import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static com.wultra.app.onboardingserver.provider.readid.MockReadIdServer.SDK_ACCESS_KEY;
@@ -524,6 +525,19 @@ class ReadIdDocumentVerificationProviderIntTest {
     }
 
     @Test
+    void verifyDocumentsRejectsDocumentsWithoutDateOfBirth() {
+        final List<String> uploadIds = storeIdCardAndPassportOfSamePerson("NOVAK, ALEXANDRA", "NOVAK, ALEXANDRA", session -> {
+            ReadIdTestSessions.remove(session, "/documentContent/dateOfBirthWithCentury");
+            ReadIdTestSessions.remove(session, "/documentContent/interpretedDateOfBirth");
+        });
+
+        final DocumentsVerificationResult result = provider.verifyDocuments(new OwnerId(), uploadIds);
+
+        assertThat(result.getStatus()).isEqualTo(DocumentVerificationStatus.REJECTED);
+        assertThat(result.getRejectReason()).isEqualTo("Document data crosscheck failed for fields: [dateOfBirth]");
+    }
+
+    @Test
     void verifyDocumentsRejectsBatchWithMissingExtractedData() {
         final List<String> uploadIds = storeIdCardAndPassportWithoutResult();
 
@@ -679,6 +693,11 @@ class ReadIdDocumentVerificationProviderIntTest {
     }
 
     private List<String> storeIdCardAndPassportOfSamePerson(final String idCardHolder, final String passportHolder) {
+        return storeIdCardAndPassportOfSamePerson(idCardHolder, passportHolder, session -> { });
+    }
+
+    private List<String> storeIdCardAndPassportOfSamePerson(final String idCardHolder, final String passportHolder,
+                                                            final Consumer<ObjectNode> sessionCustomizer) {
         // The MRZ given names are cleared, so that only the holder names define the given names.
         final ObjectNode idCardSession = ReadIdTestSessions.ok();
         ReadIdTestSessions.set(idCardSession, "/documentContent/nameOfHolder", idCardHolder);
@@ -687,6 +706,8 @@ class ReadIdDocumentVerificationProviderIntTest {
         ReadIdTestSessions.set(passportSession, "/documentContent/nameOfHolder", passportHolder);
         ReadIdTestSessions.set(passportSession, "/documentContent/secondaryIdentifier", "");
         ReadIdTestSessions.set(passportSession, "/documentContent/dateOfBirthWithCentury", "19950816");
+        sessionCustomizer.accept(idCardSession);
+        sessionCustomizer.accept(passportSession);
         final DocumentSubmitResult idCard = acceptedSubmit(idCardSession, DocumentType.ID_CARD);
         final DocumentSubmitResult passport = acceptedSubmit(passportSession, DocumentType.PASSPORT);
         final IdentityVerificationEntity identityVerification = identityVerificationRepository.save(identityVerification());

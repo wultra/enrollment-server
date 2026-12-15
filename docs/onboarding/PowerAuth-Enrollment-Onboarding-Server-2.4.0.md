@@ -25,6 +25,8 @@ New optional ReadID properties with the prefix `enrollment-server-onboarding.doc
 | `additionalIdCardCodes`        |         | Additional document codes (`A`, `C`) accepted as ID cards.                         |
 | `deleteSessionEnabled`         | `true`  | Whether the evaluated ReadID session is deleted after the document submit.         |
 
+The `deniedIssuingCountries` values must be ISO 3166-1 alpha-3 or ICAO 9303 codes, otherwise the application fails to start.
+
 The ReadID server application needs the `VIEWER` and `MANAGER` roles, `MANAGER` is used to delete the evaluated sessions.
 
 See [ReadID Configuration](./Configuration-Properties.md#readid-configuration).
