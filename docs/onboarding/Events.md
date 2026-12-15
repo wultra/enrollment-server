@@ -169,7 +169,7 @@ The document with the worst outcome (`FAILED`, then `REJECTED`, then `ACCEPTED`)
 
 **Reject Reason Format**
 
-Possible values of the `rejectReason` field:
+Possible values of the `rejectReason` field (the result can contain one or more reasons joined with `; `):
 
 - `Some documents in the set were rejected by the provider`
 - `Some documents in the set were rejected by the internal configuration`
