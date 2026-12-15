@@ -228,17 +228,19 @@ class ProcessEventRequestDtoSerializationTest {
                         .status("REJECTED")
                         .rejectReason("Rejected by provider")
                         .provider("iProov")
-                        .details(List.of(
-                                PresenceCheckFinishedEventDataDto.Detail.builder().type("fail_categories").code("user_related_issue").build(),
-                                PresenceCheckFinishedEventDataDto.Detail.builder().type("feedback_codes").code("user_obscured_face").build(),
-                                PresenceCheckFinishedEventDataDto.Detail.builder().type("signals").code("matching").message("Fail").build()))
+                        .presenceCheckResult(PresenceCheckFinishedEventDataDto.PresenceCheckResult.builder()
+                                .details(List.of(
+                                        PresenceCheckFinishedEventDataDto.Detail.builder().type("fail_categories").code("user_related_issue").build(),
+                                        PresenceCheckFinishedEventDataDto.Detail.builder().type("feedback_codes").code("user_obscured_face").build(),
+                                        PresenceCheckFinishedEventDataDto.Detail.builder().type("signals").code("matching").message("Fail").build()))
+                                .build())
                         .build())
                 .build());
 
         final var node = objectMapper.readTree(objectMapper.writeValueAsString(dto))
                 .path("eventData").path("presenceCheck");
         assertEquals("Rejected by provider", node.path("rejectReason").asString());
-        final var details = node.path("details");
+        final var details = node.path("presenceCheckResult").path("details");
         assertEquals(3, details.size());
         assertEquals("fail_categories", details.path(0).path("type").asString());
         assertEquals("user_related_issue", details.path(0).path("code").asString());
@@ -255,12 +257,14 @@ class ProcessEventRequestDtoSerializationTest {
         dto.setEventData(PresenceCheckFinishedEventDataDto.builder()
                 .presenceCheck(PresenceCheckFinishedEventDataDto.PresenceCheck.builder()
                         .status("REJECTED")
-                        .details(List.of())
+                        .presenceCheckResult(PresenceCheckFinishedEventDataDto.PresenceCheckResult.builder()
+                                .details(List.of())
+                                .build())
                         .build())
                 .build());
 
         final var details = objectMapper.readTree(objectMapper.writeValueAsString(dto))
-                .path("eventData").path("presenceCheck").path("details");
+                .path("eventData").path("presenceCheck").path("presenceCheckResult").path("details");
         assertTrue(details.isArray());
         assertEquals(0, details.size());
     }
