@@ -98,6 +98,7 @@
         <swagger-annotations-jakarta.version>2.2.56</swagger-annotations-jakarta.version>
         <springdoc-openapi-starter-webmvc-ui.version>3.0.3</springdoc-openapi-starter-webmvc-ui.version>
         <moneta.version>1.4.5</moneta.version>
+        <icu4j.version>79.1</icu4j.version>
         <central.publishing.plugin.version>0.12.0</central.publishing.plugin.version>
 
         <wultra-core.version>2.3.0-SNAPSHOT</wultra-core.version>
@@ -242,6 +243,12 @@
                 <groupId>org.javamoney.moneta</groupId>
                 <artifactId>moneta-core</artifactId>
                 <version>${moneta.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.ibm.icu</groupId>
+                <artifactId>icu4j</artifactId>
+                <version>${icu4j.version}</version>
             </dependency>
 
             <dependency>
