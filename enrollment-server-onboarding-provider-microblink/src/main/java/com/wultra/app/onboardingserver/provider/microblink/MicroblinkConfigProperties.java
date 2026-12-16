@@ -29,6 +29,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Configuration properties for Microblink document verification provider.
@@ -45,6 +46,11 @@ public class MicroblinkConfigProperties {
      * REST client configuration
      */
     private RestClientConfiguration restClientConfig;
+
+    /**
+     * Custom HTTP headers sent with every request to Microblink, for example {@code Microblink-Verify-Version}.
+     */
+    private Map<String, String> defaultHeaders = Map.of();
 
     /**
      * Check of extracted data from documents.

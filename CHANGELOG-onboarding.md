@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+### Added
+
+- Added `enrollment-server-onboarding.document-verification.microblink.default-headers.*` property for custom HTTP headers sent to Microblink, e.g. `Microblink-Verify-Version` [(#2033)](https://github.com/wultra/enrollment-server/issues/2033)
+
+
 ## [2.2.7] - 2026-11-19
 
 
