@@ -381,6 +381,28 @@ class MicroblinkDocumentVerificationProviderIntTest {
     }
 
     @Test
+    void testSubmitDocuments_requestContainsApiVersionAndAcceptHeaders() throws Exception {
+        prepareIdCardFrontDocumentVerificationInDatabase();
+        prepareIdCardBackDocumentVerificationInDatabase();
+        // given
+        final var submittedDocuments = buildSubmittedDocuments(List.of(idCardFrontDocument, idCardBackDocument));
+
+        mockWebServer.enqueue(new okhttp3.mockwebserver.MockResponse()
+                .setResponseCode(200)
+                .setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .setBody(microblinkIdCardPassResponseBody));
+
+        // when
+        microblinkDocumentVerificationProvider.submitDocuments(ownerId, submittedDocuments);
+
+        // then
+        final var actualRequest = mockWebServer.takeRequest(3, TimeUnit.SECONDS);
+        assertNotNull(actualRequest);
+        assertEquals("4000.5", actualRequest.getHeader("Microblink-Verify-Version"));
+        assertEquals(MediaType.APPLICATION_JSON_VALUE, actualRequest.getHeader(HttpHeaders.ACCEPT));
+    }
+
+    @Test
     void testSubmitDocuments_microblinkClientException_exceptionIsThrown() {
         // given
         final var submittedDocuments = buildSubmittedDocuments(List.of(idCardFrontDocument, idCardBackDocument));
