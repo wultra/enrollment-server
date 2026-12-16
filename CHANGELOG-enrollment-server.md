@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated springdoc-openapi to 3.1.1 [(#2031)](https://github.com/wultra/enrollment-server/issues/2031)
 - Sent the activation ID of the authenticated activation when claiming an operation [(#2008)](https://github.com/wultra/enrollment-server/issues/2008)
 
 ### Fixed
