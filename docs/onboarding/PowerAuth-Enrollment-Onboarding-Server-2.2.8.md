@@ -16,4 +16,13 @@ Custom HTTP headers can now be configured using the new property `enrollment-ser
 enrollment-server-onboarding.document-verification.microblink.default-headers.Microblink-Verify-Version=4000.5
 ```
 
+The same configuration using an environment variable:
+
+```shell
+ENROLLMENT_SERVER_ONBOARDING_DOCUMENT_VERIFICATION_MICROBLINK_DEFAULTHEADERS_MICROBLINK-VERIFY-VERSION=4000.5
+```
+
+The hyphens in the header name must be kept in the variable name, so it cannot be set with a shell `export`, but it works in container environments such as Docker or Kubernetes.
+Header names are case-insensitive, so the lowercase header name resulting from the environment variable is valid.
+
 The `Accept: application/json` header is still sent with every request.
