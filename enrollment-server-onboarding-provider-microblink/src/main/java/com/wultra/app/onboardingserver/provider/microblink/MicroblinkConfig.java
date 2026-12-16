@@ -30,7 +30,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -48,10 +47,9 @@ class MicroblinkConfig {
     RestClient microblinkRestClient(MicroblinkConfigProperties properties) throws RestClientException {
         logger.info("Registering Microblink RestClient with base URL: {}", properties.getRestClientConfig().getBaseUrl());
 
-        final var httpHeaders = new HttpHeaders();
-        httpHeaders.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
-
         final var restClientConfig = properties.getRestClientConfig();
+        final var httpHeaders = new HttpHeaders();
+        properties.getDefaultHeaders().forEach(httpHeaders::add);
         restClientConfig.setDefaultHttpHeaders(httpHeaders);
 
         return new DefaultRestClient(restClientConfig);
