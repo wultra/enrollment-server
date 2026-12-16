@@ -19,9 +19,10 @@ enrollment-server-onboarding.document-verification.microblink.default-headers.Mi
 The same configuration using an environment variable:
 
 ```shell
-ENROLLMENT_SERVER_ONBOARDING_DOCUMENT_VERIFICATION_MICROBLINK_DEFAULTHEADERS_MICROBLINK-VERIFY-VERSION=4000.5
+ENROLLMENTSERVERONBOARDING_DOCUMENTVERIFICATION_MICROBLINK_DEFAULTHEADERS_MICROBLINK-VERIFY-VERSION=4000.5
 ```
 
+Dashes in the property prefix are removed in the environment variable name (`enrollment-server-onboarding` becomes `ENROLLMENTSERVERONBOARDING`), while the hyphens of the header name must be kept.
 The hyphens in the header name must be kept in the variable name, so it cannot be set with a shell `export`, but it works in container environments such as Docker or Kubernetes.
 Header names are case-insensitive, so the lowercase header name resulting from the environment variable is valid.
 
