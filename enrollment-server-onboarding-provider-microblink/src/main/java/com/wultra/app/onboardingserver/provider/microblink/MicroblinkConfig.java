@@ -49,7 +49,7 @@ class MicroblinkConfig {
 
         final var restClientConfig = properties.getRestClientConfig();
         final var httpHeaders = new HttpHeaders();
-        properties.getDefaultHeaders().forEach(httpHeaders::add);
+        properties.getDefaultHeaders().forEach(header -> httpHeaders.add(header.name(), header.value()));
         restClientConfig.setDefaultHttpHeaders(httpHeaders);
 
         return new DefaultRestClient(restClientConfig);

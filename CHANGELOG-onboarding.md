@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+### Changed
+
+- Changed the Microblink `default-headers` property from a map to a list of `name` / `value` pairs, so the headers can be set via environment variables without hyphens in the variable name (e.g. in Azure App Service) [(#2035)](https://github.com/wultra/enrollment-server/issues/2035)
+
+
 ## [2.2.8] - 2026-12-16
 
 ### Added

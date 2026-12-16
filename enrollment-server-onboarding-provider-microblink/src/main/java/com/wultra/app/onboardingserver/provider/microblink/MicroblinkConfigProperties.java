@@ -29,7 +29,6 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Configuration properties for Microblink document verification provider.
@@ -49,8 +48,10 @@ public class MicroblinkConfigProperties {
 
     /**
      * Custom HTTP headers sent with every request to Microblink, for example {@code Microblink-Verify-Version}.
+     * The header name is a value, not a part of the property name, so it can be set via environment variables.
      */
-    private Map<String, String> defaultHeaders = Map.of();
+    @Valid
+    private List<DefaultHeader> defaultHeaders = List.of();
 
     /**
      * Check of extracted data from documents.
@@ -72,6 +73,17 @@ public class MicroblinkConfigProperties {
      * The {@code useCase} field used in REST API request body.
      */
     private DocumentVerificationUseCaseOptions requestUseCase;
+
+    /**
+     * Custom HTTP header.
+     *
+     * @param name header name
+     * @param value header value
+     */
+    public record DefaultHeader(
+            @NotBlank String name,
+            @NotBlank String value
+    ) {}
 
     /**
      * Microblink mobile SDK configuration.
