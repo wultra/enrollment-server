@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [2.3.0] - 2026-12-16
+
 ### Added
 
 - Added optional `enrollment-server-onboarding.document-verification.microblink.requiredChecks` configuration property; when set, Microblink document verification additionally requires all configured 2nd level checks to have `result=Pass` [(#1978)](https://github.com/wultra/enrollment-server/issues/1978)
@@ -41,7 +43,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ## [2.2.7] - 2026-11-19
-
 
 ### Changed
 
@@ -80,14 +81,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.4] - 2026-09-03
 
-
 ### Fixed
 
 - Published `DOCUMENT_VERIFICATION_FINISHED` events for documents rejected or failed during upload and preserved rejection reasons [(#1894)](https://github.com/wultra/enrollment-server/issues/1894)
 
 
 ## [2.2.3] 2026-08-18
-
 
 ### Added
 
@@ -102,7 +101,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.2] - 2026-08-18
 
-
 ### Fixed
 
 - Fix parsing for documents without an expiration date. [(#1875)](https://github.com/wultra/enrollment-server/issues/1875)
@@ -114,6 +112,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added Bean Validation for the REST API [(#1466)](https://github.com/wultra/enrollment-server/issues/1466)
 - Added validation for `OnboardingProcessConfigurationValue` [(#1571)](https://github.com/wultra/enrollment-server/issues/1571)
+
 
 ### Changed
 
@@ -133,10 +132,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved structured log quality [(#1773)](https://github.com/wultra/enrollment-server/issues/1773)
 - Consolidated changelogs to strict Keep a Changelog 1.1.0 [(#1811)](https://github.com/wultra/enrollment-server/issues/1811)
 
+
 ### Removed
 
 - Removed `Serializable` from JPA entities [(#1425)](https://github.com/wultra/enrollment-server/issues/1425)
 - Removed property `enrollment-server-onboarding.identity-verification.enabled` [(#1788)](https://github.com/wultra/enrollment-server/issues/1788)
+
 
 ### Fixed
 
@@ -151,9 +152,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configured annotationProcessorPaths for Lombok in maven-compiler-plugin [(#1781)](https://github.com/wultra/enrollment-server/issues/1781)
 - Populated message field for structured (kv) log calls [(#1819)](https://github.com/wultra/enrollment-server/issues/1819)
 
-[unreleased]: https://github.com/wultra/enrollment-server/compare/2.2.7...HEAD
+[unreleased]: https://github.com/wultra/enrollment-server/compare/2.3.0...HEAD
+[2.3.0]: https://github.com/wultra/enrollment-server/compare/2.2.7...2.3.0
 [2.2.7]: https://github.com/wultra/enrollment-server/compare/2.2.6...2.2.7
-[2.2.6]: https://github.com/wultra/enrollment-server/compare/2.2.5...2.2.6
 [2.2.5]: https://github.com/wultra/enrollment-server/compare/2.2.4...2.2.5
 [2.2.4]: https://github.com/wultra/enrollment-server/compare/2.2.3...2.2.4
 [2.2.3]: https://github.com/wultra/enrollment-server/compare/2.2.2...2.2.3

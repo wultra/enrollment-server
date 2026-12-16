@@ -7,20 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [2.3.0] - 2026-12-16
+
 ### Changed
 
 - Sent the activation ID of the authenticated activation when claiming an operation [(#2008)](https://github.com/wultra/enrollment-server/issues/2008)
+
 
 ### Fixed
 
 - Fixed the build time in `/actuator/info` showing `1980-02-01` when built with Maven 3.10 or newer [(#1971)](https://github.com/wultra/enrollment-server/issues/1971)
 - Fixed `QR_SCAN` pre-approval screens in `preApprovalScreens` not being suppressed when proximity check is disabled [(#1939)](https://github.com/wultra/enrollment-server/issues/1939)
 
+
 ## [2.2.5] - 2026-10-01
 
 ### Fixed
 
 - Fixed default logging silently dropping `kv()` structured log data [(#1909)](https://github.com/wultra/enrollment-server/issues/1909)
+
 
 ## [2.2.0] - 2026-07-21
 
@@ -33,9 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Migrated to Spring Boot 4 and Jackson 3 [(#1775)](https://github.com/wultra/enrollment-server/issues/1775)
 - Consolidated changelogs to strict Keep a Changelog 1.1.0 [(#1811)](https://github.com/wultra/enrollment-server/issues/1811)
 
+
 ### Removed
 
 - Removed `Serializable` from JPA entities [(#1425)](https://github.com/wultra/enrollment-server/issues/1425)
+
 
 ### Fixed
 
@@ -44,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configured annotationProcessorPaths for Lombok in maven-compiler-plugin [(#1781)](https://github.com/wultra/enrollment-server/issues/1781)
 - Populated message field for structured (kv) log calls [(#1819)](https://github.com/wultra/enrollment-server/issues/1819)
 
-[unreleased]: https://github.com/wultra/enrollment-server/compare/2.2.0...HEAD
+[unreleased]: https://github.com/wultra/enrollment-server/compare/2.3.0...HEAD
+[2.3.0]: https://github.com/wultra/enrollment-server/compare/2.2.7...2.3.0
 [2.2.5]: https://github.com/wultra/enrollment-server/compare/2.2.4...2.2.5
 [2.2.0]: https://github.com/wultra/enrollment-server/compare/2.1.1...2.2.0
