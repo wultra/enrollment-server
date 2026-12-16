@@ -51,8 +51,22 @@ class MicroblinkConfigPropertiesTest {
     }
 
     @Test
-    void testDefaultHeaders_environmentVariablesWithoutHyphens() {
+    void testDefaultHeaders_environmentVariablesWithUnderscores() {
         // Azure App Service allows only letters, numbers, periods and underscores in setting names
+        final var environment = new StandardEnvironment();
+        environment.getPropertySources().addFirst(new SystemEnvironmentPropertySource("systemEnvironment", Map.of(
+                "ENROLLMENT_SERVER_ONBOARDING_DOCUMENT_VERIFICATION_MICROBLINK_DEFAULT_HEADERS_0_NAME", "Microblink-Verify-Version",
+                "ENROLLMENT_SERVER_ONBOARDING_DOCUMENT_VERIFICATION_MICROBLINK_DEFAULT_HEADERS_0_VALUE", "4000.5")));
+
+        final var result = Binder.get(environment).bind(PREFIX, MicroblinkConfigProperties.class).get();
+
+        assertEquals(1, result.getDefaultHeaders().size());
+        assertEquals("Microblink-Verify-Version", result.getDefaultHeaders().get(0).name());
+        assertEquals("4000.5", result.getDefaultHeaders().get(0).value());
+    }
+
+    @Test
+    void testDefaultHeaders_environmentVariablesWithoutHyphens() {
         final var environment = new StandardEnvironment();
         environment.getPropertySources().addFirst(new SystemEnvironmentPropertySource("systemEnvironment", Map.of(
                 "ENROLLMENTSERVERONBOARDING_DOCUMENTVERIFICATION_MICROBLINK_DEFAULTHEADERS_0_NAME", "Microblink-Verify-Version",

@@ -26,9 +26,9 @@ enrollment-server-onboarding.document-verification.microblink.default-headers[0]
 The same configuration using environment variables:
 
 ```shell
-ENROLLMENTSERVERONBOARDING_DOCUMENTVERIFICATION_MICROBLINK_DEFAULTHEADERS_0_NAME=Microblink-Verify-Version
-ENROLLMENTSERVERONBOARDING_DOCUMENTVERIFICATION_MICROBLINK_DEFAULTHEADERS_0_VALUE=4000.5
+ENROLLMENT_SERVER_ONBOARDING_DOCUMENT_VERIFICATION_MICROBLINK_DEFAULT_HEADERS_0_NAME=Microblink-Verify-Version
+ENROLLMENT_SERVER_ONBOARDING_DOCUMENT_VERIFICATION_MICROBLINK_DEFAULT_HEADERS_0_VALUE=4000.5
 ```
 
-Dashes in the property prefix are removed in the environment variable name (`enrollment-server-onboarding` becomes `ENROLLMENTSERVERONBOARDING`).
+The header name is stored in the variable value, so no hyphens are needed in the variable name (Azure App Service allows only letters, numbers, periods and underscores).
 Use the next index (`_1_`) for each additional header.
