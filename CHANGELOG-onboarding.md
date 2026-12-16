@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [2.2.9] - 2026-12-16
+
+### Changed
+
+- Changed the Microblink `default-headers` property from a map to a list of `name` / `value` pairs, so the headers can be set via environment variables without hyphens in the variable name (e.g. in Azure App Service) [(#2035)](https://github.com/wultra/enrollment-server/issues/2035)
+
+
 ## [2.2.8] - 2026-12-16
 
 ### Added
@@ -123,7 +130,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configured annotationProcessorPaths for Lombok in maven-compiler-plugin [(#1781)](https://github.com/wultra/enrollment-server/issues/1781)
 - Populated message field for structured (kv) log calls [(#1819)](https://github.com/wultra/enrollment-server/issues/1819)
 
-[unreleased]: https://github.com/wultra/enrollment-server/compare/2.2.8...HEAD
+[unreleased]: https://github.com/wultra/enrollment-server/compare/2.2.9...HEAD
+[2.2.9]: https://github.com/wultra/enrollment-server/compare/2.2.8...2.2.9
 [2.2.8]: https://github.com/wultra/enrollment-server/compare/2.2.7...2.2.8
 [2.2.7]: https://github.com/wultra/enrollment-server/compare/2.2.6...2.2.7
 [2.2.5]: https://github.com/wultra/enrollment-server/compare/2.2.4...2.2.5
