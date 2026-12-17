@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed iProov reject reason to the constant `Rejected by provider`, the legacy iProov `reason` is no longer used [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Changed iProov presence check not to log, throw nor store the raw `/validate` response body, also not in `errorDetail` [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Removed the repeated Microblink document type check from the final document verification; it is performed only on submit [(#1995)](https://github.com/wultra/enrollment-server/issues/1995)
+- Updated the Docker base images to `jre-semeru-25-liquibase-4_10` and `jre-semeru-25_9` with glibc security fixes and the JVM DNS cache TTL set to 30 seconds
+- Updated the JDBC drivers bundled in the Docker images: PostgreSQL 42.7.15, Microsoft SQL Server 13.6.3 and Oracle 23.26.4; the PostgreSQL `ssl` property now accepts only `true`, `false` or an empty value, see the migration guide
 
 
 ### Removed
