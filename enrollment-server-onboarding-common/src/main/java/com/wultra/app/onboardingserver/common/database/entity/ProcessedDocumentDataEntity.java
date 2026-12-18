@@ -51,7 +51,7 @@ public class ProcessedDocumentDataEntity {
     /**
      * Processed document binary data.
      */
-    @Column(name = "data", nullable = false, columnDefinition = "CLOB")
+    @Column(name = "data", nullable = false, columnDefinition = "BLOB")
     private byte[] data;
 
     /**

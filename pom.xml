@@ -32,7 +32,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.3</version>
+        <version>4.1.4</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
@@ -95,7 +95,7 @@
         <shedlock.version>7.12.0</shedlock.version>
         <spring-statemachine.version>4.0.2</spring-statemachine.version>
         <swagger-annotations-jakarta.version>2.2.56</swagger-annotations-jakarta.version>
-        <springdoc-openapi-starter-webmvc-ui.version>3.0.3</springdoc-openapi-starter-webmvc-ui.version>
+        <springdoc-openapi-starter-webmvc-ui.version>3.1.1</springdoc-openapi-starter-webmvc-ui.version>
         <moneta.version>1.4.5</moneta.version>
         <central.publishing.plugin.version>0.12.0</central.publishing.plugin.version>
 

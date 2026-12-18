@@ -393,16 +393,15 @@ public class RestOnboardingProvider implements OnboardingProvider {
     }
 
     private static PresenceCheckFinishedEventDataDto convert(final PresenceCheckFinishedEventData source) {
-        final var result = source.presenceCheckResult() == null ? null
-                : PresenceCheckFinishedEventDataDto.PresenceCheckResult.builder()
-                        .frame(source.presenceCheckResult().frame())
-                        .build();
+        final var result = PresenceCheckFinishedEventDataDto.PresenceCheckResult.builder()
+                .frame(source.presenceCheckResult() == null ? null : source.presenceCheckResult().frame())
+                .details(convertPresenceCheckDetails(source.details()))
+                .build();
         return PresenceCheckFinishedEventDataDto.builder()
                 .presenceCheck(PresenceCheckFinishedEventDataDto.PresenceCheck.builder()
                         .status(source.status().name())
                         .rejectReason(source.rejectReason())
                         .errorDetail(source.errorDetail())
-                        .details(convertPresenceCheckDetails(source.details()))
                         .provider(source.provider())
                         .score(source.score())
                         .presenceCheckResult(result)

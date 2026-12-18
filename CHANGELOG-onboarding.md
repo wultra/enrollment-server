@@ -21,10 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Changed Microblink reject reasons to the simplified `Rejected by provider` and `Rejected by internal configuration`; the final document verification reject reason no longer contains the `uploadId=` prefix or list brackets [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
 - Changed Microblink document type check to run when the document is submitted, so a mismatch is reported in `DOCUMENT_VERIFICATION_FINISHED` [(#1979)](https://github.com/wultra/enrollment-server/issues/1979)
+- Moved `details` of the `PRESENCE_CHECK_FINISHED` event from `presenceCheck.details` to `presenceCheck.presenceCheckResult.details`, consistent with `DOCUMENT_VERIFICATION_FINISHED` [(#2020)](https://github.com/wultra/enrollment-server/issues/2020)
 - Updated the iProov API definition to 2.20.2 and used the generated `ClaimValidateResponse` to evaluate the presence check [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Changed iProov reject reason to the constant `Rejected by provider`, the legacy iProov `reason` is no longer used [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Changed iProov presence check not to log, throw nor store the raw `/validate` response body, also not in `errorDetail` [(#1993)](https://github.com/wultra/enrollment-server/issues/1993)
 - Removed the repeated Microblink document type check from the final document verification; it is performed only on submit [(#1995)](https://github.com/wultra/enrollment-server/issues/1995)
+- Updated the Docker base images to `jre-semeru-25-liquibase-4_10` and `jre-semeru-25_9` with glibc security fixes and the JVM DNS cache TTL set to 30 seconds
+- Updated the JDBC drivers bundled in the Docker images: PostgreSQL 42.7.15, Microsoft SQL Server 13.6.3 and Oracle 23.26.4; the PostgreSQL `ssl` property now accepts only `true`, `false` or an empty value, see the migration guide
 
 
 ### Removed
@@ -36,7 +39,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed presence check initialization retry that skipped the iProov image enrol after a failed initialization and then failed with `invalid_user_id` [(#2014)](https://github.com/wultra/enrollment-server/issues/2014)
 - Fixed iProov enrol error message to contain the real enrol response; an image rejected by iProov (HTTP 400) is now reported as a presence check failure instead of a remote communication error [(#2014)](https://github.com/wultra/enrollment-server/issues/2014)
-- Fixed SQL Server migrations that failed when removing `es_document_data.activation_id` or changing the default of `es_document_result.anonymized`, and fixed rollback testing on an empty SQL Server database [(#2044)](https://github.com/wultra/enrollment-server/issues/2044)
+- Fixed `ProcessedDocumentDataEntity.data` column definition from `CLOB` to `BLOB` for Hibernate-generated schemas; no database migration is needed [(#2023)](https://github.com/wultra/enrollment-server/issues/2023)
+-  Fixed SQL Server migrations that failed when removing `es_document_data.activation_id` or changing the default of `es_document_result.anonymized`, and fixed rollback testing on an empty SQL Server database [(#2044)](https://github.com/wultra/enrollment-server/issues/2044)
+
+
+## [2.2.9] - 2026-12-16
+
+### Changed
+
+- Changed the Microblink `default-headers` property from a map to a list of `name` / `value` pairs, so the headers can be set via environment variables without hyphens in the variable name (e.g. in Azure App Service) [(#2035)](https://github.com/wultra/enrollment-server/issues/2035)
+
+
+## [2.2.8] - 2026-12-16
+
+### Added
+
+- Added `enrollment-server-onboarding.document-verification.microblink.default-headers.*` property for custom HTTP headers sent to Microblink, e.g. `Microblink-Verify-Version` [(#2033)](https://github.com/wultra/enrollment-server/issues/2033)
 
 
 ## [2.2.7] - 2026-11-19
@@ -150,7 +168,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configured annotationProcessorPaths for Lombok in maven-compiler-plugin [(#1781)](https://github.com/wultra/enrollment-server/issues/1781)
 - Populated message field for structured (kv) log calls [(#1819)](https://github.com/wultra/enrollment-server/issues/1819)
 
-[unreleased]: https://github.com/wultra/enrollment-server/compare/2.2.7...HEAD
+[unreleased]: https://github.com/wultra/enrollment-server/compare/2.2.9...HEAD
+[2.2.9]: https://github.com/wultra/enrollment-server/compare/2.2.8...2.2.9
+[2.2.8]: https://github.com/wultra/enrollment-server/compare/2.2.7...2.2.8
 [2.2.7]: https://github.com/wultra/enrollment-server/compare/2.2.6...2.2.7
 [2.2.6]: https://github.com/wultra/enrollment-server/compare/2.2.5...2.2.6
 [2.2.5]: https://github.com/wultra/enrollment-server/compare/2.2.4...2.2.5

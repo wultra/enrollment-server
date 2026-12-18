@@ -87,37 +87,52 @@ An ID card where both the front and back are ACCEPTED produces a single ACCEPTED
                     "data": "String"
                 }
             ],
+            "details" : [
+                {
+                    "type": "String",
+                    "code": "String",
+                    "message": "String"
+                }
+            ],
             "rawData": Object
         }       
     }
 }
 ```
 
-| Attribute                            | Type   | Description                                                                                                                                                                                                                                             |
-|:-------------------------------------|:-------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `documentVerificationId`             | String | Document Verification ID.                                                                                                                                                                                                                               |
-| `documentId`                         | String | Document ID.                                                                                                                                                                                                                                            |
-| `status`                             | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                                                                   |
-| `rejectReason`                       | String | Reject reason when `status` is `REJECTED`.  Otherwise, it is `null`.                                                                                                                  Value details are described under the table.                      |
-| `errorDetail`                        | String | Error detail in case `status` is `FAILED`. Otherwise is `null`.                                                                                                                                                                                         |
-| `provider`                           | String | Name of the configured external biometry provider. For example, `Microblink`.                                                                                                                                                                           |
-| `score`                              | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                                                                             |
-| `documentVerificationResult`         | Object | Contains some details about the document and extracted data. Object is present only if `status` is `ACCEPTED` or `REJECTED`. Otherwise it is `null`. Complete response from verification provider can be found in `documentVerificationResult.rawData`. |
-| `documentVerificationResult.country` | String | Country of the document extracted by the verification provider. If the provider extracted no country, the value is `null`.                                                                                                                              |
+| Attribute                                    | Type   | Description                                                                                                                                                                                                                                                           |
+|:---------------------------------------------|:-------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `documentVerificationId`                     | String | Document Verification ID.                                                                                                                                                                                                                                             |
+| `documentId`                                 | String | Document ID.                                                                                                                                                                                                                                                          |
+| `status`                                     | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                                                                                 |
+| `rejectReason`                               | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. Value details are described under the table.                                                                                                                                                    |
+| `errorDetail`                                | String | Error detail in case `status` is `FAILED`. Otherwise is `null`.                                                                                                                                                                                                       |
+| `provider`                                   | String | Name of the configured external biometry provider. For example, `Microblink`.                                                                                                                                                                                         |
+| `score`                                      | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                                                                                           |
+| `documentVerificationResult`                 | Object | Contains some details about the document and extracted data. Object is present only if `status` is `ACCEPTED` or `REJECTED`. Otherwise it is `null`. Complete response from verification provider can be found in `documentVerificationResult.rawData`.               |
+| `documentVerificationResult.type`            | String | Document type, eg. `ID_CARD`, `PASSPORT`, `DRIVING_LICENSE`.                                                                                                                                                                                                          |
+| `documentVerificationResult.country`         | String | Document country in ISO Alpha 3 format, eg. `CZE`.                                                                                                                                                                                                                    |
+| `documentVerificationResult.data`            | Object | Selected normalized data extracted from the document. See `documentVerificationResult.rawData` for complete results. Date values are in ISO 8601 format `YYYY-MM-DD` (e.g. `2010-01-21`).                                                                             |
+| `documentVerificationResult.images`          | Array  | Array of images extracted from the document.                                                                                                                                                                                                                          |
+| `documentVerificationResult.images.type`     | String | Image type, e.g. `FACE`.                                                                                                                                                                                                                                              |
+| `documentVerificationResult.images.data`     | String | JPEG binary data encoded using `base64`.                                                                                                                                                                                                                              |
+| `documentVerificationResult.details`         | Array  | Evaluation details. The list of failed checks from provider's response or checks failed based on server configuration.                                                                                                                                                |
+| `documentVerificationResult.details.type`    | String | Detail type enum: Is `provider` for checks returned from provider's response or `internal` for Microblink checks that didn't pass `requiredChecks` configuration (See [Microblink Configuration](./Configuration-Properties.md#microblink-configuration) properties). |
+| `documentVerificationResult.details.code`    | String | Detail code contains check name. See the complete list of [Document Checks](https://developers.wultra.com/products/identity-verification/document-verification#document-checks).                                                                                      |
+| `documentVerificationResult.details.message` | String | `Fail` for provider details. For internal details, the check result: `Fail`, `NotPerformed` or `Unknown`; missing checks also use `Unknown`.                                                                                                                          |
+| `documentVerificationResult.rawData`         | Object | Complete response from verification provider with verification status, performed checks and extracted data.                                                                                                                                                           |
 
-**Reject Reason Format - Microblink**
+**Reject Reason Format**
 
-The value of the field `rejectReason` for the Microblink provider has the following format:
-```
-Rejected by provider [{code} {messages}, {code} {messages}...] # there can be more messages
-```
+Possible values of the `rejectReason` field:
 
-Example response:
-```
-Rejected by provider [W002 The image quality was insufficient, please try again., I001 We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.]
-```
+- `Rejected by provider`
+- `Rejected by internal configuration`
+- `Extracted document type {extractedType} does not match claimed type {claimedType}`, eg. `Extracted document type DRIVING_LICENSE does not match claimed type ID_CARD`
 
-All `code` and `message` values are described in the section [Reject Reasons for Microblink](#reject-reasons-for-microblink)
+All `extractedType` and `claimedType` values are based on currently supported document types `ID_CARD`, `PASSPORT` and `DRIVING_LICENSE`.
+
+The documentation describes only reject reasons for Microblink provider. Other providers (ZenID and Innovatrics) are deprecated and use different messages.
 
 
 ### Event data for FINAL_DOCUMENT_VERIFICATION_FINISHED
@@ -154,24 +169,17 @@ Additional checks:
 The `documentVerificationId` is selected from the documents used for the verification using the same rules as for `DOCUMENT_VERIFICATION_FINISHED`.
 The document with the worst outcome (`FAILED`, then `REJECTED`, then `ACCEPTED`) is used, the front side wins a tie, and remaining ties are resolved by the document type order (`ID_CARD`, `PASSPORT`, `DRIVING_LICENSE`, then other types).
 
-**Reject Reason Format - Microblink**
+**Reject Reason Format**
 
-The value of the field `rejectReason` for the Microblink provider has one of the following formats:
-```
-Rejected by provider [{code} {messages}, {code} {messages}...]
-or
-Document data crosscheck failed for fields: [{field}, {field}...]
-```
+Possible values of the `rejectReason` field (the result can contain one or more reasons joined with `; `):
 
-Example responses:
-```
-Rejected by provider [W002 The image quality was insufficient, please try again., I001 We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.]
-or
-Document data crosscheck failed for fields: [firstName, lastName, dateOfBirth]
-```
+- `Some documents in the set were rejected by the provider`
+- `Some documents in the set were rejected by the internal configuration`
+- `Document data crosscheck failed for fields: [{field}, {field}...]`, eg. `Document data crosscheck failed for fields: [firstName, lastName, dateOfBirth]`
 
-- All `code` and `message` values are described in the section [Reject Reasons for Microblink](#Reject-reasons-for-microblink)
-- All `field` values are `firstName`, `lastName` and `dateOfBirth`
+All `field` values are `firstName`, `lastName` and `dateOfBirth`.
+
+The documentation descibes only reject reasons for Microblink provider. Other providers (ZenID and Innovatrics) are deprecated and use different messages.
 
 
 ### Event data for PRESENCE_CHECK_FINISHED
@@ -184,30 +192,39 @@ This contains the results of the verification provider.
         "status": "ACCEPTED",
         "rejectReason": null,
         "errorDetail": null,
-        "details": null,
         "provider": "iProov",
         "score": Number,
         "presenceCheckResult": {
-          "frame": "String"
+            "frame": "String",
+            "details" : [
+                {
+                    "type": "String",
+                    "code": "String",
+                    "message": "String"
+                }
+            ]
         }
     }
 }
 ```
 
-| Attribute                   | Type   | Description                                                                                                                                                                                               |
-|:----------------------------|:-------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `status`                    | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                                     |
-| `rejectReason`              | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `details`. |
-| `errorDetail`               | String | Error detail in case of `status` is `FAILED`. Otherwise is `null`.                                                                                                                                        |
-| `details`                   | Array  | Diagnostics of the rejection, a list of items, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`.                       |
-| `provider`                  | String | Name of the configured external biometry/presence-check provider. For example, `iProov`.                                                                                                                  |
-| `score`                     | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                               |
-| `presenceCheckResult.frame` | String | Photo/image from the biometry session, encoded in base64.                                                                                                                                                 |
+| Attribute                             | Type   | Description                                                                                                                                                                                         |
+|:--------------------------------------|:-------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `status`                              | String | Status of the verification. Supported values are `ACCEPTED`, `REJECTED` and `FAILED`.                                                                                                               |
+| `rejectReason`                        | String | Reject reason in case of `status` is `REJECTED`. Otherwise is `null`. For iProov the value is always `Rejected by provider`, the diagnostics are in `details`.                                      |
+| `errorDetail`                         | String | Error detail in case of `status` is `FAILED`. Otherwise is `null`.                                                                                                                                  |
+| `provider`                            | String | Name of the configured external biometry/presence-check provider. For example, `iProov`.                                                                                                            |
+| `score`                               | Number | Outcome confidence of the verification check on scale 0-10.                                                                                                                                         |
+| `presenceCheckResult.frame`           | String | Photo/image from the biometry session, encoded in base64.                                                                                                                                           |
+| `presenceCheckResult.details`         | Array  | Diagnostics of the rejection, a list of items, see [Details](#details-of-presence-check-rejection). Present only for `REJECTED` and only for providers supporting it (iProov); otherwise is `null`. |
+| `presenceCheckResult.details.type`    | String | Kind of the item: `fail_categories`, `feedback_codes` or `signals`.                                                                                                                                 |
+| `presenceCheckResult.details.code`    | String | Value of the item, see below.                                                                                                                                                                       |
+| `presenceCheckResult.details.message` | String | `Fail` for `signals`, otherwise the attribute is omitted.                                                                                                                                           |
 
 
 #### Details of presence check rejection
 
-The `details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
+The `presenceCheckResult.details` attribute is intended for the integrator only. It is never exposed to the mobile application, the mobile status API returns only the generic `presenceCheckRejected` error.
 It is `null` for `ACCEPTED`, `FAILED` and for providers that do not support diagnostics (for example Innovatrics).
 For an iProov rejection it is always present; when iProov returns no codes and no failed signals, it is an empty array.
 
@@ -215,11 +232,13 @@ The structure is a flat list, analogous to `details` of the document verificatio
 
 ```json
 {
-    "details": [
-        {"type": "fail_categories", "code": "user_related_issue"},
-        {"type": "feedback_codes", "code": "user_obscured_face"},
-        {"type": "signals", "code": "multiple_faces-single_face", "message": "Fail"}
-    ]
+    "presenceCheckResult": {
+        "details": [
+            {"type": "fail_categories", "code": "user_related_issue"},
+            {"type": "feedback_codes", "code": "user_obscured_face"},
+            {"type": "signals", "code": "multiple_faces-single_face", "message": "Fail"}
+        ]
+    }
 }
 ```
 
@@ -292,25 +311,3 @@ This contains final process data.
 | `deviceData.ipAddress`     | String | Client IP address. Keep in mind that IP Address can change during Onboarding process.                                |
 | `deviceData.httpUserAgent` | String | Client User-Agent recorded during process initialization.                                                            |
 | `deviceData.fdsData`       | Object | Optional FDS data sent from the mobile device during Onboarding initialization using `/api/onboarding/start` method. |
-
-## Verification Providers Reject Reasons
-
-### Reject Reasons for Microblink
-
-The table below shows all possible values for the `code` and `message` attributes in the `rejectReason` field.
-
-| Code  | Message                                                                                                                                                                                    |
-|:------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| E001  | Empty response. Please check your request parameters.                                                                                                                                      |
-| E003  | Unable to process due to extraction failure. Providing better-quality front and back images might solve this issue. Ensure the images are not cropped and that all edges are visible.      |
-| W001  | The front image was uncertain. Nevertheless, we managed to take some action based on it. If the result is inadequate, review the process indicators.                                       |
-| W002  | The image quality was insufficient, please try again.                                                                                                                                      |
-| W003  | Only one image has been provided for multisided document, supplying other side of the document could result in a better outcome.                                                           |
-| W004  | The barcode image is not of sufficient quality, providing a better one could lead to an improved outcome.                                                                                  |
-| W005  | Image quality was not good enough for us to make verdict.                                                                                                                                  |
-| W006  | The image lacks clarity. Supplying a clearer image could improve the outcome.                                                                                                              |
-| W007  | Document too close to the edges of the image. We weren't able to perform liveness checks and can't make an overall fraud determination. Supply a non cropped image to improve the outcome. |
-| W008  | Document too close to the edge of the image, verification will proceed but liveness check will not be performed. Supply a non cropped image to improve the outcome.                        |
-| I001  | We've extracted and completed all feasible actions. If the result is inadequate, review the process indicators.                                                                            |
-| Other | Microblink did not provide a reject reason.                                                                                                                                                |
-
