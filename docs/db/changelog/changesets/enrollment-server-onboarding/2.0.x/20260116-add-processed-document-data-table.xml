@@ -33,6 +33,11 @@
         </preConditions>
         <comment>Remove the index on es_document_data.activation_id</comment>
         <dropIndex tableName="es_document_data" indexName="document_data_activation" />
+        <rollback>
+            <createIndex tableName="es_document_data" indexName="document_data_activation">
+                <column name="activation_id" />
+            </createIndex>
+        </rollback>
     </changeSet>
 
     <changeSet id="2" logicalFilePath="enrollment-server-onboarding/2.0.x/20260116-add-processed-document-data-table.xml" author="Michal Rozehnal">
@@ -41,6 +46,14 @@
         </preConditions>
         <comment>Remove column activation_id from es_document_data</comment>
         <dropColumn tableName="es_document_data" columnName="activation_id" />
+        <rollback>
+            <!-- Restore schema only: NOT NULL without a default rejects existing rows. -->
+            <addColumn tableName="es_document_data">
+                <column name="activation_id" type="varchar(36)">
+                    <constraints nullable="false" />
+                </column>
+            </addColumn>
+        </rollback>
     </changeSet>
 
     <changeSet id="3" logicalFilePath="enrollment-server-onboarding/2.0.x/20260116-add-processed-document-data-table.xml" author="Michal Rozehnal">
@@ -62,6 +75,13 @@
         </preConditions>
         <comment>Remove column identity_verification_id from es_document_data</comment>
         <dropColumn tableName="es_document_data" columnName="identity_verification_id" />
+        <rollback>
+            <addColumn tableName="es_document_data">
+                <column name="identity_verification_id" type="varchar(36)">
+                    <constraints nullable="false" />
+                </column>
+            </addColumn>
+        </rollback>
     </changeSet>
 
     <changeSet id="5" logicalFilePath="enrollment-server-onboarding/2.0.x/20260116-add-processed-document-data-table.xml" author="Michal Rozehnal">
@@ -70,6 +90,13 @@
         </preConditions>
         <comment>Remove column filename from es_document_data</comment>
         <dropColumn tableName="es_document_data" columnName="filename" />
+        <rollback>
+            <addColumn tableName="es_document_data">
+                <column name="filename" type="varchar(256)">
+                    <constraints nullable="false" />
+                </column>
+            </addColumn>
+        </rollback>
     </changeSet>
 
     <changeSet id="6" logicalFilePath="enrollment-server-onboarding/2.0.x/20260116-add-processed-document-data-table.xml" author="Michal Rozehnal">

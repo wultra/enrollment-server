@@ -10,6 +10,10 @@ If the index is already absent, Liquibase skips the index drop.
 The historical `2.1.x` migration also drops the existing default constraint on `es_document_result.anonymized` before setting its default to `false`.
 If either step previously failed, rerun Liquibase with the updated changelog. Do not edit `DATABASECHANGELOG` or clear its checksums.
 
+The full Liquibase `update-testing-rollback` cycle can be run on an empty SQL Server test database.
+Rollback of the historical `2.0.x` column removals restores the column definitions, not their data, and requires `es_document_data` to be empty.
+Use a pre-upgrade backup to recover data removed by the migration.
+
 
 ## Configuration
 
@@ -67,4 +71,3 @@ The attribute is `null` for the other providers and statuses. See [Events](./Eve
 The audit message `Got presence check result` of the `presenceCheckProvider` type contains the new `details` parameter with the same list, see [Audit](./Audit.md).
 
 The iProov `/validate` response body is no longer written to logs, exceptions nor stored in `errorDetail` of a failed presence check.
-
