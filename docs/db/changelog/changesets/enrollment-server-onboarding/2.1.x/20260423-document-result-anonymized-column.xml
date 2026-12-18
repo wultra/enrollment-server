@@ -25,6 +25,10 @@
         <comment>Change default value of es_document_result.anonymized to false</comment>
         <dropDefaultValue tableName="es_document_result" columnName="anonymized" />
         <addDefaultValue tableName="es_document_result" columnName="anonymized" defaultValueBoolean="false" />
+        <rollback>
+            <dropDefaultValue tableName="es_document_result" columnName="anonymized" />
+            <addDefaultValue tableName="es_document_result" columnName="anonymized" defaultValueBoolean="true" />
+        </rollback>
     </changeSet>
 
     <changeSet id="3" author="Michal Rozehnal">
