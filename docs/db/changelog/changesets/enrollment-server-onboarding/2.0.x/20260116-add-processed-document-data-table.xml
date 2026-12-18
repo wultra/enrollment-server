@@ -26,6 +26,15 @@
         </createTable>
     </changeSet>
 
+    <!-- SQL Server requires the dependent index to be dropped before changeset 2 drops the column. -->
+    <changeSet id="7" logicalFilePath="enrollment-server-onboarding/2.0.x/20260116-add-processed-document-data-table.xml" author="Michal Rozehnal" dbms="mssql">
+        <preConditions onFail="MARK_RAN">
+            <indexExists tableName="es_document_data" indexName="document_data_activation" />
+        </preConditions>
+        <comment>Remove the index on es_document_data.activation_id</comment>
+        <dropIndex tableName="es_document_data" indexName="document_data_activation" />
+    </changeSet>
+
     <changeSet id="2" logicalFilePath="enrollment-server-onboarding/2.0.x/20260116-add-processed-document-data-table.xml" author="Michal Rozehnal">
         <preConditions onFail="MARK_RAN">
             <columnExists tableName="es_document_data" columnName="activation_id" />
