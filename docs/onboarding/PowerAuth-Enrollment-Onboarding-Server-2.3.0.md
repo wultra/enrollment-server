@@ -3,6 +3,18 @@
 This guide contains instructions for migration from PowerAuth Enrollment Onboarding Server version `2.2.x` to version `2.3.0`.
 
 
+## Database Changes
+
+On SQL Server, Liquibase now drops the `document_data_activation` index before removing `es_document_data.activation_id` in the historical `2.0.x` migration.
+If the index is already absent, Liquibase skips the index drop.
+The historical `2.1.x` migration also drops the existing default constraint on `es_document_result.anonymized` before setting its default to `false`.
+If either step previously failed, rerun Liquibase with the updated changelog. Do not edit `DATABASECHANGELOG` or clear its checksums.
+
+The full Liquibase `update-testing-rollback` cycle can be run on an empty SQL Server test database.
+Rollback of the historical `2.0.x` column removals restores the column definitions, not their data, and requires `es_document_data` to be empty.
+Use a pre-upgrade backup to recover data removed by the migration.
+
+
 ## Configuration
 
 

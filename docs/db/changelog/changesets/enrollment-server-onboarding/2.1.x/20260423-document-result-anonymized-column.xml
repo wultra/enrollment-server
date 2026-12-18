@@ -18,11 +18,17 @@
     </changeSet>
 
     <changeSet id="2" author="Michal Rozehanal">
+        <validCheckSum>9:d735cc1dce29cfc98e76b9f66ae57ea3</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <columnExists tableName="es_document_result" columnName="anonymized" />
         </preConditions>
         <comment>Change default value of es_document_result.anonymized to false</comment>
+        <dropDefaultValue tableName="es_document_result" columnName="anonymized" />
         <addDefaultValue tableName="es_document_result" columnName="anonymized" defaultValueBoolean="false" />
+        <rollback>
+            <dropDefaultValue tableName="es_document_result" columnName="anonymized" />
+            <addDefaultValue tableName="es_document_result" columnName="anonymized" defaultValueBoolean="true" />
+        </rollback>
     </changeSet>
 
     <changeSet id="3" author="Michal Rozehnal">

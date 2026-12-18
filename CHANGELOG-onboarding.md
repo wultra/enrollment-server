@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed presence check initialization retry that skipped the iProov image enrol after a failed initialization and then failed with `invalid_user_id` [(#2014)](https://github.com/wultra/enrollment-server/issues/2014)
 - Fixed iProov enrol error message to contain the real enrol response; an image rejected by iProov (HTTP 400) is now reported as a presence check failure instead of a remote communication error [(#2014)](https://github.com/wultra/enrollment-server/issues/2014)
 - Fixed `ProcessedDocumentDataEntity.data` column definition from `CLOB` to `BLOB` for Hibernate-generated schemas; no database migration is needed [(#2023)](https://github.com/wultra/enrollment-server/issues/2023)
+-  Fixed SQL Server migrations that failed when removing `es_document_data.activation_id` or changing the default of `es_document_result.anonymized`, and fixed rollback testing on an empty SQL Server database [(#2044)](https://github.com/wultra/enrollment-server/issues/2044)
 
 
 ## [2.2.9] - 2026-12-16
