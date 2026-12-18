@@ -23,19 +23,7 @@
             <columnExists tableName="es_document_result" columnName="anonymized" />
         </preConditions>
         <comment>Change default value of es_document_result.anonymized to false</comment>
-        <sql dbms="mssql" splitStatements="false">
-            DECLARE @tableName nvarchar(261) = QUOTENAME(N'${database.defaultSchemaName}') + N'.[es_document_result]';
-            DECLARE @constraintName sysname;
-            SELECT @constraintName = dc.name
-            FROM sys.default_constraints dc
-            JOIN sys.columns c ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
-            WHERE dc.parent_object_id = OBJECT_ID(@tableName, N'U') AND c.name = N'anonymized';
-            IF @constraintName IS NOT NULL
-            BEGIN
-                DECLARE @dropSql nvarchar(max) = N'ALTER TABLE ' + @tableName + N' DROP CONSTRAINT ' + QUOTENAME(@constraintName);
-                EXEC sys.sp_executesql @dropSql;
-            END;
-        </sql>
+        <dropDefaultValue tableName="es_document_result" columnName="anonymized" />
         <addDefaultValue tableName="es_document_result" columnName="anonymized" defaultValueBoolean="false" />
     </changeSet>
 
