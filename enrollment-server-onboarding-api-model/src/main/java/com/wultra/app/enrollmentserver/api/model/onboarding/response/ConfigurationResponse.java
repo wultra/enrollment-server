@@ -46,7 +46,13 @@ public record ConfigurationResponse(
         Documents documents,
 
         @Schema(description = "OTP resend period in seconds.", requiredMode = Schema.RequiredMode.REQUIRED)
-        long otpResendPeriodSeconds
+        long otpResendPeriodSeconds,
+
+        @Schema(description = "Method of document scanning expected by the server. "
+                + "IMAGE_UPLOAD: optical scanning, documents are submitted via POST /api/v2/identity/document/submit. "
+                + "NFC: NFC chip reading with provider session, documents are verified via POST /api/identity/document/verify.",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        DocumentScanningMethod documentScanningMethod
 ) {
 
     @Builder
@@ -81,6 +87,11 @@ public record ConfigurationResponse(
             @Schema(description = "Country of origin of the document as ISO 3166-1 alpha-3 code", minLength = 3, maxLength = 3, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
             String country
     ) {
+    }
+
+    public enum DocumentScanningMethod {
+        IMAGE_UPLOAD,
+        NFC
     }
 
     public enum DocumentType {

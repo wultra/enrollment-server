@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `DocumentVerificationProvider.supportsProviderSession` SPI default method [(#2005)](https://github.com/wultra/enrollment-server/issues/2005)
 - Added ReadID (Signicat) session evaluation and extracted chip data mapping for NFC document verification [(#2003)](https://github.com/wultra/enrollment-server/issues/2003)
 - Added ReadID (Signicat) document submit and verification with face image storage, document data crosscheck (prefix matching only for names taken from the MRZ, reported as `nameFromMrz` in the extracted data) and session deletion, configured by new `enrollment-server-onboarding.document-verification.readid.*` properties [(#2004)](https://github.com/wultra/enrollment-server/issues/2004)
+- Added `documentScanningMethod` (`IMAGE_UPLOAD` or `NFC`) to the `POST /api/configuration` response so mobile clients can choose between optical and NFC document scanning [(#2039)](https://github.com/wultra/enrollment-server/issues/2039)
 
 
 ### Changed
