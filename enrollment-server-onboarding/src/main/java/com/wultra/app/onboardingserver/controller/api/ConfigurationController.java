@@ -98,7 +98,7 @@ public class ConfigurationController {
 
     private ConfigurationResponse.DocumentScanningMethod documentScanningMethod() {
         return documentVerificationProvider.supportsProviderSession()
-                ? ConfigurationResponse.DocumentScanningMethod.NFC
+                ? ConfigurationResponse.DocumentScanningMethod.PROVIDER_SESSION
                 : ConfigurationResponse.DocumentScanningMethod.IMAGE_UPLOAD;
     }
 

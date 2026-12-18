@@ -63,7 +63,7 @@ class ConfigurationControllerTest {
 
     @ParameterizedTest
     @CsvSource({
-            "true, NFC",
+            "true, PROVIDER_SESSION",
             "false, IMAGE_UPLOAD"
     })
     void testFetchConfiguration_documentScanningMethod(final boolean supportsProviderSession, final DocumentScanningMethod expected) throws Exception {

@@ -51,7 +51,7 @@ public record ConfigurationResponse(
         @Schema(description = """
                 Method of document scanning expected by the server.
                 IMAGE_UPLOAD: optical scanning, documents are submitted via POST /api/v2/identity/document/submit.
-                NFC: NFC chip reading with provider session, documents are verified via POST /api/identity/document/verify.""",
+                PROVIDER_SESSION: provider session (e.g. NFC chip reading), documents are verified via POST /api/identity/document/verify.""",
                 requiredMode = Schema.RequiredMode.REQUIRED)
         DocumentScanningMethod documentScanningMethod
 ) {
@@ -92,7 +92,7 @@ public record ConfigurationResponse(
 
     public enum DocumentScanningMethod {
         IMAGE_UPLOAD,
-        NFC
+        PROVIDER_SESSION
     }
 
     public enum DocumentType {
