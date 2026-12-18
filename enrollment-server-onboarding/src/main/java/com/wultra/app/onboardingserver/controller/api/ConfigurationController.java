@@ -19,6 +19,7 @@ package com.wultra.app.onboardingserver.controller.api;
 
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.ConfigurationRequest;
 import com.wultra.app.enrollmentserver.api.model.onboarding.response.ConfigurationResponse;
+import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.common.database.entity.OnboardingProcessConfigurationEntity;
 import com.wultra.app.onboardingserver.common.database.entity.OnboardingProcessConfigurationValue;
 import com.wultra.app.onboardingserver.configuration.OnboardingConfig;
@@ -62,6 +63,8 @@ public class ConfigurationController {
 
     private final OnboardingConfig onboardingConfig;
 
+    private final DocumentVerificationProvider documentVerificationProvider;
+
     @PostMapping
     @PowerAuthEncryption(scope = EncryptionScope.APPLICATION_SCOPE)
     @Operation(
@@ -84,12 +87,19 @@ public class ConfigurationController {
                 .map(ConfigurationController::convert)
                 .orElseThrow(() -> new InvalidRequestObjectException("Configuration not found for processType: " + processType))
                 .otpResendPeriodSeconds(onboardingConfig.getOtpResendPeriod().getSeconds())
+                .documentScanningMethod(documentScanningMethod())
                 .build();
 
         logger.info("Fetch configuration succeeded", action("fetchConfiguration"), stateSucceeded());
         logger.debug("Fetch configuration succeeded", action("fetchConfiguration"), stateSucceeded(), kv("result", result));
 
         return new ObjectResponse<>(result);
+    }
+
+    private ConfigurationResponse.DocumentScanningMethod documentScanningMethod() {
+        return documentVerificationProvider.supportsProviderSession()
+                ? ConfigurationResponse.DocumentScanningMethod.PROVIDER_SESSION
+                : ConfigurationResponse.DocumentScanningMethod.IMAGE_UPLOAD;
     }
 
     private static ConfigurationResponse.ConfigurationResponseBuilder convert(final OnboardingProcessConfigurationValue source) {
