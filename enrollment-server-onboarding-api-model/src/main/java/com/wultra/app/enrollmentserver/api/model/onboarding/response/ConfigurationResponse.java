@@ -48,9 +48,10 @@ public record ConfigurationResponse(
         @Schema(description = "OTP resend period in seconds.", requiredMode = Schema.RequiredMode.REQUIRED)
         long otpResendPeriodSeconds,
 
-        @Schema(description = "Method of document scanning expected by the server. "
-                + "IMAGE_UPLOAD: optical scanning, documents are submitted via POST /api/v2/identity/document/submit. "
-                + "NFC: NFC chip reading with provider session, documents are verified via POST /api/identity/document/verify.",
+        @Schema(description = """
+                Method of document scanning expected by the server.
+                IMAGE_UPLOAD: optical scanning, documents are submitted via POST /api/v2/identity/document/submit.
+                NFC: NFC chip reading with provider session, documents are verified via POST /api/identity/document/verify.""",
                 requiredMode = Schema.RequiredMode.REQUIRED)
         DocumentScanningMethod documentScanningMethod
 ) {
