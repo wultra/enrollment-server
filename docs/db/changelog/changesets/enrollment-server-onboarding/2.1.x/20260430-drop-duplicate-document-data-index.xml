@@ -4,7 +4,7 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
 
     <changeSet id="1" logicalFilePath="enrollment-server-onboarding/2.1.x/20260430-drop-duplicate-document-data-index.xml" author="Michal Rozehnal"
-               runInTransaction="false">
+               dbms="postgresql" runInTransaction="false">
         <preConditions onFail="MARK_RAN">
             <indexExists tableName="es_document_data" indexName="es_document_data_timestamp_created_idx"/>
         </preConditions>
