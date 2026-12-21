@@ -23,6 +23,7 @@ import com.wultra.app.onboardingserver.common.database.ProcessedDocumentDataRepo
 import com.wultra.core.rest.client.base.DefaultRestClient;
 import com.wultra.core.rest.client.base.RestClient;
 import com.wultra.core.rest.client.base.RestClientException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -44,6 +45,7 @@ import java.time.Duration;
 @ConditionalOnProperty(value = "enrollment-server-onboarding.document-verification.provider", havingValue = "readid")
 @EnableConfigurationProperties(ReadIdConfigProperties.class)
 @Configuration
+@Slf4j
 class ReadIdConfig {
 
     private static final Duration BUSY_RETRY_DELAY = Duration.ofSeconds(1);
@@ -55,6 +57,8 @@ class ReadIdConfig {
 
     @Bean("readIdRestClient")
     RestClient readIdRestClient(final ReadIdConfigProperties properties) throws RestClientException {
+        logger.info("Registering ReadID RestClient with base URL: {}", properties.getRestClientConfig().getBaseUrl());
+
         final HttpHeaders httpHeaders = new HttpHeaders();
         httpHeaders.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
         properties.getRestClientConfig().setDefaultHttpHeaders(httpHeaders);
