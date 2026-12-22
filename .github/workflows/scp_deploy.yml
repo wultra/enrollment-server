@@ -32,4 +32,12 @@ jobs:
       - name: Deploy enrollment-server.war
         shell: bash
         run: |
-          scp -i ~/.ssh/id_rsa **/target/enrollment-server-*.war ${{ secrets.SCP_USERNAME }}@${{ secrets.SCP_HOST }}:/opt/apache-tomcat/webapps/enrollment-server.war
+          scp -i ~/.ssh/id_rsa enrollment-server/target/enrollment-server-[0-9]*.war ${{ secrets.SCP_USERNAME }}@${{ secrets.SCP_HOST }}:/opt/apache-tomcat/webapps/enrollment-server.war
+      - name: Deploy enrollment-server-onboarding.war
+        shell: bash
+        run: |
+          scp -i ~/.ssh/id_rsa enrollment-server-onboarding/target/enrollment-server-onboarding-[0-9]*.war ${{ secrets.SCP_USERNAME }}@${{ secrets.SCP_HOST }}:/opt/apache-tomcat/webapps/enrollment-server-onboarding.war
+      - name: Deploy enrollment-server-onboarding.war innovatrics
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SCP_USERNAME }}@${{ secrets.SCP_HOST }} 'cp /opt/apache-tomcat/webapps/enrollment-server-onboarding.war /opt/apache-tomcat/webapps/enrollment-server-onboarding-innovatrics.war'
