@@ -37,7 +37,3 @@ jobs:
         shell: bash
         run: |
           scp -i ~/.ssh/id_rsa enrollment-server-onboarding/target/enrollment-server-onboarding-*.war ${{ secrets.SCP_USERNAME }}@${{ secrets.SCP_HOST }}:/opt/apache-tomcat/webapps/enrollment-server-onboarding.war
-      - name: Deploy enrollment-server-onboarding.war innovatrics
-        shell: bash
-        run: |
-          ssh -i ~/.ssh/id_rsa ${{ secrets.SCP_USERNAME }}@${{ secrets.SCP_HOST }} 'cp /opt/apache-tomcat/webapps/enrollment-server-onboarding.war /opt/apache-tomcat/webapps/enrollment-server-onboarding-innovatrics.war'
