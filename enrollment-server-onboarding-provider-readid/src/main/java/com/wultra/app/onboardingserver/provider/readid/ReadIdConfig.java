@@ -139,6 +139,7 @@ class ReadIdConfig {
         if (StringUtils.hasText(properties.getSdkBaseUrl())) {
             return properties.getSdkBaseUrl().trim();
         }
-        return properties.getRestClientConfig().getBaseUrl().trim().replaceAll("/+$", "") + "/odata/v1/ODataServlet/";
+        final String baseUrl = StringUtils.trimTrailingCharacter(properties.getRestClientConfig().getBaseUrl().trim(), '/');
+        return baseUrl + "/odata/v1/ODataServlet/";
     }
 }
