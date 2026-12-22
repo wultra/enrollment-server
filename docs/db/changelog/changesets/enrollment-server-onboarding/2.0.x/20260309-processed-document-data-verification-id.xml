@@ -17,6 +17,11 @@
                              referencedColumnNames="id" />
             </column>
         </addColumn>
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="es_processed_document_data"
+                                      constraintName="es_processed_document_data_document_verification_id_fk" />
+            <dropColumn tableName="es_processed_document_data" columnName="document_verification_id" />
+        </rollback>
     </changeSet>
 
     <changeSet id="2" logicalFilePath="enrollment-server-onboarding/2.0.x/20260309-processed-document-data-verification-id.xml" author="Michal Rozehnal">

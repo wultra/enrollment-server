@@ -39,6 +39,20 @@ The mock provider and the ReadID provider implement it.
 See [Onboarding API](./Onboarding-API.md#document-verification-by-provider-sdk) for the new `POST /api/identity/document/verify` endpoint and the SPI.
 
 
+### Document Scanning Method
+
+The response of `POST /api/configuration` contains a new attribute `documentScanningMethod`, so that mobile clients can choose how to scan documents.
+The change is additive.
+
+| Value              | Configured provider                            | Mobile client submits documents via       |
+|--------------------|------------------------------------------------|-------------------------------------------|
+| `IMAGE_UPLOAD`     | Provider without provider session support      | `POST /api/v2/identity/document/submit`   |
+| `PROVIDER_SESSION` | Provider with provider session support         | `POST /api/identity/document/verify`      |
+
+The mock provider supports provider sessions, so it now reports `PROVIDER_SESSION`. It still accepts image uploads
+via `/api/v2/identity/document/submit`.
+
+
 ### Database
 
 The table `es_document_verification` has a new nullable column `provider_session_id VARCHAR(128)` and `filename` is now nullable.

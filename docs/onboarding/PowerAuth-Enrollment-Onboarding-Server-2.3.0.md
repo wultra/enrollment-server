@@ -3,6 +3,18 @@
 This guide contains instructions for migration from PowerAuth Enrollment Onboarding Server version `2.2.x` to version `2.3.0`.
 
 
+## Database Changes
+
+On SQL Server, Liquibase now drops the `document_data_activation` index before removing `es_document_data.activation_id` in the historical `2.0.x` migration.
+If the index is already absent, Liquibase skips the index drop.
+The historical `2.1.x` migration also drops the existing default constraint on `es_document_result.anonymized` before setting its default to `false`.
+If either step previously failed, rerun Liquibase with the updated changelog. Do not edit `DATABASECHANGELOG` or clear its checksums.
+
+The full Liquibase `update-testing-rollback` cycle can be run on an empty SQL Server test database.
+Rollback of the historical `2.0.x` column removals restores the column definitions, not their data, and requires `es_document_data` to be empty.
+Use a pre-upgrade backup to recover data removed by the migration.
+
+
 ## Configuration
 
 
@@ -59,4 +71,38 @@ The attribute is `null` for the other providers and statuses. See [Events](./Eve
 The audit message `Got presence check result` of the `presenceCheckProvider` type contains the new `details` parameter with the same list, see [Audit](./Audit.md).
 
 The iProov `/validate` response body is no longer written to logs, exceptions nor stored in `errorDetail` of a failed presence check.
+
+
+## Dependency Updates
+
+
+### Docker Base Image
+
+The Docker images are based on the updated Wultra base images `jre-semeru-25-liquibase-4_10` and `jre-semeru-25_9` with glibc security fixes. The new base image sets the JVM DNS cache TTL (`networkaddress.cache.ttl`) to 30 seconds, so DNS changes are picked up within 30 seconds. No action is required.
+
+
+### JDBC Drivers
+
+The Docker images bundle updated JDBC drivers:
+
+| Database             | Driver                                  | Version |
+|----------------------|-----------------------------------------|---------|
+| PostgreSQL           | `org.postgresql:postgresql`             | 42.7.15 |
+| Microsoft SQL Server | `com.microsoft.sqlserver:mssql-jdbc`    | 13.6.3  |
+| Oracle               | `com.oracle.database.jdbc:ojdbc11`      | 23.26.4 |
+
+
+#### PostgreSQL: `ssl` Connection Property
+
+<!-- begin box warning -->
+**Breaking change:** when the JDBC URL does not set `sslmode`, the `ssl` property now accepts only `true`, `false` or an empty value (case-insensitive). Any other value, for example `ssl=1`, `ssl=on`, `ssl=require` or `ssl=verify-full`, makes the connection fail with `Invalid ssl value` (SQLState `08001`). Previously, such values were silently treated as `sslmode=prefer`.
+<!-- end -->
+
+If your datasource URL sets `ssl` to any other value, replace it with `sslmode`:
+
+```
+jdbc:postgresql://host:5432/db?sslmode=require
+```
+
+URLs that already use `sslmode` are not affected.
 
