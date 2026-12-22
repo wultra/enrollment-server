@@ -37,7 +37,6 @@ import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.util.StringUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
@@ -123,7 +122,7 @@ class IProovRestApiService {
         this.restClient = restClient;
         this.managementWebClient = webClient;
         // Matches the case-insensitive @ConditionalOnProperty activating the ReadID provider
-        this.enrolImageSource = CHIP_PHOTO_PROVIDER.equalsIgnoreCase(StringUtils.trimWhitespace(documentVerificationProvider)) ? "eid" : "oid";
+        this.enrolImageSource = CHIP_PHOTO_PROVIDER.equalsIgnoreCase(documentVerificationProvider) ? "eid" : "oid";
     }
 
     /**

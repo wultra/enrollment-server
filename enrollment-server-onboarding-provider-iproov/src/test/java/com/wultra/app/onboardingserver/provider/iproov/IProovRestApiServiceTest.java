@@ -75,15 +75,17 @@ class IProovRestApiServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"readid, eid", "ReadID, eid", "' readid ', eid", "microblink, oid", "zenid, oid", "innovatrics, oid", "'', oid"})
+    @CsvSource({"readid, eid", "ReadID, eid", "microblink, oid", "zenid, oid", "innovatrics, oid", "'', oid"})
     void testEnrolUserImageForToken_source(final String documentVerificationProvider, final String expectedSource) throws Exception {
         final Image photo = Image.builder().data(new byte[] {1, 2, 3}).filename("photo.jpg").build();
 
         createService(documentVerificationProvider).enrolUserImageForToken("token", photo, createOwnerId());
 
-        final ArgumentCaptor<MultiValueMap<String, HttpEntity<?>>> body = ArgumentCaptor.captor();
-        verify(restClient).post(eq("/claim/enrol/image"), body.capture(), any(), any(), any());
-        assertEquals(expectedSource, body.getValue().getFirst("source").getBody());
+        final ArgumentCaptor<MultiValueMap<String, HttpEntity<?>>> captor = ArgumentCaptor.captor();
+        verify(restClient).post(eq("/claim/enrol/image"), captor.capture(), any(), any(), any());
+        final HttpEntity<?> value = captor.getValue().getFirst("source");
+        assertNotNull(value);
+        assertEquals(expectedSource, value.getBody());
     }
 
     @Test
