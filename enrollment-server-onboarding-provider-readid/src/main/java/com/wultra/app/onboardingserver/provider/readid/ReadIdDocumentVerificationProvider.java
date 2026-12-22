@@ -327,18 +327,18 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
         } catch (IOException e) {
             logger.info("Face image cannot be decoded", action("submitDocuments"), kv("provider", PROVIDER), kv("sessionId", sessionId),
                     kv("code", FACE_IMAGE_UNSUPPORTED_FORMAT), kv("exception", e.getClass().getSimpleName()));
-            return Optional.of(new FailedCheck(FACE_IMAGE_UNSUPPORTED_FORMAT, "Face image cannot be decoded"));
+            return Optional.of(FailedCheck.builder().code(FACE_IMAGE_UNSUPPORTED_FORMAT).message("Face image cannot be decoded").build());
         }
         if (image == null) {
             logger.info("Face image cannot be decoded", action("submitDocuments"), kv("provider", PROVIDER), kv("sessionId", sessionId),
                     kv("code", FACE_IMAGE_UNSUPPORTED_FORMAT));
-            return Optional.of(new FailedCheck(FACE_IMAGE_UNSUPPORTED_FORMAT, "Face image cannot be decoded"));
+            return Optional.of(FailedCheck.builder().code(FACE_IMAGE_UNSUPPORTED_FORMAT).message("Face image cannot be decoded").build());
         }
         final JsonNode metadata = session.node(ReadIdSessionEvaluator.FACE_IMAGE_POINTER);
         if (metadata == null || image.getWidth() != metadata.path("width").intValue() || image.getHeight() != metadata.path("height").intValue()) {
             logger.info("Face image size does not match the session", action("submitDocuments"), kv("provider", PROVIDER), kv("sessionId", sessionId),
                     kv("code", FACE_IMAGE_MISMATCH));
-            return Optional.of(new FailedCheck(FACE_IMAGE_MISMATCH, "Face image size does not match the session"));
+            return Optional.of(FailedCheck.builder().code(FACE_IMAGE_MISMATCH).message("Face image size does not match the session").build());
         }
         return Optional.empty();
     }
@@ -382,7 +382,12 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     }
 
     private static DocumentSubmitResult rejectedWithoutSession(final SubmittedDocument document, final String code) {
-        final ReadIdEvaluation evaluation = new ReadIdEvaluation(false, false, true, List.of(new FailedCheck(code, code)));
+        final ReadIdEvaluation evaluation = ReadIdEvaluation.builder()
+                .accepted(false)
+                .retryable(false)
+                .foreign(true)
+                .failedChecks(List.of(FailedCheck.builder().code(code).message(code).build()))
+                .build();
         final ObjectNode resultJson = ReadIdResultJsonBuilder.toResultJson(new ReadIdSessionView(JsonNodeFactory.instance.objectNode()), evaluation);
         final DocumentSubmitResult result = newResult(document);
         result.setRejectReason(DocumentVerificationEntity.REJECT_REASON_BY_PROVIDER);
@@ -399,8 +404,13 @@ public class ReadIdDocumentVerificationProvider implements DocumentVerificationP
     }
 
     private static ReadIdEvaluation withFailedCheck(final ReadIdEvaluation evaluation, final String code, final String message) {
-        final List<FailedCheck> failedChecks = Stream.concat(evaluation.failedChecks().stream(), Stream.of(new FailedCheck(code, message))).toList();
-        return new ReadIdEvaluation(false, false, evaluation.foreign(), failedChecks);
+        final FailedCheck failedCheck = FailedCheck.builder().code(code).message(message).build();
+        return ReadIdEvaluation.builder()
+                .accepted(false)
+                .retryable(false)
+                .foreign(evaluation.foreign())
+                .failedChecks(Stream.concat(evaluation.failedChecks().stream(), Stream.of(failedCheck)).toList())
+                .build();
     }
 
     private static List<String> failedCheckCodes(final ReadIdEvaluation evaluation) {

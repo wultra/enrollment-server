@@ -18,6 +18,8 @@
 
 package com.wultra.app.onboardingserver.provider.readid;
 
+import lombok.Builder;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -30,6 +32,7 @@ import java.util.stream.Collectors;
  * @param failedChecks failed checks
  * @author Roman Strobl, roman.strobl@wultra.com
  */
+@Builder
 public record ReadIdEvaluation(boolean accepted, boolean retryable, boolean foreign, List<FailedCheck> failedChecks) {
 
     /**
@@ -49,6 +52,7 @@ public record ReadIdEvaluation(boolean accepted, boolean retryable, boolean fore
      * @param code stable code, safe to store
      * @param message fixed description without values from the session
      */
+    @Builder
     public record FailedCheck(String code, String message) {
     }
 }

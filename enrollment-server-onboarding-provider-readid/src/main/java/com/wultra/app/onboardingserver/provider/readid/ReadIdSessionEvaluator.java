@@ -103,7 +103,12 @@ public class ReadIdSessionEvaluator {
             if (!foreign) {
                 fail(failures, SESSION_NOT_FINISHED, "Session is not finished");
             }
-            return new ReadIdEvaluation(false, !foreign, foreign, List.copyOf(failures));
+            return ReadIdEvaluation.builder()
+                    .accepted(false)
+                    .retryable(!foreign)
+                    .foreign(foreign)
+                    .failedChecks(List.copyOf(failures))
+                    .build();
         }
 
         checkAge(session, settings, failures);
@@ -117,7 +122,12 @@ public class ReadIdSessionEvaluator {
         if (!isFaceImage(session.node(FACE_IMAGE_POINTER))) {
             fail(failures, FACE_IMAGE_MISSING, "Face image is missing");
         }
-        return new ReadIdEvaluation(failures.isEmpty(), false, foreign, List.copyOf(failures));
+        return ReadIdEvaluation.builder()
+                .accepted(failures.isEmpty())
+                .retryable(false)
+                .foreign(foreign)
+                .failedChecks(List.copyOf(failures))
+                .build();
     }
 
     private static boolean isFaceImage(final JsonNode image) {
@@ -279,7 +289,7 @@ public class ReadIdSessionEvaluator {
 
     private static void fail(final List<FailedCheck> failures, final String code, final String message) {
         if (failures.stream().noneMatch(f -> f.code().equals(code))) {
-            failures.add(new FailedCheck(code, message));
+            failures.add(FailedCheck.builder().code(code).message(message).build());
         }
     }
 }
