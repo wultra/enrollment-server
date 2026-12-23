@@ -32,6 +32,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.retry.RetryPolicy;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
@@ -74,7 +75,7 @@ class ReadIdDocumentVerificationProviderTest {
                 .processedDocumentDataRepository(mock(ProcessedDocumentDataRepository.class))
                 .objectMapper(mock(ObjectMapper.class))
                 .evaluationSettings(ReadIdEvaluationSettings.builder().build())
-                .busyRetryDelay(Duration.ZERO)
+                .busyRetryPolicy(RetryPolicy.withDefaults())
                 .clock(clock)
                 .build();
     }

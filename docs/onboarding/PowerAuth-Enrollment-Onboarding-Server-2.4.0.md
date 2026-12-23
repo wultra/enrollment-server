@@ -19,6 +19,7 @@ New optional ReadID properties with the prefix `enrollment-server-onboarding.doc
 | Property                       | Default | Note                                                                               |
 |--------------------------------|---------|------------------------------------------------------------------------------------|
 | `maxSessionAge`                | `30m`   | Maximum age of the ReadID session at document submit, at most `24h`.               |
+| `sessionFinishTimeout`         | `15s`   | How long the document submit waits for a busy ReadID session, at most `1m`.        |
 | `extractedDataCheckEnabled`    | `true`  | Whether names and date of birth of all documents must match.                       |
 | `deniedIssuingCountries`       | `UTO`   | Denied issuing countries, the default denies specimen documents.                   |
 | `acceptChipAuthenticationOnly` | `false` | Whether chip authentication (EAC-CA) is accepted instead of active authentication. |

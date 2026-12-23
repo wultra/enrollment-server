@@ -29,6 +29,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.retry.RetryPolicy;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.util.StringUtils;
@@ -48,7 +49,8 @@ import java.time.Duration;
 @Slf4j
 class ReadIdConfig {
 
-    private static final Duration BUSY_RETRY_DELAY = Duration.ofSeconds(1);
+    private static final Duration BUSY_RETRY_INITIAL_DELAY = Duration.ofMillis(500);
+    private static final Duration BUSY_RETRY_MAX_DELAY = Duration.ofSeconds(3);
 
     @Bean("readIdClock")
     Clock readIdClock() {
@@ -130,7 +132,15 @@ class ReadIdConfig {
                         .build())
                 .extractedDataCheckEnabled(properties.isExtractedDataCheckEnabled())
                 .deleteSessionEnabled(properties.isDeleteSessionEnabled())
-                .busyRetryDelay(BUSY_RETRY_DELAY)
+                .busyRetryPolicy(RetryPolicy.builder()
+                        .includes(ReadIdDocumentVerificationProvider.SessionBusyException.class)
+                        // limited by the timeout only
+                        .maxRetries(Long.MAX_VALUE)
+                        .delay(BUSY_RETRY_INITIAL_DELAY)
+                        .multiplier(2.0)
+                        .maxDelay(BUSY_RETRY_MAX_DELAY)
+                        .timeout(properties.getSessionFinishTimeout())
+                        .build())
                 .clock(clock)
                 .build();
     }

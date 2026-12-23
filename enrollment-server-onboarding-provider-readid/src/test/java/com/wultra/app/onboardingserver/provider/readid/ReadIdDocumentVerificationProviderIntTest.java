@@ -108,7 +108,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
         ReadIdDocumentVerificationProviderIntTest.PREFIX + "serverAccessKey=" + SERVER_ACCESS_KEY,
-        ReadIdDocumentVerificationProviderIntTest.PREFIX + "sdkAccessKey=" + SDK_ACCESS_KEY
+        ReadIdDocumentVerificationProviderIntTest.PREFIX + "sdkAccessKey=" + SDK_ACCESS_KEY,
+        ReadIdDocumentVerificationProviderIntTest.PREFIX + "sessionFinishTimeout=PT2S"
 })
 class ReadIdDocumentVerificationProviderIntTest {
 
@@ -327,20 +328,20 @@ class ReadIdDocumentVerificationProviderIntTest {
     }
 
     @Test
-    void busySessionIsReadAgainAndAccepted() {
+    void busySessionIsReadUntilFinishedAndAccepted() {
         final ObjectNode busy = ReadIdTestSessions.ok();
         ReadIdTestSessions.set(busy, "/finish", "BUSY");
-        respondWithSession(busy, busy, ReadIdTestSessions.ok());
+        respondWithSession(busy, busy, busy, ReadIdTestSessions.ok());
 
         final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
 
         assertThat(singleResult(submitResult).getErrorDetail()).isNull();
         assertThat(submitResult.getExtractedPhotoId()).isNotNull();
-        assertThat(apiRequests("GET", "Sessions(")).hasSize(3);
+        assertThat(apiRequests("GET", "Sessions(")).hasSize(4);
     }
 
     @Test
-    void sessionStillBusyAfterOneReReadFails() {
+    void sessionStillBusyAfterTimeoutFails() {
         final ObjectNode busy = ReadIdTestSessions.ok();
         ReadIdTestSessions.set(busy, "/finish", "BUSY");
         respondWithSession(busy);
@@ -348,7 +349,7 @@ class ReadIdDocumentVerificationProviderIntTest {
         final DocumentsSubmitResult submitResult = submit(document(UUID.randomUUID().toString(), DocumentType.ID_CARD, SESSION_ID));
 
         assertFailed(singleResult(submitResult), READID_SESSION_BUSY);
-        assertThat(apiRequests("GET", "Sessions(")).hasSize(3);
+        assertThat(apiRequests("GET", "Sessions(")).hasSize(4);
         assertThat(apiRequests("GET", "/faceImage/")).isEmpty();
         assertThat(processedDocumentDataRepository.count()).isZero();
         assertThat(deleteRequests()).isEmpty();

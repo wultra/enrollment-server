@@ -82,6 +82,15 @@ public class ReadIdConfigProperties {
     private Duration maxSessionAge = Duration.ofMinutes(30);
 
     /**
+     * How long the document submit waits for ReadID to finish a busy session, at most 1 minute.
+     * The request thread and its database transaction are held for that time.
+     */
+    @NotNull
+    @DurationMin(nanos = 1, message = "sessionFinishTimeout must be positive")
+    @DurationMax(minutes = 1, message = "sessionFinishTimeout must be at most 1 minute")
+    private Duration sessionFinishTimeout = Duration.ofSeconds(15);
+
+    /**
      * Whether names and date of birth extracted from all documents of the process must match.
      */
     private boolean extractedDataCheckEnabled = true;

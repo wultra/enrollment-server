@@ -197,7 +197,8 @@ The stored result contains only pseudonymous values (session ID, verification st
 
 The mobile app submits exactly one document with the ReadID session ID (`providerSessionId`) instead of document images. The server then:
 
-1. Finishes the session with the SDK token and reads it with the server token. A session still `BUSY` is read once more after 1 second.
+1. Finishes the session with the SDK token and reads it with the server token. A session still `BUSY` is read repeatedly with increasing delays
+   for at most `sessionFinishTimeout`, the submit request waits for that time.
 2. Evaluates the session (see above). Only an accepted session continues.
 3. Downloads the first chip face image (DG2) as JPEG and checks that it can be decoded (`FACE_IMAGE_UNSUPPORTED_FORMAT`) and that its size matches the session (`FACE_IMAGE_MISMATCH`).
 4. Stores the pseudonymous result, the extracted data and the face image for the presence check.
