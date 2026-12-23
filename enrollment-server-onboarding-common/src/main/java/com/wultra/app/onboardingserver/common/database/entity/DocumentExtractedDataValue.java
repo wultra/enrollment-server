@@ -18,6 +18,7 @@
 
 package com.wultra.app.onboardingserver.common.database.entity;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.extern.jackson.Jacksonized;
 
@@ -25,6 +26,9 @@ import java.time.LocalDate;
 
 /**
  * Normalized data extracted from document.
+ * <p>
+ * {@code nameFromMrz} is {@code true} when the name was taken from the MRZ, which truncates long names. It is
+ * {@code null} when the provider does not report the name source.
  *
  * @author Michal Rozehnal
  */
@@ -42,5 +46,7 @@ public record DocumentExtractedDataValue(
     String documentNumber,
     LocalDate dateOfIssue,
     LocalDate dateOfExpiry,
-    String authority
+    String authority,
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    Boolean nameFromMrz
 ) {}

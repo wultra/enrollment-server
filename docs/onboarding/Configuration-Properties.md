@@ -82,7 +82,7 @@ See [Configuration of Onboarding Process](./Configuration-Onboarding-Process.md)
 
 | Property                                                                                   | Default         | Note                                                                                  |
 |--------------------------------------------------------------------------------------------|-----------------|---------------------------------------------------------------------------------------|
-| `enrollment-server-onboarding.document-verification.provider`                              | `mock`          | Document verification provider (`mock`, `zenid`, `innovatrics`).                      |
+| `enrollment-server-onboarding.document-verification.provider`                              | `mock`          | Document verification provider (`mock`, `zenid`, `innovatrics`, `readid`).            |
 | `enrollment-server-onboarding.document-verification.cleanupEnabled`                        | `false`         | Whether document cleanup is enabled for the provider.                                 |
 
 ## Presence Check Provider Configuration
@@ -177,6 +177,25 @@ for details how the score affects false acceptances (FAR) and false rejections (
 | `enrollment-server-onboarding.document-verification.microblink.request-use-case.*`                     |         | The `useCase` set in Microblink REST API request body. See [Microblink Request Configuration](./Configuration-Verification-Providers.md#request-configuration)                                                                                                                               |
 | `enrollment-server-onboarding.document-verification.microblink.request-use-case.manualReviewStrategy`  | `Never` | The `useCase.manualReviewStrategy` set in Microblink REST API request body. Manual review is not supported, keep the value `Never`.                                                                                                                                                          |
 | `enrollment-server-onboarding.document-verification.microblink.requiredChecks`                         |         | Optional comma-separated list of 2nd level check names (from the response `checks` tree) that must all have `result=Pass`, in addition to `verification.recommendedOutcome=Accept`, for the document to be accepted. See [Document Checks]. Example: `DataIntegrityCheck,GenerativeAiCheck`. Configurable via the `ENROLLMENT_SERVER_ONBOARDING_MICROBLINK_REQUIRED_CHECKS` environment variable. |
+
+
+## ReadID Configuration
+
+| Property                                                                                 | Default                            | Note                                                                                                                                                       |
+|------------------------------------------------------------------------------------------|------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `enrollment-server-onboarding.document-verification.readid.restClientConfig.*`           |                                    | REST client configuration, `baseUrl` is required and must be an `https` URL with a host. The response size limit `maxInMemorySize` defaults to 10 MiB.     |
+| `enrollment-server-onboarding.document-verification.readid.serverAccessKey`              |                                    | Access key of the ReadID server application. Required.                                                                                                     |
+| `enrollment-server-onboarding.document-verification.readid.sdkAccessKey`                 |                                    | Access key of the ReadID SDK application. Required, must differ from `serverAccessKey`.                                                                    |
+| `enrollment-server-onboarding.document-verification.readid.sdkBaseUrl`                   | `{baseUrl}/odata/v1/ODataServlet/` | Base URL returned to the ReadID mobile SDK. Must be an `https` URL with a host.                                                                            |
+| `enrollment-server-onboarding.document-verification.readid.maxSessionAge`                | `30m`                              | Maximum age of the ReadID session at document submit. Must be positive and at most `24h`.                                                                  |
+| `enrollment-server-onboarding.document-verification.readid.sessionFinishTimeout`         | `15s`                              | How long the document submit waits for ReadID to finish a busy session. Must be positive and at most `1m`.                                                 |
+| `enrollment-server-onboarding.document-verification.readid.extractedDataCheckEnabled`    | `true`                             | Whether names and date of birth extracted from all documents must match at the final document verification. Missing extracted data rejects more documents. |
+| `enrollment-server-onboarding.document-verification.readid.deniedIssuingCountries`       | `UTO`                              | Comma-separated denied issuing countries (ISO 3166-1 alpha-3 or ICAO 9303 codes). The default denies specimen documents.                                   |
+| `enrollment-server-onboarding.document-verification.readid.acceptChipAuthenticationOnly` | `false`                            | Whether chip authentication (EAC-CA) is accepted instead of active authentication.                                                                         |
+| `enrollment-server-onboarding.document-verification.readid.additionalIdCardCodes`        |                                    | Comma-separated additional document codes (`A`, `C`) accepted as ID cards.                                                                                 |
+| `enrollment-server-onboarding.document-verification.readid.deleteSessionEnabled`         | `true`                             | Whether the evaluated ReadID session is deleted after the document submit. The server application needs the `MANAGER` role.                                |
+
+See [ReadID](./Configuration-Verification-Providers.md#readid) for details.
 
 
 ## Correlation HTTP Header Configuration

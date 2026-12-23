@@ -120,10 +120,16 @@ public class DocumentVerificationEntity {
     private DocumentStatus status;
 
     /**
-     * Filename specified during upload from mobile client
+     * Filename specified during upload from mobile client, {@code null} for documents uploaded by a provider SDK.
      */
-    @Column(name = "filename", nullable = false)
+    @Column(name = "filename")
     private String filename;
+
+    /**
+     * Identifier of the provider session in which the provider SDK uploaded the document, {@code null} for photo-based documents.
+     */
+    @Column(name = "provider_session_id", length = 128)
+    private String providerSessionId;
 
     /**
      * Upload identifier in remote document verification system
@@ -232,7 +238,7 @@ public class DocumentVerificationEntity {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof final DocumentVerificationEntity that)) return false;
-        return type == that.type && side == that.side && filename.equals(that.filename) && timestampCreated.equals(that.timestampCreated);
+        return type == that.type && side == that.side && Objects.equals(filename, that.filename) && timestampCreated.equals(that.timestampCreated);
     }
 
     @Override

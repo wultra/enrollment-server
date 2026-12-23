@@ -19,9 +19,12 @@ package com.wultra.app.onboardingserver.impl.service.document;
 
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentSubmitRequest;
 import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentSubmitV2Request;
+import com.wultra.app.enrollmentserver.api.model.onboarding.request.DocumentVerifyRequest;
 import com.wultra.app.enrollmentserver.model.Document;
 import com.wultra.app.enrollmentserver.model.enumeration.*;
 import com.wultra.app.enrollmentserver.model.integration.OwnerId;
+import com.wultra.app.enrollmentserver.model.integration.SubmittedDocument;
+import com.wultra.app.onboardingserver.api.provider.DocumentVerificationProvider;
 import com.wultra.app.onboardingserver.EnrollmentServerTestApplication;
 import com.wultra.app.onboardingserver.common.database.DocumentResultRepository;
 import com.wultra.app.onboardingserver.common.database.DocumentVerificationRepository;
@@ -40,6 +43,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.util.ArrayList;
@@ -67,6 +71,9 @@ class DocumentProcessingServiceTest {
 
     @MockitoBean
     OnboardingEventService onboardingEventService;
+
+    @MockitoSpyBean
+    DocumentVerificationProvider documentVerificationProvider;
 
     @Autowired
     DocumentProcessingService tested;
@@ -163,6 +170,30 @@ class DocumentProcessingServiceTest {
                 .extracting(DocumentResultEntity::getRejectReason)
                 .containsExactly("Different document side than expected");
         verify(onboardingEventService).publishDocumentVerificationFinished(List.of(document));
+    }
+
+    @Test
+    void testSubmitProviderSession() throws Exception {
+        final IdentityVerificationEntity identityVerification = identityVerificationRepository.findById("v1").orElseThrow();
+        final var request = DocumentVerifyRequest.builder()
+                .processId("p1")
+                .type(DocumentType.ID_CARD)
+                .providerSessionId("session-1")
+                .country("CZE")
+                .build();
+
+        final DocumentVerificationEntity document = tested.submitProviderSession(identityVerification, request, createOwnerId());
+
+        final ArgumentCaptor<List<SubmittedDocument>> captor = ArgumentCaptor.captor();
+        verify(documentVerificationProvider).submitDocuments(any(OwnerId.class), captor.capture());
+        assertThat(captor.getValue()).singleElement().satisfies(submitted -> {
+            assertEquals(document.getId(), submitted.getDocumentId());
+            assertEquals("session-1", submitted.getProviderSessionId());
+            assertEquals("p1", submitted.getProcessId());
+            assertEquals(DocumentType.ID_CARD, submitted.getType());
+            assertEquals(CardSide.FRONT, submitted.getSide());
+            assertNull(submitted.getPhoto());
+        });
     }
 
     @Test

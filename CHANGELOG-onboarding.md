@@ -8,7 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+### Added
+
+- Added ReadID (Signicat) NFC document verification provider module with OAuth token handling and SDK initialization, enabled by `enrollment-server-onboarding.document-verification.provider=readid` [(#2002)](https://github.com/wultra/enrollment-server/issues/2002)
+- Added `POST /api/identity/document/verify` endpoint and provider session support (`es_document_verification.provider_session_id`) [(#2005)](https://github.com/wultra/enrollment-server/issues/2005)
+- Added `DocumentVerificationProvider.supportsProviderSession` SPI default method [(#2005)](https://github.com/wultra/enrollment-server/issues/2005)
+- Added ReadID (Signicat) session evaluation and extracted chip data mapping for NFC document verification [(#2003)](https://github.com/wultra/enrollment-server/issues/2003)
+- Added ReadID (Signicat) document submit and verification with face image storage, document data crosscheck (prefix matching only for names taken from the MRZ, reported as `nameFromMrz` in the extracted data) and session deletion, configured by new `enrollment-server-onboarding.document-verification.readid.*` properties [(#2004)](https://github.com/wultra/enrollment-server/issues/2004)
+- Added `documentScanningMethod` (`IMAGE_UPLOAD` or `PROVIDER_SESSION`) to the `POST /api/configuration` response so mobile clients can choose between optical and NFC document scanning [(#2039)](https://github.com/wultra/enrollment-server/issues/2039)
+
+
+### Changed
+
+- Changed `es_document_verification.filename` to nullable [(#2005)](https://github.com/wultra/enrollment-server/issues/2005)
+- Changed `/api/identity/document/init-sdk` to look up the identity verification before calling the provider and, for providers with provider session support, to be allowed only in the upload phase [(#2005)](https://github.com/wultra/enrollment-server/issues/2005)
+- Changed iProov enrolment to send the trusted photo with source `eid` (chip photo) when the ReadID document verification provider is used [(#2004)](https://github.com/wultra/enrollment-server/issues/2004)
+
+
+### Fixed
+
+- Fixed upscaling of trusted face photos with a custom image type, e.g. 16-bit or grey-with-alpha PNG [(#2004)](https://github.com/wultra/enrollment-server/issues/2004)
+
+
 ## [2.3.0] - 2026-12-23
+
 
 ### Added
 
