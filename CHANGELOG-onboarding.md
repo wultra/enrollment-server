@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed upscaling of trusted face photos with a custom image type, e.g. 16-bit or grey-with-alpha PNG [(#2004)](https://github.com/wultra/enrollment-server/issues/2004)
 
 
-## [2.3.0] - Unreleased
+## [2.3.0] - 2026-12-23
 
 
 ### Added
@@ -84,7 +84,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.7] - 2026-11-19
 
-
 ### Changed
 
 - Changed Microblink document verification decision to use the `verification.recommendedOutcome` response field; only `Accept` is considered successful [(#1962)](https://github.com/wultra/enrollment-server/issues/1962)
@@ -122,14 +121,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.4] - 2026-09-03
 
-
 ### Fixed
 
 - Published `DOCUMENT_VERIFICATION_FINISHED` events for documents rejected or failed during upload and preserved rejection reasons [(#1894)](https://github.com/wultra/enrollment-server/issues/1894)
 
 
 ## [2.2.3] 2026-08-18
-
 
 ### Added
 
@@ -144,7 +141,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.2] - 2026-08-18
 
-
 ### Fixed
 
 - Fix parsing for documents without an expiration date. [(#1875)](https://github.com/wultra/enrollment-server/issues/1875)
@@ -156,6 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added Bean Validation for the REST API [(#1466)](https://github.com/wultra/enrollment-server/issues/1466)
 - Added validation for `OnboardingProcessConfigurationValue` [(#1571)](https://github.com/wultra/enrollment-server/issues/1571)
+
 
 ### Changed
 
@@ -175,10 +172,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved structured log quality [(#1773)](https://github.com/wultra/enrollment-server/issues/1773)
 - Consolidated changelogs to strict Keep a Changelog 1.1.0 [(#1811)](https://github.com/wultra/enrollment-server/issues/1811)
 
+
 ### Removed
 
 - Removed `Serializable` from JPA entities [(#1425)](https://github.com/wultra/enrollment-server/issues/1425)
 - Removed property `enrollment-server-onboarding.identity-verification.enabled` [(#1788)](https://github.com/wultra/enrollment-server/issues/1788)
+
 
 ### Fixed
 
@@ -198,7 +197,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [2.2.9]: https://github.com/wultra/enrollment-server/compare/2.2.8...2.2.9
 [2.2.8]: https://github.com/wultra/enrollment-server/compare/2.2.7...2.2.8
 [2.2.7]: https://github.com/wultra/enrollment-server/compare/2.2.6...2.2.7
-[2.2.6]: https://github.com/wultra/enrollment-server/compare/2.2.5...2.2.6
 [2.2.5]: https://github.com/wultra/enrollment-server/compare/2.2.4...2.2.5
 [2.2.4]: https://github.com/wultra/enrollment-server/compare/2.2.3...2.2.4
 [2.2.3]: https://github.com/wultra/enrollment-server/compare/2.2.2...2.2.3
