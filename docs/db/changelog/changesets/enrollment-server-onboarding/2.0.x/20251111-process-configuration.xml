@@ -45,6 +45,11 @@
                 <constraints foreignKeyName="es_onboarding_process_process_config_id_fk" referencedTableName="es_onboarding_process_configuration" referencedColumnNames="id" />
             </column>
         </addColumn>
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="es_onboarding_process"
+                                      constraintName="es_onboarding_process_process_config_id_fk" />
+            <dropColumn tableName="es_onboarding_process" columnName="process_config_id" />
+        </rollback>
     </changeSet>
 
 </databaseChangeLog>

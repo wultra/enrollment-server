@@ -47,6 +47,13 @@ public class MicroblinkConfigProperties {
     private RestClientConfiguration restClientConfig;
 
     /**
+     * Custom HTTP headers sent with every request to Microblink, for example {@code Microblink-Verify-Version}.
+     * The header name is a value, not a part of the property name, so it can be set via environment variables.
+     */
+    @Valid
+    private List<DefaultHeader> defaultHeaders = List.of();
+
+    /**
      * Check of extracted data from documents.
      */
     private boolean extractedDataCheckEnabled;
@@ -74,6 +81,17 @@ public class MicroblinkConfigProperties {
      * is evaluated.
      */
     private List<String> requiredChecks = new ArrayList<>();
+
+    /**
+     * Custom HTTP header.
+     *
+     * @param name header name
+     * @param value header value
+     */
+    public record DefaultHeader(
+            @NotBlank String name,
+            @NotBlank String value
+    ) {}
 
     /**
      * Microblink mobile SDK configuration.
